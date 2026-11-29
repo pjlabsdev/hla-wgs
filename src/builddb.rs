@@ -63,6 +63,10 @@ fn parse(dat: &str) -> Vec<Al> {
     let mut cur: Option<(Option<String>, bool, Vec<Feat>, String)> = None;
     let mut flush = |cur: &mut Option<(Option<String>, bool, Vec<Feat>, String)>, out: &mut Vec<Al>| {
         if let Some((Some(name), partial, feat, seq)) = cur.take() {
+            // a deleted or renamed name has no sequence; it is not an allele (see Db::load)
+            if seq.is_empty() && std::env::var("HLA_KEEP_DELETED").map_or(true, |v| v != "1") {
+                return;
+            }
             let gene = name.split('*').next().unwrap().to_string();
             let mut exons: Vec<(u32, String)> = vec![];
             for f in feat.iter().filter(|f| f.kind == "exon") {
@@ -442,4 +446,25 @@ pub fn run(args: &[String]) {
         eprintln!("[{:.0}s] IPD-IMGT/HLA release {rel}", t.elapsed().as_secs_f64());
     }
     eprintln!("[{:.0}s] wrote {outdir}/hladb.json.gz and {outdir}/panel.fa", t.elapsed().as_secs_f64());
+}
+
+#[cfg(test)]
+mod tests {
+    /// a record with "Sequence 0 BP" (a deleted or renamed name) does not become an allele; before
+    /// 1.3 it was imputed as a copy of the first full allele of its gene
+    #[test]
+    fn records_without_sequence_are_skipped() {
+        let dir = std::env::temp_dir().join(format!("hla-wgs-builddb-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("hla.dat");
+        let dat = "ID   HLA00401; SV 1; standard; DNA; HUM; 12 BP.\nDE   HLA-C*01:02:01:01, Human MHC Class I sequence\nFT   UTR             1..2\nFT   exon            3..6\nFT                   /number=\"2\"\nFT   intron          7..12\nFT                   /number=\"2\"\nSQ   Sequence 12 BP;\n     acgtacgtac gt                                                        12\n//\nID   HLA99999; SV 1; standard; DNA; HUM; 0 BP.\nDE   HLA-C*15:05:02:02, Human MHC Class I sequence\nDE   Sequence shown to be in error and renamed C*15:05:02:01 (July 2025)\nSQ   Sequence 0 BP; 0 A; 0 C; 0 G; 0 T; 0 other;\n//\n";
+        std::fs::write(&p, dat).unwrap();
+        let al = super::parse(p.to_str().unwrap());
+        let names: Vec<&str> = al.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["C*01:02:01:01"]);
+        let g = super::refbuild(al);
+        assert_eq!(g[0].1.len(), 1);
+        assert_eq!(g[0].1[0].genomic, "ACGTACGTACGT");
+        std::fs::remove_dir_all(&dir).ok();
+    }
 }
