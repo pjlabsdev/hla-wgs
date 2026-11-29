@@ -184,43 +184,84 @@ fn open_fq_reader(p: &str) -> std::io::Result<Box<dyn BufRead + Send>> {
 pub struct PairedFq {
     paths: [String; 2],
     rd: Option<[Box<dyn BufRead + Send>; 2]>,
+    /// R1 and R2 parsed ahead on their own threads (one batch each in flight)
+    ch: Option<[std::sync::mpsc::Receiver<std::io::Result<Vec<Fq>>>; 2]>,
     done: u64,
+}
+
+/// open one FASTQ, skip the records delivered before an I/O error, then parse batches of n on
+/// this thread until the end of the file or an error
+fn parse_ahead(path: String, skip: u64, n: usize) -> std::sync::mpsc::Receiver<std::io::Result<Vec<Fq>>> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    std::thread::spawn(move || {
+        let mut r = match open_fq_reader(&path) {
+            Ok(r) => r,
+            Err(e) => {
+                let _ = tx.send(Err(e));
+                return;
+            }
+        };
+        let mut left = skip;
+        while left > 0 {
+            let k = left.min(50_000) as usize;
+            match read_fq_res(&mut *r, k) {
+                Ok(x) if x.len() == k => left -= k as u64,
+                Ok(_) => {
+                    let _ = tx.send(Err(std::io::Error::other("input shorter than before the I/O error")));
+                    return;
+                }
+                Err(e) => {
+                    let _ = tx.send(Err(e));
+                    return;
+                }
+            }
+        }
+        loop {
+            let b = read_fq_res(&mut *r, n);
+            let stop = b.as_ref().map_or(true, |v| v.is_empty());
+            if tx.send(b).is_err() || stop {
+                return;
+            }
+        }
+    });
+    rx
 }
 
 impl PairedFq {
     pub fn new(r1: &str, r2: &str) -> Self {
-        PairedFq { paths: [r1.to_string(), r2.to_string()], rd: None, done: 0 }
+        PairedFq { paths: [r1.to_string(), r2.to_string()], rd: None, ch: None, done: 0 }
     }
 
     fn try_batch(&mut self, n: usize) -> std::io::Result<(Vec<Fq>, Vec<Fq>)> {
-        if self.rd.is_none() {
-            let mut a = open_fq_reader(&self.paths[0])?;
-            let mut b = open_fq_reader(&self.paths[1])?;
-            let mut left = self.done;
-            while left > 0 {
-                let k = left.min(50_000) as usize;
-                let (x, y) = (read_fq_res(&mut *a, k)?, read_fq_res(&mut *b, k)?);
-                if x.len() != k || y.len() != k {
-                    return Err(std::io::Error::other("input shorter than before the I/O error"));
-                }
-                left -= k as u64;
-            }
-            self.rd = Some([a, b]);
-        }
-        let [a, b] = self.rd.as_mut().unwrap();
-        // R1 and R2 are decompressed and parsed at the same time: on a whole-genome FASTQ the
-        // gzip decoding is the slowest step of the run, and one thread for both files halves it.
-        // HLA_FQ_SERIAL=1 reads them one after the other as before (same batches either way).
+        // R1 and R2 are decoded and parsed at the same time, each on its own threads: on a
+        // whole-genome FASTQ at 10 threads the reading was the slowest step of the run.
+        // HLA_FQ_SERIAL=1 reads them one after the other in this thread as before (same batches).
         let (b1, b2) = if std::env::var("HLA_FQ_SERIAL").is_ok_and(|v| v == "1") {
-            (read_fq_res(&mut **a, n), read_fq_res(&mut **b, n))
+            if self.rd.is_none() {
+                let mut a = open_fq_reader(&self.paths[0])?;
+                let mut b = open_fq_reader(&self.paths[1])?;
+                let mut left = self.done;
+                while left > 0 {
+                    let k = left.min(50_000) as usize;
+                    let (x, y) = (read_fq_res(&mut *a, k)?, read_fq_res(&mut *b, k)?);
+                    if x.len() != k || y.len() != k {
+                        return Err(std::io::Error::other("input shorter than before the I/O error"));
+                    }
+                    left -= k as u64;
+                }
+                self.rd = Some([a, b]);
+            }
+            let [a, b] = self.rd.as_mut().unwrap();
+            (read_fq_res(&mut **a, n)?, read_fq_res(&mut **b, n)?)
         } else {
-            std::thread::scope(|sc| {
-                let h = sc.spawn(|| read_fq_res(&mut **b, n));
-                let x = read_fq_res(&mut **a, n);
-                (x, h.join().expect("R2 reader"))
-            })
+            if self.ch.is_none() {
+                self.ch = Some([parse_ahead(self.paths[0].clone(), self.done, n), parse_ahead(self.paths[1].clone(), self.done, n)]);
+            }
+            let [a, b] = self.ch.as_ref().unwrap();
+            let get = |r: &std::sync::mpsc::Receiver<std::io::Result<Vec<Fq>>>| r.recv().unwrap_or_else(|_| Ok(vec![]));
+            let (x, y) = (get(a), get(b));
+            (x?, y?)
         };
-        let (b1, b2) = (b1?, b2?);
         if b1.len() != b2.len() {
             return Err(bad(format!("R1 and R2 hold different numbers of reads (after {} pairs)", self.done + b1.len().min(b2.len()) as u64)));
         }
@@ -244,6 +285,7 @@ impl PairedFq {
                         crate::errors::fail("HW-E016", &format!("{} / {}: {e}", self.paths[0], self.paths[1]));
                     }
                     self.rd = None;
+                    self.ch = None;
                     attempt += 1;
                     if attempt > tries {
                         crate::errors::fail("HW-E015", &format!("{}: {e} (gave up after {tries} retries)", self.paths[0]));
