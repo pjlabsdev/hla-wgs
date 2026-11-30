@@ -31,6 +31,7 @@ are fetched.
 |---|---|
 | `eval23 DIR [--legacy]` | per gene and one to four fields: best candidate right, released calls, precision and call rate against every expected allele copy (see below); `--legacy` prints the two-/three-field table of 1.2.0 and earlier |
 | `calib OUTDIR DEV=OBS.tsv HELD=OBS.tsv...` | measured error rates of released calls per gene and field from the `HLA_OBS` files of `eval23` (first set = development): `error_by_gene.tsv` (all sets pooled, 95 % Wilson interval; the program reports these with every call), `heldout_check.tsv` (development rate against the held-out sets), `lead_bins.tsv` (errors by lead); see `results/calibration` |
+| `new-alleles DBDIR SET=SAMPLES.txt:TRUTH4.tsv...` | full-length genes of the assembled haplotypes that no database allele has, by kind (new non-coding, new coding, first full gene of an exon-only allele); names only, see `results/new_alleles` |
 | `eval6 DIR [v]` | exact evaluation of the 18 genes against both haplotypes |
 | `eval8 DIR [v]` | the same for the eight added genes (DMA to TAP2; truth `T4OUT=truth/truth8.tsv`) |
 | `eval8-exons DIR [GENES] [v]` | exon-level check of calls certain to three or more fields |
