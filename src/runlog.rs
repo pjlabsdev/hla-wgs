@@ -186,6 +186,7 @@ pub const KNOBS: &[(&str, &str)] = &[
     ("HLA_DRBREL", "on (DRB1 exon refinement sees DRB3/4/5 reads)"),
     ("HLA_REP4", "on (a fourth field resting on a repeat length needs spanning reads)"),
     ("HLA_NOFREQ", "off (population frequency prior used)"),
+    ("HLA_KEEP_DELETED", "off (names without sequence in hla.dat left out)"),
     ("HLA_PADF1", "on (flanks from the first field for alleles stored without their ends)"),
     ("HLA_PAD_MIN", "8"),
     ("HLA_PAD_CACHE", "on"),
