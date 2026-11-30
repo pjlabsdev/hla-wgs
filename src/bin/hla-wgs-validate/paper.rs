@@ -738,8 +738,9 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     v.insert("cal4_a", format!("{} of {}", iv(ra, "wrong"), iv(ra, "released")));
     v.insert("cal4_drb1", format!("{} of {} (at most {} %)", iv(rd, "wrong"), iv(rd, "released"), rd["high_pct"]));
     let hc = trows(&format!("{}/calibration/heldout_check.tsv", d.res));
-    v.insert("cal_rows", hc.len().to_string());
-    v.insert("cal_rows_ok", hc.iter().filter(|r| r["held_not_above_dev_high"] == "yes").count().to_string());
+    let hg: Vec<_> = hc.iter().filter(|r| r["gene"] != "ALL").collect();
+    v.insert("cal_rows", hg.len().to_string());
+    v.insert("cal_rows_ok", hg.iter().filter(|r| r["held_not_above_dev_high"] == "yes").count().to_string());
     // expression markers (validation/results/expression)
     let ex = format!("{}/expression", d.res);
     let calls = trows(&format!("{ex}/calls.tsv"));
@@ -768,8 +769,10 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     // ligand rules (validation/results/ligand_rules)
     let lr_ = format!("{}/ligand_rules", d.res);
     let pr = trows(&format!("{lr_}/protein.tsv"));
-    let (ps, pn) = pr.iter().fold((0, 0), |a, r| (a.0 + iv(r, "same"), a.1 + iv(r, "alleles_compared")));
+    let (ps, pn) = pr.iter().filter(|r| r["rule"] == "ligand").fold((0, 0), |a, r| (a.0 + iv(r, "same"), a.1 + iv(r, "alleles_compared")));
     v.insert("lg_prot", format!("{} of {}", n(ps), n(pn)));
+    let ld = pr.iter().find(|r| r["rule"] == "leader_m21").unwrap();
+    v.insert("lg_lead", format!("{} of {}", n(iv(ld, "same")), n(iv(ld, "alleles_compared"))));
     let se = trows(&format!("{lr_}/serology.tsv"));
     let agree = |r: &&HashMap<String, String>| r["serology_group"] == r["sequence_group"] || (r["serology_group"] == "not Bw4" && r["sequence_group"] == "none");
     let sa: i64 = se.iter().filter(agree).map(|r| iv(r, "alleles")).sum();
@@ -802,6 +805,7 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     let bs: i64 = bl.iter().map(|r| iv(r, "same")).sum();
     let bn: i64 = bl.iter().map(|r| iv(r, "same") + iv(r, "call_unknown") + iv(r, "wrong")).sum();
     v.insert("kl_b21", format!("{bs} of {bn}"));
+    v.insert("kl_b21_open", bl.iter().map(|r| iv(r, "call_unknown")).sum::<i64>().to_string());
     v.insert("table_dev", gene_table(&d.dev6, &d.dev23));
     v.insert("table_depth", depth_table(d));
     v
