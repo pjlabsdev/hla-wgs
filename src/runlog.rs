@@ -191,6 +191,7 @@ pub const KNOBS: &[(&str, &str)] = &[
     ("HLA_PAD_MIN", "8"),
     ("HLA_PAD_CACHE", "on"),
     ("HLA_IO_RETRIES", "6"),
+    ("HLA_FQ_SERIAL", "off (R1 and R2 decoded on their own threads)"),
     ("HLA_NONOVEL", "off"),
     ("HLA_NOKNOWN", "off"),
     ("HLA_TRACE", "none"),
