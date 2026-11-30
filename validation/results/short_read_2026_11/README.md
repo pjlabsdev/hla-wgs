@@ -69,13 +69,13 @@ SAMPLES=newg/dev80.txt     T4OUT=truth/truth4.tsv       GENES=26 hla-wgs-validat
 |---|---|---|---|---|---|---|
 | ho30 | 2 | 932 | 889 (95.4 %) | 99.9 % | 889 (95.4 %) | 99.9 % |
 | ho30 | 3 | 880 | 843 (95.8 %) | 99.8 % | 843 (95.8 %) | 99.8 % |
-| ho30 | 4 | 759 | 682 (89.9 %) | 98.7 % | 682 (89.9 %) | **99.0 %** |
+| ho30 | 4 | 759 | 683 (90.0 %) | 98.8 % | 683 (90.0 %) | **99.1 %** |
 | hgsvc59 | 2 | 1824 | 1732 (95.0 %) | 99.9 % | 1732 (95.0 %) | 99.9 % |
 | hgsvc59 | 3 | 1713 | 1650 (96.3 %) | 99.8 % | 1650 (96.3 %) | 99.8 % |
-| hgsvc59 | 4 | 1498 | 1332 (88.9 %) | 98.4 % | 1329 (88.7 %) | 98.5 % |
+| hgsvc59 | 4 | 1498 | 1335 (89.1 %) | 98.6 % | 1332 (88.9 %) | 98.7 % |
 | dev80 | 2 | 2479 | 2344 (94.6 %) | 99.8 % | 2344 (94.6 %) | 99.8 % |
 | dev80 | 3 | 2306 | 2211 (95.9 %) | 99.6 % | 2211 (95.9 %) | 99.6 % |
-| dev80 | 4 | 1973 | 1768 (89.6 %) | 98.3 % | 1765 (89.5 %) | 98.3 % |
+| dev80 | 4 | 1973 | 1776 (90.0 %) | 98.8 % | 1773 (89.9 %) | 98.8 % |
 
 - The 1.2.0 numbers reproduce the published `hgsvc59_main` and `dev80_main` results exactly.
   `eval6`: safe four-field calls exact 1334 / 1350 and 1780 / 1799.
@@ -91,6 +91,21 @@ SAMPLES=newg/dev80.txt     T4OUT=truth/truth4.tsv       GENES=26 hla-wgs-validat
 
 - In every lost case the deciding repeat (51 to 75 bp) had at most 1 spanning read.
 - HGSVC3 `eval6` with the new rule: safe four-field exact 1332 / 1346 (was 1334 / 1350); new sites unchanged.
+- The tables were recomputed after three fixes of the evaluator (CHANGELOG): pairing of equal
+  candidates by released fields, site positions of alleles with a borrowed flank, and repeat-length
+  matches only inside the reported repeat. The pairing fix raises the 1.2.0 four-field counts
+  slightly (HGSVC3 1328 instead of 1325 right); the effect of the new rule is unchanged.
+- New sites with the corrected evaluator [measured]:
+
+| Set | SNV sites found (strict) | Indels found | Reported sites: same change | other haplotype, phase uncertain | repeat length | false |
+|---|---|---|---|---|---|---|
+| hgsvc59 | 739 / 822 | 118 / 277 | 857 / 973 | 40 | 15 | 61 |
+| ho30 | 338 / 377 | 71 / 145 | 409 / 458 | 23 | 5 | 21 |
+| dev80 | 1371 / 1494 | 186 / 421 | 1557 / 1703 | 58 | 28 | 60 |
+
+  The same for 1.2.0 and the new rule. The older position-±2 counts of the published results were
+  too low for the same reason: HGSVC3 SNV sites found 742 (published 729) of 822, reported sites
+  true 885 (published 869) of 973.
 - Two and three fields are unchanged everywhere.
 
 ### DRB1 at four fields [measured]
@@ -154,8 +169,8 @@ a threshold. It uses the 1.2.0 result files and the same `eval23`.
 - **Without any prior** (`HLA_NOFREQ=1`). These runs used an intermediate version of the rule
   (without the 01 exemption), so they are compared with that version (`eval23_*_c1.tsv`).
   - hgsvc59: two fields 1725 instead of 1732 released, three fields 1644 instead of 1650, four
-    fields 1319 instead of 1326. Precision is unchanged.
-  - ho30: two fields 885 instead of 889, three fields 839 instead of 843, four fields 681 both.
+    fields 1322 instead of 1329. Precision is unchanged.
+  - ho30: two fields 885 instead of 889, three fields 839 instead of 843, four fields 682 both.
     Precision is unchanged.
   - The prior adds calls and costs no precision. It stays on.
 
@@ -181,10 +196,10 @@ same extracted reads, T1K's own index from IPD-IMGT/HLA), evaluated with `eval23
 |---|---|---|---|---|---|---|
 | ho30 | 2 | 882 | 882 (100.0 %) | 98.4 % | 840 (95.2 %) | 100.0 % |
 | ho30 | 3 | 831 | 828 (99.6 %) | 98.7 % | 795 (95.7 %) | 99.9 % |
-| ho30 | 4 | 737 | 3 (0.4 %) | 0.0 % | 678 (92.0 %) | 98.8 % |
+| ho30 | 4 | 737 | 3 (0.4 %) | 0.0 % | 679 (92.1 %) | 99.0 % |
 | dev80 | 2 | 2345 | 2345 (100.0 %) | 98.1 % | 2217 (94.5 %) | 99.8 % |
 | dev80 | 3 | 2176 | 2174 (99.9 %) | 97.8 % | 2087 (95.9 %) | 99.6 % |
-| dev80 | 4 | 1900 | 10 (0.5 %) | 0.0 % | 1762 (92.7 %) | 98.3 % |
+| dev80 | 4 | 1900 | 10 (0.5 %) | 0.0 % | 1770 (93.2 %) | 98.8 % |
 
 - T1K always reports an answer. In absolute right two-field calls it is ahead on these 15 genes:
   ho30 878 against 840, dev80 2338 against 2216.
@@ -192,8 +207,36 @@ same extracted reads, T1K's own index from IPD-IMGT/HLA), evaluated with `eval23
 - T1K stops at three fields.
 - Tables: `tools15_<set>_<tool>.tsv`.
 
-**SpecHLA 1.0.12** [measured]: see `tools8_ho30_*.tsv` and the section below. It ships its own
-database, IPD-IMGT/HLA 3.38.0, so alleles named after 3.38 cannot be called by it.
+**SpecHLA 1.0.12** [measured]:
+
+Setup:
+- Samples: all 30 held-out samples, its 8 genes.
+- Install: Bioconda, with freebayes raised to 1.3.10 (the resolved 1.0.2 fails with "invalid FORMAT: AD").
+- Input: the MHC-plus-unmapped BAM of each sample, read by its own `ExtractHLAread.sh -r hg38`, then
+  `SpecHLA.sh -j 4`.
+- Database: its own bundled one, IPD-IMGT/HLA 3.38.0, so alleles named after 3.38 cannot be called by it.
+
+Same 30 samples and 8 genes for every tool (`tools8_ho30_<tool>.tsv`):
+
+| Tool | Fields | Released (call rate) | Precision |
+|---|---|---|---|
+| SpecHLA 1.0.12 | 2 | 476 / 476 (100.0 %) | 94.7 % |
+| SpecHLA 1.0.12 | 3 | 457 / 460 (99.3 %) | 94.5 % |
+| SpecHLA 1.0.12 | 4 | 397 / 414 (95.9 %) | 53.0 % |
+| T1K 1.0.10 | 2 | 476 / 476 (100.0 %) | 99.4 % |
+| T1K 1.0.10 | 3 | 458 / 460 (99.6 %) | 98.9 % |
+| T1K 1.0.10 | 4 | 3 / 414 (0.7 %) | 0.0 % |
+| hla-wgs 1.2.0 | 2 | 474 / 476 (99.6 %) | 100.0 % |
+| hla-wgs 1.2.0 | 3 | 454 / 460 (98.7 %) | 99.8 % |
+| hla-wgs 1.2.0 | 4 | 368 / 414 (88.9 %) | 98.4 % |
+| hla-wgs new | 2 | 474 / 476 (99.6 %) | 100.0 % |
+| hla-wgs new | 3 | 454 / 460 (98.7 %) | 99.8 % |
+| hla-wgs new | 4 | 368 / 414 (88.9 %) | 98.9 % |
+
+- SpecHLA's two-field errors are mostly in DPB1 (48 / 60 right), DQA1 (52 / 57) and DPA1 (57 / 60).
+  A, B, C, DRB1 and DQB1 are at 96.6 to 100 %.
+- At four fields, 48 of SpecHLA's released calls fall on haplotypes that are new against IPD-IMGT/HLA
+  3.66, and only 236 of 397 are right.
 
 **HLA\*LA** [not run]: its graph (`PRG_MHC_GRCh38_withIMGT`) is downloaded from
 `www.well.ox.ac.uk`, which the network of the cloud machine refuses (HTTP 403). The missing
@@ -266,8 +309,15 @@ construction outside the rule above.
 |---|---|---|---|---|---|
 | hla-wgs (then main) | 17.1 s | 17.0 s | 20.1 s | 1241 MB | [documented] `timing_main.tsv` |
 | T1K 1.0.10 | 193.9 s | 197.1 s | 236.8 s | 3525 MB | [documented] `timing_main.tsv` |
+| SpecHLA 1.0.12 | 666.5 s | 678.2 s | 802.7 s | 867 MB (largest single process) | [measured] `timing_spechla.tsv` |
 
-Both used the same 4-vCPU machine type, 4 threads and the extracted reads.
+All three used the same 4-vCPU machine type, 4 threads and the same extracted reads (MHC plus unmapped).
+
+SpecHLA was run alone on the idle machine:
+- Command: `SpecHLA.sh -n S -1 S.R1.fq.gz -2 S.R2.fq.gz -j 4`.
+- Mean CPU time: 1728 s.
+- Its own `ExtractHLAread.sh` would first shrink a BAM to HLA reads (about 14 s per sample in the
+  quality runs) and so shorten the typing step.
 
 ### From complete inputs, pj's Mac [measured]
 

@@ -17,7 +17,7 @@ crate-type = ["cdylib"]
 [dependencies]
 gc-panel = { path = "../crates/gc-panel" }
 ahash = "0.8.12"
-flate2 = "1.1.11"
+flate2 = { version = "1.1.11", features = ["zlib-rs"] }
 noodles = { version = "0.119", features = ["bam", "cram", "sam", "bgzf", "core", "fasta", "csi"] }
 rayon = "1.12.0"
 serde = { version = "1.0.229", features = ["derive"] }

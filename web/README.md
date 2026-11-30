@@ -56,6 +56,7 @@ byte-identical to the native program; `.json` differs only in `analysis_time`.
 ```bash
 node web/test/node-run.mjs DBDIR SAMPLE.bam OUT/SAMPLE             # browser build in Node
 node web/test/node-run.mjs DBDIR SAMPLE.cram OUT/SAMPLE REF.fa
+node web/test/node-run.mjs DBDIR R1.fq.gz R2.fq.gz OUT/SAMPLE
 node web/test/node-build-db.mjs hla.dat data/freq_1000g_2field.json OUTDIR
 node web/test/browser.cjs http://localhost:8765/ OUTDIR DBDIR SAMPLE.bam SAMPLE.bam.bai   # Chromium, Playwright
 ```

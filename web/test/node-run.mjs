@@ -1,5 +1,6 @@
 // Runs the browser build (pkg/) in Node with every file in memory, for the comparison with the
 // native program: node test/node-run.mjs DBDIR INPUT OUTPREFIX [REF.fa]
+//                  node test/node-run.mjs DBDIR R1.fq.gz R2.fq.gz OUTPREFIX
 // The input files (and the reference) are handed over as file-like objects that are read in
 // pieces, as in the browser (FileReaderSync is stood in for by reads of the file).
 import { readFileSync, writeFileSync, readdirSync, statSync, openSync, readSync } from 'node:fs';
@@ -9,7 +10,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const w = await import(join(here, '..', 'pkg', 'hla_wgs.js'));
 w.initSync({ module: readFileSync(join(here, '..', 'pkg', 'hla_wgs_bg.wasm')) });
 w.init();
-const [db, input, out, ref] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const fastq = /\.f(ast)?q(\.gz)?$/.test(argv[1]);
+const [db, input, out, ref] = fastq ? [argv[0], argv[1], argv[3]] : argv;
+const r2 = fastq ? argv[2] : null;
 for (const f of readdirSync(db)) if (statSync(join(db, f)).isFile()) w.put_file('/db/' + f, readFileSync(join(db, f)));
 const name = basename(input);
 class LocalFile {
@@ -25,13 +29,14 @@ globalThis.FileReaderSync = class {
 };
 const put = (p, as) => { try { statSync(p); w.put_blob(as, new LocalFile(p)); } catch { } };
 put(input, '/in/' + name);
+if (r2) put(r2, '/in/' + basename(r2));
 for (const ext of ['.bai', '.csi', '.crai']) put(input + ext, '/in/' + name + ext);
 if (input.endsWith('.bam')) put(input.slice(0, -4) + '.bai', '/in/' + name.slice(0, -4) + '.bai');
 if (ref) { put(ref, '/ref/' + basename(ref)); put(ref + '.fai', '/ref/' + basename(ref) + '.fai'); }
 const t0 = Date.now();
 let err = '';
 w.set_log((s) => { if (s.startsWith('error: ')) err = s; process.stderr.write(s + '\n'); });
-const args = ['hla-wgs', '/db', '/in/' + name, '/out/' + basename(out), '1'];
+const args = ['hla-wgs', '/db', '/in/' + name, ...(r2 ? ['/in/' + basename(r2)] : []), '/out/' + basename(out), '1'];
 if (ref) args.push('/ref/' + basename(ref));
 try { w.run(args); } catch (e) { console.error(err || String(e)); process.exit(1); }
 for (const p of w.list_files('/out')) writeFileSync(join(dirname(out), basename(p)), w.take_file(p));

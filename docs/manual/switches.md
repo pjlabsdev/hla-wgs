@@ -16,6 +16,7 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `HLA_FIELD1=0` | the allele group is not withheld when a competitor of another group is nearly as good |
 | `HLA_DRBREL=0` | the DRB1 exon refinement does not see the reads of DRB3/4/5 |
 | `HLA_REP4=0` | a fourth field that differs from its nearest four-field rival only in the length of a repeat is released even without reads that span the repeat (the behaviour of 1.2.0); with the rule on, it needs at least 3 spanning reads with its length and three times as many as with the rival's, except for a fourth field 01 while `HLA_F401` is on |
+| `HLA_KEEP_DELETED=1` | keep the names that hla.dat lists without sequence (deleted or renamed). Before 1.3, build-db imputed each of them as a copy of the first full allele of its gene (198 in IPD-IMGT/HLA 3.66, e.g. C*15:05:02:02 = C*01:02:01:01), which took the second field from carriers of that allele; they are now left out when building and when loading an older database |
 | `HLA_NOFREQ=1` | no population frequency prior: every two-field group starts equal, and the common groups of the population data do not join the exon refinement |
 | `HLA_PADF1=0` | an allele stored without its ends gets no flank from its first-field group |
 | `HLA_PAD_MIN` | an allele more than this many bases shorter than another allele of its gene gets that allele's flank (default 8; 1.0 used 20) |
@@ -68,6 +69,7 @@ the [start file](start-file.md) page, and that every switch of the first table i
 |---|---|
 | `HLA_PAD_CACHE` | file for the padding cache (default `pad_cache.tsv.gz` next to `hladb.json.gz`; `0` switches it off), see [database folder](database.md) |
 | `HLA_IO_RETRIES` | retries after an input I/O error (default 6); damaged content is not retried but reported at once ([HW-E015](errors.md#hw-e015)) |
+| `HLA_FQ_SERIAL=1` | gzip FASTQ: R1 and R2 are decoded and parsed one after the other in one thread (the behaviour of 1.2.0) instead of on two decoder and two parser threads |
 | `HLA_EXT_AD=0`, `HLA_RESCUE_AD=0` | row-wise instead of anti-diagonal alignment kernels (slower) |
 | `HLA_WGS_LANG` | `de` or `en`: language of the result page ([html](html.md)) |
 

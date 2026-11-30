@@ -2,10 +2,12 @@
 #set document(title: "«title»", author: "Peter Jungwirth")
 #set page(
   paper: "a4",
-  margin: (top: 18mm, bottom: 20mm, left: 17mm, right: 17mm),
+  margin: (top: 18mm, bottom: 20mm, left: 15mm, right: 15mm),
+  columns: 2,
   footer: context align(center, text(size: 7.5pt, fill: rgb("#56544C"))[#counter(page).display() / #counter(page).final().first()]),
 )
-#set text(font: "IBM Plex Mono", size: 8.6pt, lang: "en", fill: rgb("#141413"))
+#set columns(gutter: 6mm)
+#set text(font: "IBM Plex Mono", size: 7.8pt, lang: "en", fill: rgb("#141413"))
 #set par(justify: true, leading: 0.62em, spacing: 0.95em)
 #set heading(numbering: none)
 #show heading.where(level: 1): it => block(above: 1.4em, below: 0.7em, text(size: 11pt, weight: 500, it.body))
@@ -16,6 +18,7 @@
 #set table(stroke: (x, y) => if y == 0 { (bottom: 0.6pt + rgb("#141413")) } else { (bottom: 0.3pt + rgb("#D8D5CC")) }, inset: (x: 4pt, y: 3pt))
 #show table: set text(size: 7.4pt)
 
+#place(top + left, scope: "parent", float: true, clearance: 1.2em)[
 #grid(columns: (1fr, auto), align: (left + horizon, right + horizon),
   text(size: 11pt, weight: 500)[PJ Labs],
   text(size: 7.6pt, fill: rgb("#56544C"))[Software report · preprint \ Version «version» · «date»])
@@ -46,8 +49,9 @@
 ]
 
 #block(fill: rgb("#FBF4D9"), inset: 7pt, radius: 2pt, width: 100%)[*Research use only.* hla-wgs is not a medical device and has not been clinically validated. Its output must not be used for transplantation, pharmacogenetic or any other medical decision without confirmation by an accredited HLA laboratory.]
+]
 
-#figure(image("fig1.svg", width: 100%), caption: [*How hla-wgs works.* Once per installation, the reference is built from the IPD-IMGT/HLA release and a repeat mask from GRCh38. For every sample, reads are mapped to a panel of representative alleles with the program's own aligner, candidate pairs are ranked per gene, and the reads are realigned to the called pair; consistent differences and stretches without reads limit the number of fields reported as certain. HiFi reads take a separate path that assembles each allele before naming it. The same picture as an interactive page: `docs/ablauf.html`.]) <fig1>
+#figure(placement: top, scope: "parent", image("fig1.svg", width: 100%), caption: [*How hla-wgs works.* Once per installation, the reference is built from the IPD-IMGT/HLA release and a repeat mask from GRCh38. For every sample, reads are mapped to a panel of representative alleles with the program's own aligner, candidate pairs are ranked per gene, and the reads are realigned to the called pair; consistent differences and stretches without reads limit the number of fields reported as certain. HiFi reads take a separate path that assembles each allele before naming it. The same picture as an interactive page: `docs/ablauf.html`.]) <fig1>
 
 = Introduction
 The HLA genes in the major histocompatibility complex on chromosome 6 are the most polymorphic genes of the human genome. Their alleles determine transplant compatibility, are associated with autoimmune and infectious diseases and predict severe drug hypersensitivity. Alleles are named with up to four colon-separated fields: the first two describe the protein, the third synonymous changes in the coding sequence and the fourth changes in introns and untranslated regions [@nomen]. The IPD-IMGT/HLA database collects the known alleles [@imgt].
@@ -65,7 +69,7 @@ For each allele the output gives the best database allele, a _safe call_ cut to 
 == Two-field accuracy and copy number on held-out samples
 Development followed a frozen-version protocol: each version was fixed before the next batch of samples was downloaded, and «n_ho» 1000 Genomes samples with HPRC release 2 assemblies were evaluated in four such rounds. T1K 1.0.10 [@t1k] was run on the same reads with the same IPD-IMGT/HLA release. For the eight classical genes with two copies, hla-wgs called «h2_ok» of «h2_n» alleles correctly at two fields («h2_pct») and T1K «h2_t1k» («h2_t1k_pct»). The copy number of DRB3, DRB4 and DRB5 (0, 1 or 2) was correct in «hc_hla» of «hc_n» cases for hla-wgs and in «hc_t1k» for T1K (@fig2). These rounds were run with the prototype of the algorithm; the current program agrees with the assemblies at two fields for «a23_ok2» of «a23_n» haplotypes of the 80 development samples.
 
-#figure(image("fig2.svg", width: 100%), caption: [*Held-out comparison with T1K.* (A) Wrong two-field calls per gene in the 150 samples of rounds 1 to 3. (B) Share of correct DRB3/4/5 copy numbers by continental group. Truth: alleles of both assembled haplotypes.]) <fig2>
+#figure(placement: top, scope: "parent", image("fig2.svg", width: 100%), caption: [*Held-out comparison with T1K.* (A) Wrong two-field calls per gene in the 150 samples of rounds 1 to 3. (B) Share of correct DRB3/4/5 copy numbers by continental group. Truth: alleles of both assembled haplotypes.]) <fig2>
 
 == Many individuals carry alleles that are not in the database
 For 80 HPRC samples the sequence of every HLA gene was cut from both assembled haplotypes and compared with all database alleles of that gene at full genomic length. Of «a6_n» gene copies, «a6_known» were identical to a database allele and «a6_new» («pct_new») were not. New alleles were frequent in DRB1 («drb1_new» of «drb1_n»), in DRB3 and DRB4 and in the pseudogenes K and V, and rare in HLA-A and HLA-C («a_new» and «c_new» of 160). «one_diff» of them differ from the nearest database allele at a single position, «many_diff» at ten or more. For all of these a four-field name is necessarily wrong.
@@ -73,16 +77,16 @@ For 80 HPRC samples the sequence of every HLA gene was cut from both assembled h
 == Four-field statements
 On the 80 development samples hla-wgs agreed with the assembly at two fields for «a23_ok2» and at three fields for «a23_ok3» of «a23_n» haplotypes. Of the «a6_known» known alleles, «a6_kok» were called exactly at four fields («pct_kok»). The program reported «a6_s4» alleles as certain at four fields; «a6_s4e» of them were identical to the assembled sequence («pct_s4»; @fig3, @tab1). Of the new-site positions it reported, «a6_det_true» of «a6_det» were confirmed by the assembly.
 
-#figure(image("fig3.svg", width: 100%), caption: [*What is reported as certain, 80 development samples.* Each bar is the set of assembled gene copies of one gene. 4F: four fields. Dark green: certain at four fields and identical to the assembly. Red: certain but not identical. Light green: identical, but reported with fewer certain fields. Grey: new or different allele, reported with fewer certain fields.]) <fig3>
+#figure(placement: top, scope: "parent", image("fig3.svg", width: 100%), caption: [*What is reported as certain, 80 development samples.* Each bar is the set of assembled gene copies of one gene. 4F: four fields. Dark green: certain at four fields and identical to the assembly. Red: certain but not identical. Light green: identical, but reported with fewer certain fields. Grey: new or different allele, reported with fewer certain fields.]) <fig3>
 
-#figure(kind: table, caption: [80 HPRC development samples against the alleles of both assembled haplotypes. Two and three fields: the call shares these fields with a nearest database allele of its haplotype. Known exact: haplotypes identical to a database allele that were called with all four fields right. Certain 4F: reported as certain at four fields.], «table_dev») <tab1>
+#figure(placement: top, scope: "parent", kind: table, caption: [80 HPRC development samples against the alleles of both assembled haplotypes. Two and three fields: the call shares these fields with a nearest database allele of its haplotype. Known exact: haplotypes identical to a database allele that were called with all four fields right. Certain 4F: reported as certain at four fields.], «table_dev») <tab1>
 
 HLA-E is capped at three fields, because its fourth-field differences lie in repeats of the untranslated regions. For DRB3 and DRB4 four-field statements are rare: the new-allele examination finds unsupported positions or uncovered stretches in most cases. The copy numbers of DRB3, DRB4, DRB5, H and K agreed with the assemblies in all 80 samples.
 
 == Fifty-nine genomes never used in development
 The 59 HGSVC samples with 1000 Genomes short reads that are not among the HPRC samples were typed with the current program and compared with their own assemblies, built in the same way. hla-wgs agreed at two fields for «u23_ok2» and at three fields for «u23_ok3» of «u23_n» haplotypes. It reported «u6_s4» alleles as certain at four fields; «u6_s4e» were exact («pct_u4»; @fig4). Reported new-site positions were confirmed for «u6_det_true» of «u6_det».
 
-#figure(image("fig4.svg", width: 100%), caption: [*What is reported as certain, 59 unseen HGSVC samples.* Colours as in @fig3.]) <fig4>
+#figure(placement: top, scope: "parent", image("fig4.svg", width: 100%), caption: [*What is reported as certain, 59 unseen HGSVC samples.* Colours as in @fig3.]) <fig4>
 
 == Laboratory typing of 1,101 samples
 All 1000 Genomes samples with laboratory types of HLA-A, -B, -C, -DRB1 and -DQB1 [@gourraud, @abirached] were typed from their 30× CRAM files (two samples have an empty index and were left out). Because the weak frequency prior of the program is counted from the same laboratory data, the samples were split in two halves and each half was typed with the prior of the other. Against the 2018 typing («l18_n_samples» samples) hla-wgs agreed with «l18_ok» of «l18_n» alleles at two fields («l18_pct»). T1K was run on «l18_t1k_samples» of these samples, where hla-wgs agreed with «l18_sub» and T1K with «l18_t1k» alleles. Against the older 2014 typing (all «l14_n_samples» samples, with more ambiguous entries) the agreement was «l14_ok» of «l14_n».
@@ -92,7 +96,7 @@ Each of the «l18_diff» differences to the 2018 typing was examined. In «l18_a
 == Lower sequencing depth
 Leads shrink with the number of reads. When the 80 development samples were thinned to 15× and 10×, the calls themselves stayed almost unchanged, but many correct calls stopped at fewer certain fields than they deserved. Fields two and three are therefore certain from a lead of 4; a four-field statement still needs a lead of 6 at fields two and three and of 4 at field four. @tab2 shows the effect. The number of certain but wrong statements stayed the same except for one three-field call at 10×.
 
-#figure(kind: table, caption: [Certain calls right / all at two and three fields, 80 development samples, by depth and by the lead required for fields two and three.], «table_depth») <tab2>
+#figure(placement: top, scope: "parent", kind: table, caption: [Certain calls right / all at two and three fields, 80 development samples, by depth and by the lead required for fields two and three.], «table_depth») <tab2>
 
 == Long reads
 In its long-read mode hla-wgs takes PacBio HiFi reads of the MHC region, groups them by haplotype, builds a consensus per group by plurality vote, and names the nearest database allele by its exons first. For the 26 samples among the 80 with HPRC HiFi alignments, «lr_ok» of «lr_n» consensus sequences of all genes it found were identical to an assembled haplotype over their whole length, and «lr_hap» assembled gene copies were reproduced exactly. Of the calls it reported as exact database alleles, «lr_ex_ok» of «lr_ex_n» were in the truth set; of the calls with differences, the nearest allele was right at two fields in «lr_near_ok» of «lr_near_n». Most of the remaining differences are one to three bases in long single-base runs and short repeats, and in about half of them all reads agree with the hla-wgs consensus rather than with the assembly.
