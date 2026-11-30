@@ -10,11 +10,28 @@ mod util;
 #[path = "../../errors.rs"]
 #[allow(dead_code)]
 mod errors;
+#[path = "../../db.rs"]
+#[allow(dead_code)]
+mod db;
+#[path = "../../expr.rs"]
+#[allow(dead_code)]
+mod expr;
+#[path = "../../groups.rs"]
+#[allow(dead_code)]
+mod groups;
+#[path = "../../kirlig.rs"]
+#[allow(dead_code)]
+mod kirlig;
 #[path = "../../runlog.rs"]
 #[allow(dead_code)]
 mod runlog;
 
 mod bench;
+mod calib;
+mod newal;
+mod expression;
+mod ligands;
+mod kirligcheck;
 mod common;
 mod eval;
 mod long;
@@ -33,6 +50,16 @@ evaluation (run in the work folder with db/, truth/ and the result folders):
                                   precision) against every expected allele copy of the truth (T4OUT); samples
                                   from SAMPLES, default all of the truth; genes GENES=18|8|26|A,B,...;
                                   --legacy: the 2-/3-field table of 1.2.0 and earlier
+  calib OUTDIR DEV=OBS.tsv HELD=OBS.tsv...  measured error rates of released calls per gene and field
+                                  (observations from eval23 with HLA_OBS=FILE; first set = development)
+  expression DBDIR TRUTHDIR OUTDIR SET=SAMPLES.txt:RUNDIR...  expression markers (src/expr.rs) against assembled
+                                  haplotypes: allele sequence, table (leave one genome out), calls of hla-wgs
+  kir-ligands-check DBDIR HLATRUTH KIRTRUTH OUTDIR SET=SAMPLES.txt:HLARUNDIR:KIRCALLDIR...  receptor-ligand pairs of
+                                  kir-ligands from the calls of hla-wgs and kir-wgs against both assembly truths
+  ligand-rules DBDIR PROTDIR OUTDIR  KIR ligand and HLA-B -21 rules (src/groups.rs) against the IPD-IMGT/HLA
+                                  translation, the WMDA serology with the Bw4/Bw6 antigen list, and per HLA-B group
+  new-alleles DBDIR SET=SAMPLES.txt:TRUTH4.tsv...  full-length genes of the assemblies that no database allele has,
+                                  by kind (first full gene of an exon-only allele, new non-coding, new coding)
   eval6 DIR [v]                   exact evaluation of the 18 genes against both haplotypes
   eval8 DIR [v]                   the same for the eight added genes (DMA ... TAP2)
   eval8-exons DIR [GENES] [v]     exon-level check of calls certain to three or more fields
@@ -70,6 +97,11 @@ fn main() {
             };
             bench::run(r[1], &genes)
         }
+        Some("new-alleles") if r.len() >= 3 => newal::run(r[1], &r[2..]),
+        Some("kir-ligands-check") if r.len() >= 6 => kirligcheck::run(r[1], r[2], r[3], r[4], &r[5..]),
+        Some("ligand-rules") if r.len() >= 4 => ligands::run(r[1], r[2], r[3]),
+        Some("expression") if r.len() >= 5 => expression::run(r[1], r[2], r[3], &r[4..]),
+        Some("calib") if r.len() >= 4 => calib::run(r[1], &r[2..]),
         Some("eval6") if r.len() >= 2 => eval::eval6(r[1], r.len() > 2, false),
         Some("eval8") if r.len() >= 2 => eval::eval6(r[1], r.len() > 2, true),
         Some("eval8-exons") if r.len() >= 2 => eval::eval8_exons(r[1], r.get(2).copied(), r.len() > 3),

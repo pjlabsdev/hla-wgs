@@ -70,6 +70,7 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `HLA_PAD_CACHE` | file for the padding cache (default `pad_cache.tsv.gz` next to `hladb.json.gz`; `0` switches it off), see [database folder](database.md) |
 | `HLA_IO_RETRIES` | retries after an input I/O error (default 6); damaged content is not retried but reported at once ([HW-E015](errors.md#hw-e015)) |
 | `HLA_FQ_SERIAL=1` | gzip FASTQ: R1 and R2 are decoded and parsed one after the other in one thread (the behaviour of 1.2.0) instead of on two decoder and two parser threads |
+| `HLA_FQ_BGZF=0` | BGZF FASTQ (blocked gzip, as written by bgzip and most sequencer software): one decoder thread per file instead of inflating blocks in parallel on all cores. The output is the same either way |
 | `HLA_EXT_AD=0`, `HLA_RESCUE_AD=0` | row-wise instead of anti-diagonal alignment kernels (slower) |
 | `HLA_WGS_LANG` | `de` or `en`: language of the result page ([html](html.md)) |
 

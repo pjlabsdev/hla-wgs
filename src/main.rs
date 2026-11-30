@@ -23,6 +23,8 @@ mod errors;
 mod report;
 mod runlog;
 mod mcp;
+mod kirlig;
+mod expr;
 
 use ahash::{AHashMap, AHashSet};
 use names::{three, two};
@@ -111,6 +113,7 @@ fn main() {
         Some("diag") => return runlog::diag(&a[2..]),
         Some("mcp") => return mcp::run(),
         Some("report") => return report::run(&a[2..]),
+        Some("kir-ligands") => return kirlig::run(&a[2..]),
         Some("build-db") => return builddb::run(&a[2..]),
         Some("build-mask") => return mask::run(&a[2..]),
         Some("long") => return long::run(&a[2..]),

@@ -334,6 +334,40 @@ fn allele_tech(g: &Value, a: &Value, t: &dyn Fn(&'static str, &'static str) -> &
     }
     if f4_01 && nf >= 4 { l.push(t("Viertes Feld 01 (zuerst beschriebenes Allel): Schwelle 1 statt 4", "Fourth field 01 (first-described allele): threshold 1 instead of 4").to_string()); }
     if a["gene_cap"].as_bool().unwrap_or(false) { l.push(t("Feldzahl durch das Gen begrenzt (in der Prüfung nicht verlässlich genug)", "Number of fields capped by the gene (not reliable enough in validation)").to_string()); }
+    if let Some(e) = a["measured_error"].as_object() {
+        l.push(format!(
+            "{} {} {}: {} {} {} {} ({} {} %)",
+            t("Gemessener Fehler,", "Measured error,"),
+            e["fields"],
+            t("Felder", "fields"),
+            e["wrong"],
+            t("von", "of"),
+            e["released"],
+            t("so gesicherten Angaben dieses Gens in 169 Genomen mit Assembly-Wahrheit falsch", "calls of this gene certain to that many fields were wrong in 169 genomes with assembly truth"),
+            t("95 %: höchstens", "95 %: at most"),
+            e["high_pct"].as_f64().map_or("–".to_string(), |x| format!("{x:.1}"))
+        ));
+    }
+    for x in a["expression_markers"].as_array().into_iter().flatten() {
+        let rs = x["rs"].as_str().unwrap_or("");
+        let line = match (x["state"].as_str(), x["name"].as_str()) {
+            (Some(_), Some(n)) => {
+                let eff = match (rs, n) {
+                    ("rs9277534", "A") => t("niedrige HLA-DP-Expression", "low HLA-DP expression"),
+                    ("rs9277534", "G") => t("hohe HLA-DP-Expression", "high HLA-DP expression"),
+                    ("rs67384697", "263ins") => t("miR-148a/b-Bindestelle intakt, niedrigere HLA-C-Expression", "miR-148a/b site intact, lower HLA-C expression"),
+                    ("rs67384697", "263del") => t("miR-148a/b-Bindestelle zerstört, höhere HLA-C-Expression", "miR-148a/b site disrupted, higher HLA-C expression"),
+                    ("rs2395471", "A") => t("stärkere Oct1-Bindung im Promotor, höhere HLA-C-Expression", "stronger Oct1 binding in the promoter, higher HLA-C expression"),
+                    ("rs2395471", "G") => t("schwächere Oct1-Bindung im Promotor, niedrigere HLA-C-Expression", "weaker Oct1 binding in the promoter, lower HLA-C expression"),
+                    _ => "",
+                };
+                let from = if x["from"].as_str().unwrap_or("").starts_with("assembled") { t("aus Assemblies gleicher 2-Feld-Allele", "from assemblies of the same two-field allele") } else { t("aus der Allelsequenz", "from the allele sequence") };
+                format!("{} {rs}: {n} · {eff} ({from})", t("Expressionsmarker", "Expression marker"))
+            }
+            _ => format!("{} {rs}: {}", t("Expressionsmarker", "Expression marker"), t("nicht bestimmbar (Allelsequenz reicht nicht bis zur Stelle)", "not determinable (allele sequence does not reach the site)")),
+        };
+        l.push(line);
+    }
     l.push(format!("G: {} · P: {}", a["g_group"].as_str().unwrap_or("–"), a["p_group"].as_str().unwrap_or("–")));
     l.push(format!("{}: {}", t("Grund der Feldzahl", "Why this many fields"), field_reason("", a, t, thr)));
     let sites = a["new_sites"].as_array().cloned().unwrap_or_default();

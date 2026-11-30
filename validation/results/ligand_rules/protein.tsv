@@ -1,0 +1,5 @@
+gene	rule	alleles_compared	same	different	different_alleles
+A	ligand	6663	6661	2	A*24:479Q,A*32:191Q
+B	ligand	7986	7983	3	B*08:270Q,B*39:150Q,B*39:194Q
+B	leader_m21	7986	7983	3	B*08:270Q,B*39:150Q,B*39:194Q
+C	ligand	7169	7161	8	C*01:285Q,C*02:240Q,C*03:442:01Q,C*03:442:02Q,C*03:728Q,C*05:282Q,C*06:285Q,C*06:336Q

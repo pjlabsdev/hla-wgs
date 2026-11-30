@@ -1,0 +1,12 @@
+set	sample	receptor	ligand	truth	call
+dev80	HG03874	KIR2DL2	C1	receptor without ligand	neither
+dev80	HG03874	KIR2DL2	C2	receptor and ligand	ligand without receptor
+dev80	HG03874	KIR2DS2	A*11	receptor without ligand	neither
+dev80	HG03874	KIR2DL2	licensing	without	absent
+dev80	NA19240	KIR2DL2	C1	receptor without ligand	neither
+dev80	NA19240	KIR2DL2	C2	receptor and ligand	ligand without receptor
+dev80	NA19240	KIR2DL2	licensing	without	absent
+hgsvc59	NA19238	KIR2DL2	C1	receptor without ligand	neither
+hgsvc59	NA19238	KIR2DL2	C2	receptor and ligand	ligand without receptor
+hgsvc59	NA19238	KIR2DL2	licensing	without	absent
+ho30	HG04187	KIR2DS2	A*11	receptor without ligand	neither
