@@ -102,18 +102,51 @@ fn kir_genes(k: &Value) -> Vec<(String, usize, Vec<String>)> {
     v
 }
 
+/// HLA genes whose alleles are not all certain to two fields (so a missing ligand is not known
+/// to be missing)
+fn unsure_genes(h: &Value) -> Vec<String> {
+    let mut v = vec![];
+    for g in h["genes"].as_array().into_iter().flatten() {
+        let n = g["copies"].as_u64().unwrap_or(2) as usize;
+        let al: Vec<&Value> = g["alleles"].as_array().into_iter().flatten().take(n).collect();
+        if al.len() < n || al.iter().any(|a| a["resolution"].as_u64().unwrap_or(0) < 2 || (g["gene"] == "C" && a["ligand"].is_null())) {
+            v.push(g["gene"].as_str().unwrap_or("").to_string());
+        }
+    }
+    v
+}
+
+/// HLA genes that can carry a ligand
+fn ligand_genes(l: &str) -> &'static [&'static str] {
+    match l {
+        "C1" | "C2" => &["C"],
+        "Bw4-80I" | "Bw4-80T" => &["A", "B"],
+        "A3/A11" | "A*11" => &["A"],
+        "HLA-G" => &["G"],
+        _ => &[],
+    }
+}
+
 pub fn combine(h: &Value, k: &Value) -> Value {
     let lig = hla_ligands(h);
+    let unsure = unsure_genes(h);
+    let typed: Vec<&str> = h["genes"].as_array().into_iter().flatten().filter_map(|g| g["gene"].as_str()).collect();
     let kir = kir_genes(k);
     let mut pairs = vec![];
     for p in PAIRS {
         let r = kir.iter().find(|x| x.0 == p.receptor);
         let l: Vec<&String> = lig.iter().filter(|x| x.0 == p.ligand).map(|x| &x.1).collect();
-        let state = match (r.is_some(), !l.is_empty()) {
-            (true, true) => "receptor and ligand",
-            (true, false) => "receptor without ligand",
-            (false, true) => "ligand without receptor",
-            (false, false) => "neither",
+        // without a ligand found, its absence is known only if every allele of the genes that
+        // could carry it is certain to two fields
+        let gs = ligand_genes(p.ligand);
+        let absent_known = gs.iter().all(|g| typed.contains(g) && !unsure.iter().any(|u| u == g));
+        let state = match (r.is_some(), !l.is_empty(), absent_known) {
+            (true, true, _) => "receptor and ligand",
+            (true, false, true) => "receptor without ligand",
+            (true, false, false) => "receptor, ligand unknown",
+            (false, true, _) => "ligand without receptor",
+            (false, false, true) => "neither",
+            (false, false, false) => "no receptor, ligand unknown",
         };
         pairs.push(json!({
             "receptor": p.receptor, "kind": p.kind, "ligand": p.ligand, "strength": p.strength,
@@ -125,12 +158,20 @@ pub fn combine(h: &Value, k: &Value) -> Value {
     let inh: Vec<&str> = PAIRS.iter().filter(|p| p.kind == "inhibitory").map(|p| p.receptor).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
     let mut licensed = vec![];
     let mut unlicensed = vec![];
+    let mut unknown = vec![];
     for r in inh {
         if !kir.iter().any(|x| x.0 == r) {
             continue;
         }
         let met = pairs.iter().any(|p| p["receptor"] == r && p["state"] == "receptor and ligand" && p["strength"] != "weak");
-        if met { licensed.push(r) } else { unlicensed.push(r) }
+        let open = pairs.iter().any(|p| p["receptor"] == r && p["state"] == "receptor, ligand unknown" && p["strength"] != "weak");
+        if met {
+            licensed.push(r)
+        } else if open {
+            unknown.push(r)
+        } else {
+            unlicensed.push(r)
+        }
     }
     let b21: Vec<String> = h["genes"]
         .as_array()
@@ -149,6 +190,7 @@ pub fn combine(h: &Value, k: &Value) -> Value {
         "pairs": pairs,
         "inhibitory_kir_with_strong_ligand": licensed,
         "inhibitory_kir_without_strong_ligand": unlicensed,
+        "inhibitory_kir_ligand_unknown": unknown,
         "hla_b_m21": b21s,
         "hla_b_m21_note": "-21M/M or M/T: HLA-B leader feeds HLA-E for NKG2A; T/T: education mainly through KIR (Horowitz et al. 2016)",
         "references": REFS.iter().map(|(k, v)| json!({"key": k, "text": v})).collect::<Vec<_>>(),
@@ -214,13 +256,15 @@ mod tests {
             {"gene": "KIR3DL2", "certain": "KIR3DL2*002"}]});
         let r = combine(&h, &k);
         let st = |rec: &str, lig: &str| r["pairs"].as_array().unwrap().iter().find(|p| p["receptor"] == rec && p["ligand"] == lig).unwrap()["state"].as_str().unwrap().to_string();
-        assert_eq!(st("KIR2DL1", "C2"), "receptor without ligand", "C*05 is certain to one field only");
+        assert_eq!(st("KIR2DL1", "C2"), "receptor, ligand unknown", "C*05 is certain to one field only");
+        assert_eq!(st("KIR2DL4", "HLA-G"), "no receptor, ligand unknown", "HLA-G not in the result");
         assert_eq!(st("KIR2DL3", "C1"), "receptor and ligand");
         assert_eq!(st("KIR3DL1", "Bw4-80I"), "receptor and ligand");
         assert_eq!(st("KIR3DL2", "A3/A11"), "receptor and ligand");
         assert_eq!(st("KIR2DS2", "A*11"), "ligand without receptor");
         assert_eq!(r["inhibitory_kir_with_strong_ligand"], json!(["KIR2DL3", "KIR3DL1", "KIR3DL2"]));
-        assert_eq!(r["inhibitory_kir_without_strong_ligand"], json!(["KIR2DL1"]));
+        assert_eq!(r["inhibitory_kir_without_strong_ligand"], json!([]));
+        assert_eq!(r["inhibitory_kir_ligand_unknown"], json!(["KIR2DL1"]));
         assert_eq!(r["hla_b_m21"], "M/T");
     }
 }

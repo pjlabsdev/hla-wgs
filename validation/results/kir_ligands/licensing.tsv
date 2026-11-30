@@ -1,0 +1,7 @@
+set	genomes	what	same	call_unknown	wrong	truth_unknown
+dev80	78	inhibitory KIR with or without a strong ligand (5 receptors per genome)	384	4	2	0
+hgsvc59	57	inhibitory KIR with or without a strong ligand (5 receptors per genome)	281	2	1	1
+ho30	30	inhibitory KIR with or without a strong ligand (5 receptors per genome)	150	0	0	0
+dev80	78	HLA-B -21 M/T of both copies	0	78	0	-
+hgsvc59	57	HLA-B -21 M/T of both copies	0	57	0	-
+ho30	30	HLA-B -21 M/T of both copies	0	30	0	-

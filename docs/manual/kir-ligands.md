@@ -29,6 +29,22 @@ kir-wgs reports at least one copy of the gene. An inhibitory KIR that meets a st
 genome is listed under `inhibitory_kir_with_strong_ligand` (the natural killer cells that carry it are
 licensed); the others under `inhibitory_kir_without_strong_ligand`.
 
+When no ligand was found but an allele of a gene that could carry it (HLA-C for C1 and C2, HLA-A and
+-B for Bw4, HLA-A for A3/A11, HLA-G) is certain to fewer than two fields or missing, the absence is not
+known: the state is then `receptor, ligand unknown` or `no receptor, ligand unknown`, and such an
+inhibitory KIR is listed under `inhibitory_kir_ligand_unknown` instead of being called unlicensed.
+The other states are `receptor and ligand`, `receptor without ligand`, `ligand without receptor` and
+`neither`. HLA-B\*73:01 carries the C1 epitope (Horowitz et al. 2016) but is not counted as a C1
+ligand here.
+
+## Validation
+
+For 165 genomes with assemblies of both the MHC and the KIR region (HPRC, HGSVC3), the pairs from the
+calls of hla-wgs and kir-wgs were compared with the pairs from the assembled haplotypes
+(`hla-wgs-validate kir-ligands-check`, `validation/results/kir_ligands`). The rules themselves were
+checked against the protein translation of IPD-IMGT/HLA, the WMDA serology and Horowitz et al. 2016
+(`validation/results/ligand_rules`).
+
 `hla_b_m21` is the HLA-B leader dimorphism at position -21 (`M` or `T`, from exon 1 of both HLA-B
 alleles, also written per allele as `leader_m21` in `PREFIX.json`). With -21M the HLA-B leader
 peptide is presented by HLA-E and educates NKG2A-positive natural killer cells; genomes with T/T
