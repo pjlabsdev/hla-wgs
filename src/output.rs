@@ -32,6 +32,26 @@ fn max_res(g: &str) -> usize {
     }
 }
 
+/// Error rates of released calls measured against assembly truth (`hla-wgs-validate calib`, 169
+/// genomes: 80 HPRC development, 59 HGSVC3, 30 held-out HPRC): gene and fields -> (released,
+/// wrong, upper end of the 95 % Wilson interval in percent).
+const ERROR_TABLE: &str = include_str!("../validation/results/calibration/error_by_gene.tsv");
+
+/// measured error of a call released to `k` fields in gene `g`, None for genes without truth
+pub fn measured_error(g: &str, k: usize) -> Option<serde_json::Value> {
+    if k < 2 {
+        return None;
+    }
+    ERROR_TABLE.lines().filter(|l| !l.starts_with('#') && !l.starts_with("gene\t")).find_map(|l| {
+        let r: Vec<&str> = l.split('\t').collect();
+        (r.len() >= 7 && r[0] == g && r[1] == k.to_string()).then(|| {
+            let n: u64 = r[2].parse().unwrap_or(0);
+            let w: u64 = r[3].parse().unwrap_or(0);
+            serde_json::json!({"fields": k, "released": n, "wrong": w, "wrong_pct": r[4].parse::<f64>().ok(), "high_pct": r[6].parse::<f64>().ok(), "genomes": 169})
+        })
+    })
+}
+
 pub fn write(
     prefix: &str,
     genes: &[&str],
@@ -273,8 +293,15 @@ pub fn write(
                     let ex: Option<Vec<u8>> = (1..=3).map(|k| a.exon(k).map(|e| e.to_vec())).collect::<Option<Vec<_>>>().map(|v| v.concat());
                     ex.and_then(|c| crate::groups::ligand(g, &c))
                 }) } else { None },
+                // HLA-B -21 M/T of the leader peptide (NKG2A education), from exon 1
+                "leader_m21": if res_ >= 2 { al.iter().find(|a| a.name == *shown).and_then(|a| a.exon(1).and_then(|e| crate::groups::leader21(g, e))) } else { None },
+                // expression markers of HLA-C and HLA-DPB1 (src/expr.rs, validation/results/expression)
+                "expression_markers": if res_ >= 2 { crate::expr::json(g, shown, al) } else { vec![] },
                 "renamed_from": if renamed { serde_json::json!(fin) } else { serde_json::Value::Null },
                 "margin": {"2": mj(m[0]), "3": mj(m[1]), "4": mj(m[2])},
+                // how often calls of this gene released to this many fields were wrong in genomes
+                // with assembly truth (validation/results/calibration)
+                "measured_error": measured_error(g, res_),
                 "alternative": {"2": alt[0], "3": alt[1], "4": alt[2]},
                 "new_sites": if renamed { Some(vec![]) } else { ns.map(|v| v.iter().map(|s| {
                     let an = fa.map(|a| annotate(a, s.pos, &s.what));

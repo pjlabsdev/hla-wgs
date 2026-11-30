@@ -158,42 +158,189 @@ fn open_fq_reader(p: &str) -> std::io::Result<Box<dyn BufRead + Send>> {
     if !p.ends_with(".gz") || fq_serial() {
         return try_open_reader(p);
     }
-    use std::io::Read;
     let f = std::fs::File::open(p)?;
     let (tx, rx) = std::sync::mpsc::sync_channel::<std::io::Result<Vec<u8>>>(4);
+    let bgzf = !std::env::var("HLA_FQ_BGZF").is_ok_and(|v| v == "0");
     std::thread::spawn(move || {
-        let mut d = MultiGzDecoder::new(BufReader::with_capacity(1 << 20, f));
-        loop {
-            let mut b = vec![0u8; 4 << 20];
-            let mut n = 0;
-            let r = loop {
-                match d.read(&mut b[n..]) {
-                    Ok(0) => break Ok(()),
-                    Ok(k) => {
-                        n += k;
-                        if n == b.len() {
-                            break Ok(());
-                        }
-                    }
-                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                    Err(e) => break Err(e),
-                }
-            };
-            b.truncate(n);
-            let last = n == 0;
-            if n > 0 && tx.send(Ok(b)).is_err() {
-                return;
-            }
-            if let Err(e) = r {
-                let _ = tx.send(Err(e));
-                return;
-            }
-            if last {
-                return;
-            }
+        if bgzf {
+            bgzf_parallel(f, &tx);
+        } else {
+            gz_serial(f, &tx);
         }
     });
     Ok(Box::new(AheadReader { rx, buf: vec![], pos: 0, done: false }))
+}
+
+/// one gzip decoder on this thread, 4 MB blocks into the channel
+fn gz_serial(rd: impl std::io::Read, tx: &std::sync::mpsc::SyncSender<std::io::Result<Vec<u8>>>) {
+    use std::io::Read;
+    let mut d = MultiGzDecoder::new(BufReader::with_capacity(1 << 20, rd));
+    loop {
+        let mut b = vec![0u8; 4 << 20];
+        let mut n = 0;
+        let r = loop {
+            match d.read(&mut b[n..]) {
+                Ok(0) => break Ok(()),
+                Ok(k) => {
+                    n += k;
+                    if n == b.len() {
+                        break Ok(());
+                    }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(e) => break Err(e),
+            }
+        };
+        b.truncate(n);
+        let last = n == 0;
+        if n > 0 && tx.send(Ok(b)).is_err() {
+            return;
+        }
+        if let Err(e) = r {
+            let _ = tx.send(Err(e));
+            return;
+        }
+        if last {
+            return;
+        }
+    }
+}
+
+/// Length of the BGZF member that starts at `h` (header, deflate data, CRC32, size), and the
+/// offset of its deflate data; None if `h` does not start with a complete BGZF header: gzip
+/// magic, deflate, FEXTRA with a "BC" subfield, no file name, comment or header CRC.
+fn bgzf_member(h: &[u8]) -> Option<(usize, usize)> {
+    if h.len() < 12 || h[0] != 0x1f || h[1] != 0x8b || h[2] != 8 || h[3] & 4 == 0 || h[3] & (2 | 8 | 16) != 0 {
+        return None;
+    }
+    let xlen = u16::from_le_bytes([h[10], h[11]]) as usize;
+    let ex = h.get(12..12 + xlen)?;
+    let mut i = 0;
+    while i + 4 <= ex.len() {
+        let sl = u16::from_le_bytes([ex[i + 2], ex[i + 3]]) as usize;
+        if ex[i] == b'B' && ex[i + 1] == b'C' && sl == 2 && i + 6 <= ex.len() {
+            let len = u16::from_le_bytes([ex[i + 4], ex[i + 5]]) as usize + 1;
+            return (len >= 12 + xlen + 8).then_some((len, 12 + xlen));
+        }
+        i += 4 + sl;
+    }
+    None
+}
+
+/// inflate one complete BGZF member and check its CRC32 and length
+fn bgzf_inflate(m: &[u8], data: usize) -> std::io::Result<Vec<u8>> {
+    let n = m.len();
+    let crc = u32::from_le_bytes(m[n - 8..n - 4].try_into().unwrap());
+    let isize = u32::from_le_bytes(m[n - 4..].try_into().unwrap()) as usize;
+    let mut out = Vec::with_capacity(isize);
+    let mut d = flate2::Decompress::new(false);
+    let st = d
+        .decompress_vec(&m[data..n - 8], &mut out, flate2::FlushDecompress::Finish)
+        .map_err(|e| bad(format!("BGZF block: {e}")))?;
+    let mut c = flate2::Crc::new();
+    c.update(&out);
+    if st != flate2::Status::StreamEnd || out.len() != isize || c.sum() != crc {
+        return Err(bad("BGZF block: corrupt deflate data (CRC or length mismatch)".into()));
+    }
+    Ok(out)
+}
+
+/// BGZF (blocked gzip, as written by bgzip and by most sequencer software): every member
+/// carries its compressed size, so a batch of members is inflated on all cores and handed on in
+/// file order, with CRC32 and length checked per member like the serial decoder does. The
+/// output is the same byte stream as MultiGzDecoder's. At the first member that is not BGZF the
+/// rest of the file (from that member on) goes through the serial decoder, so plain gzip and
+/// mixed files read as before. HLA_FQ_BGZF=0 keeps the single decoder thread.
+fn bgzf_parallel(mut f: std::fs::File, tx: &std::sync::mpsc::SyncSender<std::io::Result<Vec<u8>>>) {
+    use rayon::prelude::*;
+    use std::io::Read;
+    let mut pend: Vec<u8> = Vec::new();
+    let mut eof = false;
+    // a member was inflated here
+    let mut any = false;
+    loop {
+        // members of up to about 4 MB output, all complete in `pend`
+        let mut ms: Vec<(usize, usize, usize)> = vec![];
+        let mut pos = 0;
+        let mut out = 0usize;
+        let mut plain = false;
+        loop {
+            match bgzf_member(&pend[pos..]) {
+                Some((len, data)) if pos + len <= pend.len() => {
+                    let isize = u32::from_le_bytes(pend[pos + len - 4..pos + len].try_into().unwrap()) as usize;
+                    // a BGZF block holds at most 64 KiB; a larger member is left to the serial decoder
+                    if isize > 1 << 16 {
+                        plain = true;
+                        break;
+                    }
+                    out += isize;
+                    ms.push((pos, len, data));
+                    pos += len;
+                    if out >= 4 << 20 {
+                        break;
+                    }
+                }
+                Some(_) => break,
+                None if pend.len() - pos >= 12 + 65536 || (eof && pos < pend.len()) => {
+                    plain = true;
+                    break;
+                }
+                None => break,
+            }
+        }
+        if !ms.is_empty() {
+            let parts: Vec<std::io::Result<Vec<u8>>> =
+                ms.par_iter().map(|&(p, l, d)| bgzf_inflate(&pend[p..p + l], d)).collect();
+            let mut b = Vec::with_capacity(out);
+            for r in parts {
+                match r {
+                    Ok(x) => b.extend_from_slice(&x),
+                    Err(e) => {
+                        if !b.is_empty() {
+                            let _ = tx.send(Ok(b));
+                        }
+                        let _ = tx.send(Err(e));
+                        return;
+                    }
+                }
+            }
+            if !b.is_empty() && tx.send(Ok(b)).is_err() {
+                return;
+            }
+            pend.drain(..pos);
+            any = true;
+            continue;
+        }
+        if plain {
+            gz_serial(std::io::Cursor::new(pend).chain(f), tx);
+            return;
+        }
+        if eof {
+            if !pend.is_empty() || !any {
+                // a truncated last member, or an empty file: the serial decoder answers as before
+                gz_serial(std::io::Cursor::new(pend).chain(f), tx);
+            }
+            return;
+        }
+        let have = pend.len();
+        pend.resize(have + (4 << 20), 0);
+        let mut n = have;
+        while n < pend.len() {
+            match f.read(&mut pend[n..]) {
+                Ok(0) => {
+                    eof = true;
+                    break;
+                }
+                Ok(k) => n += k,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(e) => {
+                    let _ = tx.send(Err(e));
+                    return;
+                }
+            }
+        }
+        pend.truncate(n);
+    }
 }
 
 /// Paired FASTQ reader that survives I/O errors: after a pause both files are reopened and the
@@ -332,4 +479,147 @@ pub fn revcomp(s: &[u8]) -> Vec<u8> {
             x => x,
         })
         .collect()
+}
+
+#[cfg(test)]
+mod bgzf_tests {
+    use std::io::{Read, Write};
+
+    fn block(data: &[u8]) -> Vec<u8> {
+        let mut e = flate2::write::DeflateEncoder::new(vec![], flate2::Compression::new(6));
+        e.write_all(data).unwrap();
+        let comp = e.finish().unwrap();
+        let bsize = 18 + comp.len() + 8;
+        let mut b = vec![0x1f, 0x8b, 8, 4, 0, 0, 0, 0, 0, 0xff, 6, 0, b'B', b'C', 2, 0];
+        b.extend_from_slice(&((bsize - 1) as u16).to_le_bytes());
+        b.extend_from_slice(&comp);
+        let mut c = flate2::Crc::new();
+        c.update(data);
+        b.extend_from_slice(&c.sum().to_le_bytes());
+        b.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        b
+    }
+
+    fn text(n: usize) -> Vec<u8> {
+        let mut s = vec![];
+        for i in 0..n {
+            s.extend_from_slice(format!("@r{i}\nACGTTGCA{}\n+\nIIIIIIII{}\n", i % 97, i % 89).as_bytes());
+        }
+        s
+    }
+
+    fn read_all(p: &std::path::Path) -> std::io::Result<Vec<u8>> {
+        let mut r = super::open_fq_reader(p.to_str().unwrap())?;
+        let mut v = vec![];
+        r.read_to_end(&mut v)?;
+        Ok(v)
+    }
+
+    fn tmp(name: &str, bytes: &[u8]) -> std::path::PathBuf {
+        let p = std::env::temp_dir().join(format!("hla-wgs-bgzf-{}-{name}.fq.gz", std::process::id()));
+        std::fs::write(&p, bytes).unwrap();
+        p
+    }
+
+    #[test]
+    fn bgzf_same_bytes_as_text() {
+        let t = text(200_000);
+        let mut f = vec![];
+        for c in t.chunks(65280) {
+            f.extend(block(c));
+        }
+        f.extend(block(b""));
+        let p = tmp("ok", &f);
+        assert_eq!(read_all(&p).unwrap(), t);
+        let _ = std::fs::remove_file(p);
+    }
+
+    #[test]
+    fn bgzf_then_plain_gzip_member() {
+        let t = text(50_000);
+        let (a, b) = t.split_at(t.len() / 3);
+        let mut f = vec![];
+        for c in a.chunks(65280) {
+            f.extend(block(c));
+        }
+        let mut g = flate2::write::GzEncoder::new(vec![], flate2::Compression::fast());
+        g.write_all(b).unwrap();
+        f.extend(g.finish().unwrap());
+        let p = tmp("mixed", &f);
+        assert_eq!(read_all(&p).unwrap(), t);
+        let _ = std::fs::remove_file(p);
+    }
+
+    /// what the single decoder gives for the same bytes
+    fn serial(bytes: &[u8]) -> std::io::Result<Vec<u8>> {
+        let mut v = vec![];
+        flate2::read::MultiGzDecoder::new(bytes).read_to_end(&mut v)?;
+        Ok(v)
+    }
+
+    #[test]
+    fn odd_files_as_the_single_decoder() {
+        let t = text(30_000);
+        let mut ok = vec![];
+        for c in t.chunks(65280) {
+            ok.extend(block(c));
+        }
+        // empty file, no end-of-file block, bytes after the last block, a member that claims BGZF
+        // but holds more than 64 KiB
+        let mut junk = ok.clone();
+        junk.extend_from_slice(&[0u8; 40]);
+        let big = {
+            let mut e = flate2::write::DeflateEncoder::new(vec![], flate2::Compression::new(9));
+            let data = vec![b'A'; 300_000];
+            e.write_all(&data).unwrap();
+            let comp = e.finish().unwrap();
+            let mut b = vec![0x1f, 0x8b, 8, 4, 0, 0, 0, 0, 0, 0xff, 6, 0, b'B', b'C', 2, 0];
+            b.extend_from_slice(&((18 + comp.len() + 8 - 1) as u16).to_le_bytes());
+            b.extend_from_slice(&comp);
+            let mut c = flate2::Crc::new();
+            c.update(&data);
+            b.extend_from_slice(&c.sum().to_le_bytes());
+            b.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            let mut f = ok.clone();
+            f.extend(b);
+            f
+        };
+        for (name, f) in [("empty", vec![]), ("noeof", ok.clone()), ("junk", junk), ("big", big)] {
+            let p = tmp(name, &f);
+            let (a, b) = (read_all(&p), serial(&f));
+            assert_eq!(a.is_ok(), b.is_ok(), "{name}: {a:?} against {b:?}");
+            if let (Ok(a), Ok(b)) = (a, b) {
+                assert_eq!(a, b, "{name}");
+            }
+            let _ = std::fs::remove_file(p);
+        }
+    }
+
+    #[test]
+    fn bgzf_bad_crc_is_an_error() {
+        let t = text(20_000);
+        let mut f = vec![];
+        for c in t.chunks(65280) {
+            f.extend(block(c));
+        }
+        let n = f.len();
+        f[n - 6] ^= 1; // CRC of the last block
+        let p = tmp("crc", &f);
+        let e = read_all(&p).unwrap_err();
+        assert_eq!(e.kind(), std::io::ErrorKind::InvalidData);
+        let _ = std::fs::remove_file(p);
+    }
+
+    #[test]
+    fn bgzf_truncated_is_an_error() {
+        let t = text(20_000);
+        let mut f = vec![];
+        for c in t.chunks(65280) {
+            f.extend(block(c));
+        }
+        f.truncate(f.len() - 100);
+        let p = tmp("trunc", &f);
+        assert!(read_all(&p).is_err());
+        let _ = std::fs::remove_file(p);
+    }
 }

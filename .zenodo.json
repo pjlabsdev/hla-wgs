@@ -1,11 +1,12 @@
 {
   "title": "hla-wgs: HLA typing from whole-genome sequencing with a per-allele statement of what is certain",
   "upload_type": "software",
-  "description": "<p>Single Rust program that types 18 HLA genes (A, B, C, DRB1, DRB3, DRB4, DRB5, DQA1, DQB1, DPA1, DPB1, DRA, E, F, G, H, K, V) from short-read whole-genome sequencing (FASTQ, BAM or CRAM), with its own aligner and no external tool or interpreter at run time. For every allele it reports the best four-field name, the resolution up to which the call is certain, copy number for DRB3/4/5, H and K, and the positions at which the reads differ from the named allele (candidate new alleles). The reference database is built locally from the IPD-IMGT/HLA release with <code>hla-wgs build-db</code>; no IPD-IMGT/HLA sequences are distributed.</p><p>Validation: on 80 haplotype-resolved HPRC genomes 2486 of 2489 alleles are right at two fields and 1780 of 1799 certain four-field calls are exact; on 59 unseen HGSVC3 genomes 1334 of 1350 certain four-field calls are exact; against the laboratory typing of 967 1000 Genomes samples (Abi-Rached et al. 2018) 9051 of 9090 two-field alleles agree. Lower depth (10x, 15x) and PacBio HiFi long reads (experimental <code>hla-wgs long</code>) are evaluated as well.</p><p>New in 1.2.0: more precise DRB1, more certain calls at low depth, a run log with stable error codes, a report part in the Genome format <code>genome.report.v1</code> (German and English), an MCP server for agents, a complete manual, validation and report built entirely in Rust, and faster typing with unchanged results. Research use only.</p>",
+  "description": "<p>Single Rust program that types 18 HLA genes (A, B, C, DRB1, DRB3, DRB4, DRB5, DQA1, DQB1, DPA1, DPB1, DRA, E, F, G, H, K, V) from short-read whole-genome sequencing (FASTQ, BAM or CRAM), with its own aligner and no external tool or interpreter at run time. For every allele it reports the best four-field name, the resolution up to which the call is certain, copy number for DRB3/4/5, H and K, and the positions at which the reads differ from the named allele (candidate new alleles). The reference database is built locally from the IPD-IMGT/HLA release with <code>hla-wgs build-db</code>; no IPD-IMGT/HLA sequences are distributed.</p><p>Validation: on 80 haplotype-resolved HPRC genomes 2486 of 2489 alleles are right at two fields and 1787 of 1806 certain four-field calls are exact; on 59 HGSVC3 genomes (unseen until 1.2.0) 1339 of 1353 certain four-field calls are exact; on 30 held-out HPRC genomes all 476 classical two-field calls are right (T1K 473, SpecHLA 451); against the laboratory typing of 967 1000 Genomes samples (Abi-Rached et al. 2018) 9051 of 9090 two-field alleles agree. Lower depth (10x, 15x) and PacBio HiFi long reads (experimental <code>hla-wgs long</code>) are evaluated as well.</p><p>New in 1.3.0: deleted and renamed names of the IPD-IMGT/HLA file are no longer imputed as copies of other alleles (more right two- to four-field calls, no new errors), four-field calls that rest only on an unspanned repeat length are held back, about 18 % faster FASTQ input, corrected validation counts, and a report with confidence intervals and a comparison with T1K and SpecHLA on the same samples. Research use only.</p>",
   "creators": [
     {
       "name": "Jungwirth, Peter",
-      "affiliation": "PJ Labs"
+      "affiliation": "PJ Labs",
+      "orcid": "0009-0001-3351-1179"
     }
   ],
   "license": "mit",
@@ -22,5 +23,5 @@
     "PacBio HiFi"
   ],
   "access_right": "open",
-  "version": "1.2.0"
+  "version": "1.3.0"
 }

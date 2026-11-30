@@ -30,6 +30,11 @@ are fetched.
 | Command | What it does |
 |---|---|
 | `eval23 DIR [--legacy]` | per gene and one to four fields: best candidate right, released calls, precision and call rate against every expected allele copy (see below); `--legacy` prints the two-/three-field table of 1.2.0 and earlier |
+| `calib OUTDIR DEV=OBS.tsv HELD=OBS.tsv...` | measured error rates of released calls per gene and field from the `HLA_OBS` files of `eval23` (first set = development): `error_by_gene.tsv` (all sets pooled, 95 % Wilson interval; the program reports these with every call), `heldout_check.tsv` (development rate against the held-out sets), `lead_bins.tsv` (errors by lead); see `results/calibration` |
+| `kir-ligands-check DBDIR HLATRUTH KIRTRUTH OUTDIR SET=SAMPLES.txt:HLARUNDIR:KIRCALLDIR...` | the receptor-ligand pairs of `hla-wgs kir-ligands` from the calls of hla-wgs and kir-wgs against the pairs from the assembled haplotypes of both regions (`kir-wgs-validate truth` for KIR); see `results/kir_ligands` |
+| `ligand-rules DBDIR PROTDIR OUTDIR` | KIR ligand and HLA-B leader -21 rules of `src/groups.rs` against the protein translation of IPD-IMGT/HLA, the WMDA serology with the Bw4/Bw6 antigen list of hla.alleles.org, and per HLA-B allele group against Horowitz 2016; see `results/ligand_rules` |
+| `expression DBDIR TRUTHDIR OUTDIR SET=SAMPLES.txt:RUNDIR...` | expression markers of `src/expr.rs` against the assembled haplotypes: state per haplotype, allele sequence against assembly, the rs2395471 table with leave-one-genome-out check, genotypes from the calls of hla-wgs, allele groups named in the papers; see `results/expression` |
+| `new-alleles DBDIR SET=SAMPLES.txt:TRUTH4.tsv...` | full-length genes of the assembled haplotypes that no database allele has, by kind (new non-coding, new coding, first full gene of an exon-only allele); names only, see `results/new_alleles` |
 | `eval6 DIR [v]` | exact evaluation of the 18 genes against both haplotypes |
 | `eval8 DIR [v]` | the same for the eight added genes (DMA to TAP2; truth `T4OUT=truth/truth8.tsv`) |
 | `eval8-exons DIR [GENES] [v]` | exon-level check of calls certain to three or more fields |
@@ -61,6 +66,7 @@ Environment variables:
 | `HLA_RESULTS` | `paper`: result folder (default `validation/results`) |
 | `SAMPLES`, `TRUTHSRC`, `T4OUT`, `T8OUT` | sample list, truth sources and truth tables of the truth and evaluation commands (`eval23`: `SAMPLES` fixes the denominator; default every sample of the truth table) |
 | `GENES` | `eval23`: `18` (default), `8`, `26` or a comma list |
+| `HLA_OBS` | `eval23`: write one line per judged candidate copy and field (sample, gene, fields, lead, right, released) to this file, input of `calib` |
 | `DUMP` | `eval6`, `eval8`: file for one row per call |
 
 ## How the truth is defined

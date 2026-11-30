@@ -139,6 +139,26 @@ genes the table lists what else lies on the reads (for example HLA-J, L, DPA2, D
 `gene_cap` is `true` when the resolution was limited by the gene and not by the reads: DMB and TAP2
 are reported to three fields at most, because their fourth field was not reliable enough in validation.
 
+`ligand` is the KIR ligand group of HLA-A, -B and -C (C1, C2, Bw4-80I, Bw4-80T, Bw6) and
+`leader_m21` the HLA-B leader residue -21 (`M` or `T`); both only with two certain fields. See
+[kir-ligands](manual/kir-ligands.md).
+
+`measured_error` says how often calls of the same gene, released to the same number of fields, were
+wrong in 169 genomes with assembly truth (`validation/results/calibration`): `fields`, `released`,
+`wrong`, `wrong_pct` and `high_pct` (upper end of the 95 % Wilson interval). It is `null` for calls
+with fewer than two fields and for genes without assembly truth (MICA, MICB, TAP1, TAP2, DMA, DMB,
+DOA, DOB). Example: a DRB1 call certain to four fields carries 8 wrong of 53 (at most 27.1 %), an
+HLA-A call 0 of 317 (at most 1.2 %).
+
+`expression_markers` (HLA-C and HLA-DPB1 only, calls with at least two fields) lists variants that
+change how much HLA-C or HLA-DP is made: `rs`, `grch38` (position), `state` (plus strand of GRCh38),
+`name`, `effect`, `from` and `reference`. rs9277534 (DPB1 3′UTR; G high, A low HLA-DP expression) and
+rs67384697 (HLA-C 3′UTR; `263del` disrupts the miR-148a/b site, higher HLA-C expression) are read
+from the called allele's own genomic sequence; rs2395471 (HLA-C promoter; A higher, G lower
+HLA-C expression) from a table of assembled haplotypes per two-field allele. `state` is `null` when
+the allele's sequence does not reach the site or the allele is not in the table. Checked against
+338 assembled haplotypes: 482 genotypes from the calls, 0 wrong (`validation/results/expression`).
+
 With `hla_nom_g.txt` and `hla_nom_p.txt` (folder `wmda` of the IPD-IMGT/HLA release) in the database
 directory, every allele carries `g_group` and `p_group` (`null` when the allele is alone in its
 group), and the top level has `"groups_loaded": true`. `expression` explains a suffix letter of the
@@ -151,7 +171,7 @@ supported to two fields or more carries `serology`: the WHO serological antigen,
 broad antigen in brackets (`B60 (B40)`), `–` for a null allele; `serology_assumed` is `true` when the
 assignment is assumed or by experts rather than tested; the top level has `serology_loaded`. HLA-DRB3,
 -DRB4 and -DRB5 give DR52, DR53 and DR51; HLA-DQA1, -DPA1 and -DPB1 have none. `ligand` is the ligand of
-the natural killer cell receptors, read from the protein (residues 77 to 83 of the mature chain):
+the natural killer cell receptors, read from the protein (residues 80, 82 and 83 of the mature chain; Bw4 needs isoleucine or threonine at 80):
 `Bw4-80I` or `Bw4-80T` (HLA-A and -B), `Bw6` (HLA-B), `C1` or `C2` (HLA-C, residue 80).
 `input` names the input files (without folders), `analysis_time` is the time of the run (seconds
 since 1970, UTC). `depth_estimate` is a rough depth over the HLA genes (read pairs of ten genes always present in two copies, scaled to their median at 30x in the validation); below 18 the page says that fewer fields are supported and the fourth field is somewhat less often exact. `database_release` is the IPD-IMGT/HLA release of the database (`null` for a database built

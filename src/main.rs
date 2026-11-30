@@ -26,6 +26,8 @@ mod mcp;
 mod vfs;
 #[cfg(target_arch = "wasm32")]
 mod web;
+mod kirlig;
+mod expr;
 
 use ahash::{AHashMap, AHashSet};
 use names::{three, two};
@@ -124,6 +126,7 @@ pub fn cli(mut a: Vec<String>) {
         Some("diag") => return runlog::diag(&a[2..]),
         Some("mcp") => return mcp::run(),
         Some("report") => return report::run(&a[2..]),
+        Some("kir-ligands") => return kirlig::run(&a[2..]),
         Some("build-db") => return builddb::run(&a[2..]),
         Some("build-mask") => return mask::run(&a[2..]),
         Some("long") => return long::run(&a[2..]),

@@ -20,8 +20,8 @@ pub struct Val {
     pub safe4_exact: u64,
 }
 pub const VALIDATION: [Val; 2] = [
-    Val { id: "dev80_main", samples: 80, alleles: 2489, two: 2486, three: 2482, safe4: 1799, safe4_exact: 1780 },
-    Val { id: "hgsvc59_main", samples: 59, alleles: 1833, two: 1833, three: 1830, safe4: 1350, safe4_exact: 1334 },
+    Val { id: "dev80_main", samples: 80, alleles: 2489, two: 2486, three: 2482, safe4: 1806, safe4_exact: 1787 },
+    Val { id: "hgsvc59_main", samples: 59, alleles: 1833, two: 1833, three: 1830, safe4: 1353, safe4_exact: 1339 },
 ];
 
 /// depth below which fewer fields are supported (the result page says the same)

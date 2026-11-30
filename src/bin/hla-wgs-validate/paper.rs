@@ -78,7 +78,7 @@ fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
-const REFS: [(&str, &str); 15] = [
+const REFS: &[(&str, &str)] = &[
     ("imgt", "Barker DJ, Maccari G, Georgiou X, et al. The IPD-IMGT/HLA Database. Nucleic Acids Res. 2023;51(D1):D1053–D1060."),
     ("nomen", "Marsh SGE, Albert ED, Bodmer WF, et al. Nomenclature for factors of the HLA system, 2010. Tissue Antigens. 2010;75(4):291–455."),
     ("optitype", "Szolek A, Schubert B, Mohr C, Sturm M, Feldhahn M, Kohlbacher O. OptiType: precision HLA typing from next-generation sequencing data. Bioinformatics. 2014;30(23):3310–3316."),
@@ -86,6 +86,7 @@ const REFS: [(&str, &str); 15] = [
     ("xhla", "Xie C, Yeo ZX, Wong M, et al. Fast and accurate HLA typing from short-read next-generation sequence data with xHLA. Proc Natl Acad Sci USA. 2017;114(30):8059–8064."),
     ("kourami", "Lee H, Kingsford C. Kourami: graph-guided assembly for novel human leukocyte antigen allele discovery. Genome Biol. 2018;19:16."),
     ("hlala", "Dilthey AT, Mentzer AJ, Carapito R, et al. HLA*LA: HLA typing from linearly projected graph alignments. Bioinformatics. 2019;35(21):4394–4396."),
+    ("spechla", "Wang S, Wang M, Chen L, Li G, Zeng Y, Wang S, et al. SpecHLA enables full-resolution HLA typing from sequencing data. Cell Rep Methods. 2023;3(9):100589."),
     ("t1k", "Song L, Bai G, Liu XS, Li B, Li H. Efficient and accurate KIR and HLA genotyping with massively parallel sequencing data. Genome Res. 2023;33(6):923–931."),
     ("hprc", "Liao WW, Asri M, Ebler J, et al. A draft human pangenome reference. Nature. 2023;617:312–324."),
     ("kgp", "Byrska-Bishop M, Evani US, Zhao X, et al. High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell. 2022;185(18):3426–3440."),
@@ -94,6 +95,14 @@ const REFS: [(&str, &str); 15] = [
     ("giabdata", "Zook JM, Catoe D, McDaniel J, et al. Extensive sequencing of seven human genomes to characterize benchmark reference materials. Sci Data. 2016;3:160025."),
     ("hgsvc3", "Logsdon GA, Ebert P, Audano PA, et al. Complex genetic variation in nearly complete human genomes. Nature. 2025;644:430–441."),
     ("minimap2", "Li H. Minimap2: pairwise alignment for nucleotide sequences. Bioinformatics. 2018;34(18):3094–3100."),
+    ("wilson", "Wilson EB. Probable inference, the law of succession, and statistical inference. J Am Stat Assoc. 1927;22(158):209–212."),
+    ("petersdorf2015", "Petersdorf EW, Malkki M, O'hUigin C, et al. High HLA-DP expression and graft-versus-host disease. N Engl J Med. 2015;373(7):599–609."),
+    ("kulkarni2011", "Kulkarni S, Savan R, Qi Y, et al. Differential microRNA regulation of HLA-C expression and its association with HIV control. Nature. 2011;472(7344):495–498."),
+    ("vince2016", "Vince N, Li H, Ramsuran V, et al. HLA-C level is regulated by a polymorphic Oct1 binding site in the HLA-C promoter region. Am J Hum Genet. 2016;99(6):1353–1358."),
+    ("horowitz2016", "Horowitz A, Djaoud Z, Nemat-Gorgani N, et al. Class I HLA haplotypes form two schools that educate NK cells in different ways. Sci Immunol. 2016;1(3):eaag1672."),
+    ("gumperz1997", "Gumperz JE, Barber LD, Valiante NM, et al. Conserved and variable residues within the Bw4 motif of HLA-B make separable contributions to recognition by the NKB1 killer cell-inhibitory receptor. J Immunol. 1997;158(11):5237–5241."),
+    ("pende2019", "Pende D, Falco M, Vitale M, et al. Killer Ig-like receptors (KIRs): their role in NK cell modulation and developments leading to their clinical exploitation. Front Immunol. 2019;10:1179."),
+    ("parham2005", "Parham P. MHC class I molecules and KIRs in human history, health and survival. Nat Rev Immunol. 2005;5(3):201–214."),
 ];
 
 
@@ -102,6 +111,18 @@ fn rows(path: &str) -> Vec<HashMap<String, String>> {
     let lines: Vec<Vec<&str>> = txt.lines().filter(|l| !l.trim().is_empty()).map(|l| l.split('\t').collect()).collect();
     let head = &lines[0];
     lines[1..].iter().filter(|l| l.len() == head.len()).map(|l| head.iter().zip(l).map(|(a, b)| (a.to_string(), b.to_string())).collect()).collect()
+}
+
+/// rows of a TSV whose header is the first line not starting with '#'
+fn trows(path: &str) -> Vec<HashMap<String, String>> {
+    let txt = read(path);
+    let lines: Vec<Vec<&str>> = txt.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).map(|l| l.split('\t').collect()).collect();
+    let head = &lines[0];
+    lines[1..].iter().filter(|l| l.len() == head.len()).map(|l| head.iter().zip(l).map(|(a, b)| (a.to_string(), b.to_string())).collect()).collect()
+}
+
+fn iv(r: &HashMap<String, String>, k: &str) -> i64 {
+    r[k].parse().unwrap_or_else(|_| panic!("{k}: {}", r[k]))
 }
 
 fn frac(s: &str) -> (i64, i64) {
@@ -129,6 +150,10 @@ fn gi(v: &Value, g: &str, k: &str) -> i64 {
 
 struct Data {
     s: Value,
+    /// eval23 rows of the 30 held-out samples per tool (current program, T1K, SpecHLA)
+    tools: HashMap<String, Vec<HashMap<String, String>>>,
+    /// eval23 of the 59 HGSVC samples with and without the frequency prior
+    prior: [Vec<HashMap<String, String>>; 2],
     strata: Vec<HashMap<String, String>>,
     dev6: Value,
     dev23: Value,
@@ -140,6 +165,8 @@ struct Data {
     l14: Lab,
     long: HashMap<String, (i64, i64)>,
     depth: HashMap<String, [(i64, i64); 2]>,
+    /// the results folder
+    res: String,
 }
 
 /// eval24 output: samples, samples with T1K, ours, ours on the T1K subset, T1K, differing sample-gene lines
@@ -221,7 +248,12 @@ impl Data {
                 }
             }
         }
+        let tools = ["hla-wgs", "t1k", "spechla"].iter().map(|t| (t.to_string(), rows(&format!("{res}/ho30_tools/{t}.tsv")))).collect();
+        let prior = [rows(&format!("{res}/hgsvc59_main/eval23_fields.tsv")), rows(&format!("{res}/hgsvc59_main/eval23_fields_noprior.tsv"))];
         Data {
+            res: res.to_string(),
+            tools,
+            prior,
             dev6: gene_cols(&format!("{res}/dev80_main/eval6.tsv")),
             dev23: gene_cols(&format!("{res}/dev80_main/eval23.tsv")),
             un6: gene_cols(&format!("{res}/hgsvc59_main/eval6.tsv")),
@@ -508,6 +540,27 @@ fn pct(k: i64, n: i64) -> String {
     format!("{:.1} %", 100.0 * k as f64 / n as f64)
 }
 
+/// share with its 95 % Wilson score interval, e.g. "98.9 % (95 % CI 98.2 to 99.3 %)"
+fn pct_ci(k: i64, n: i64) -> String {
+    let (lo, hi) = wilson(k, n);
+    format!("{} (95 % CI {:.1} to {:.1} %)", pct(k, n), 100.0 * lo, 100.0 * hi)
+}
+
+fn wilson(k: i64, n: i64) -> (f64, f64) {
+    let (k, n, z) = (k as f64, n as f64, 1.959964f64);
+    let p = k / n;
+    let c = (p + z * z / (2.0 * n)) / (1.0 + z * z / n);
+    let h = z / (1.0 + z * z / n) * (p * (1.0 - p) / n + z * z / (4.0 * n * n)).sqrt();
+    ((c - h).max(0.0), (c + h).min(1.0))
+}
+
+/// right and wrong released two-field calls of an eval23 table (ALL row): (right, wrong, expected)
+fn two_field(rows: &[HashMap<String, String>]) -> (i64, i64, i64) {
+    let r = rows.iter().find(|r| r["gene"] == "ALL" && r["fields"] == "2").expect("ALL 2 row");
+    let g = |k: &str| r[k].parse::<i64>().unwrap();
+    (g("released_ok"), g("released") + g("released_extra") + g("released_on_new") - g("released_ok"), g("expected"))
+}
+
 /// [@a, @b] -> [1, 2] in order of first citation; the numbered list replaces «refs»
 fn cite(page: &str) -> String {
     let mut order: Vec<String> = vec![];
@@ -588,6 +641,27 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     v.insert("a6_s4", n(a("safe4")));
     v.insert("a6_s4e", n(a("safe4_exact")));
     v.insert("pct_s4", pct(a("safe4_exact"), a("safe4")));
+    v.insert("pct_s4_ci", pct_ci(a("safe4_exact"), a("safe4")));
+    // share of new alleles by gene class
+    let class = |gs: &[&str]| {
+        let (k, m): (i64, i64) = gs.iter().map(|g| (gi(&d.dev6, g, "new"), gi(&d.dev6, g, "n"))).fold((0, 0), |x, y| (x.0 + y.0, x.1 + y.1));
+        format!("{k} of {m} ({})", pct(k, m))
+    };
+    v.insert("new_c1", class(&["A", "B", "C"]));
+    v.insert("new_c2", class(&["DRB1", "DQA1", "DQB1", "DPA1", "DPB1"]));
+    v.insert("new_drb345", class(&["DRB3", "DRB4", "DRB5"]));
+    v.insert("new_nc", class(&["DRA", "E", "F", "G"]));
+    v.insert("new_ps", class(&["H", "K", "V"]));
+    // current program against T1K and SpecHLA on the 30 held-out samples, eight genes, two fields
+    for (t, key_ok, key_wrong) in [("hla-wgs", "c2_hla_ok", "c2_hla_wrong"), ("t1k", "c2_t1k_ok", "c2_t1k_wrong"), ("spechla", "c2_spec_ok", "c2_spec_wrong")] {
+        let (ok, wrong, n) = two_field(&d.tools[t]);
+        v.insert(key_ok, format!("{ok} of {n}"));
+        v.insert(key_wrong, wrong.to_string());
+    }
+    // frequency prior on the 59 HGSVC samples
+    let (p1, p0) = (two_field(&d.prior[0]), two_field(&d.prior[1]));
+    v.insert("prior_with", format!("{} right and {} wrong", p1.0, p1.1));
+    v.insert("prior_without", format!("{} right and {} wrong", p0.0, p0.1));
     v.insert("a6_det", n(a("site_det")));
     v.insert("a6_det_true", n(a("site_det_true")));
     v.insert("a23_ok2", n(a23("ok2")));
@@ -599,12 +673,13 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     v.insert("c_new", gi(&d.dev6, "C", "new").to_string());
     v.insert("one_diff", d.one.to_string());
     v.insert("many_diff", d.many.to_string());
-    // 59 unseen HGSVC samples
+    // 59 HGSVC samples (unseen until 1.2.0)
     let u = |k| gi(&d.un6, "ALL", k);
     let u23 = |k| gi(&d.un23, "ALL", k);
     v.insert("u6_s4", n(u("safe4")));
     v.insert("u6_s4e", n(u("safe4_exact")));
     v.insert("pct_u4", pct(u("safe4_exact"), u("safe4")));
+    v.insert("pct_u4_ci", pct_ci(u("safe4_exact"), u("safe4")));
     v.insert("u6_det", n(u("site_det")));
     v.insert("u6_det_true", n(u("site_det_true")));
     v.insert("u23_ok2", n(u23("ok2")));
@@ -617,6 +692,7 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     v.insert("l18_ok", n(l.ours.0));
     v.insert("l18_n", n(l.ours.1));
     v.insert("l18_pct", pct(l.ours.0, l.ours.1));
+    v.insert("l18_pct_ci", pct_ci(l.ours.0, l.ours.1));
     v.insert("l18_t1k_samples", l.t1k_samples.to_string());
     v.insert("l18_sub", format!("{} of {}", l.sub.0, l.sub.1));
     v.insert("l18_t1k", format!("{} of {}", l.t1k.0, l.t1k.1));
@@ -648,13 +724,96 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     v.insert("t_t1k_wall", f(&tm["T1K_1.0.10"]["wall_s"]));
     v.insert("t_t1k_cpu", f(&tm["T1K_1.0.10"]["cpu_s"]));
     v.insert("t_n", tm["samples"].to_string());
+    // measured error per call (validation/results/calibration)
+    let cal = trows(&format!("{}/calibration/error_by_gene.tsv", d.res));
+    let calr = |g: &str, k: &str| cal.iter().find(|r| r["gene"] == g && r["fields"] == k).unwrap_or_else(|| panic!("calibration {g} {k}"));
+    for k in ["2", "3", "4"] {
+        let r = calr("ALL", k);
+        let key: &'static str = match k { "2" => "cal2", "3" => "cal3", _ => "cal4" };
+        v.insert(key, format!("{} of {}", iv(r, "wrong"), n(iv(r, "released"))));
+    }
+    let r4 = calr("ALL", "4");
+    v.insert("cal4_ci", format!("{} %, 95 % interval {} to {} %", r4["wrong_pct"], r4["low_pct"], r4["high_pct"]));
+    let ra = calr("A", "4");
+    let rd = calr("DRB1", "4");
+    v.insert("cal4_a", format!("{} of {}", iv(ra, "wrong"), iv(ra, "released")));
+    v.insert("cal4_drb1", format!("{} of {} (at most {} %)", iv(rd, "wrong"), iv(rd, "released"), rd["high_pct"]));
+    let hc = trows(&format!("{}/calibration/heldout_check.tsv", d.res));
+    let hg: Vec<_> = hc.iter().filter(|r| r["gene"] != "ALL").collect();
+    v.insert("cal_rows", hg.len().to_string());
+    v.insert("cal_rows_ok", hg.iter().filter(|r| r["held_not_above_dev_high"] == "yes").count().to_string());
+    // expression markers (validation/results/expression)
+    let ex = format!("{}/expression", d.res);
+    let calls = trows(&format!("{ex}/calls.tsv"));
+    let (er, ew, eu): (i64, i64, i64) = calls.iter().fold((0, 0, 0), |a, r| (a.0 + iv(r, "right"), a.1 + iv(r, "wrong"), a.2 + iv(r, "unknown")));
+    v.insert("ex_right", er.to_string());
+    v.insert("ex_wrong", ew.to_string());
+    v.insert("ex_right_all", (er + ew).to_string());
+    v.insert("ex_none", eu.to_string());
+    v.insert("ex_ci", { let (_, hi) = wilson(ew, er + ew); format!("{:.1} %", hi * 100.0) });
+    let hp = trows(&format!("{ex}/haplotypes.tsv"));
+    let nh = hp.iter().filter(|r| r["marker"] == "rs67384697").count() as i64;
+    let del = hp.iter().filter(|r| r["marker"] == "rs67384697" && r["state"] == "C").count() as i64;
+    v.insert("ex_haps", nh.to_string());
+    v.insert("ex_del", format!("{del} of {nh} ({})", pct(del, nh)));
+    let a1 = trows(&format!("{ex}/allele_sequence.tsv"));
+    let a1r = |m: &str| a1.iter().filter(|r| r["marker"] == m && r["from"] == "allele sequence").map(|r| (iv(r, "right"), iv(r, "wrong"))).next().unwrap();
+    v.insert("ex_seq_dp", format!("{} of {}", a1r("rs9277534").0, a1r("rs9277534").0 + a1r("rs9277534").1));
+    v.insert("ex_seq_c", format!("{} of {}", a1r("rs67384697").0, a1r("rs67384697").0 + a1r("rs67384697").1));
+    let tl = trows(&format!("{ex}/table_logo.tsv"));
+    let tlr = |m: &str| tl.iter().find(|r| r["marker"] == m).unwrap();
+    v.insert("ex_tab", format!("{} of {} haplotypes, {} wrong", iv(tlr("rs2395471"), "predicted"), iv(tlr("rs2395471"), "haplotypes"), iv(tlr("rs2395471"), "wrong")));
+    v.insert("ex_tag", format!("{} of {} haplotypes, {} wrong", iv(tlr("rs9264942"), "predicted"), iv(tlr("rs9264942"), "haplotypes"), iv(tlr("rs9264942"), "wrong")));
+    let li = trows(&format!("{ex}/literature.tsv"));
+    let (ls, ln) = li.iter().fold((0, 0), |a, r| (a.0 + iv(r, "same_state"), a.1 + iv(r, "database_alleles_with_sequence")));
+    v.insert("ex_lit", format!("{} of {}", n(ls), n(ln)));
+    // ligand rules (validation/results/ligand_rules)
+    let lr_ = format!("{}/ligand_rules", d.res);
+    let pr = trows(&format!("{lr_}/protein.tsv"));
+    let (ps, pn) = pr.iter().filter(|r| r["rule"] == "ligand").fold((0, 0), |a, r| (a.0 + iv(r, "same"), a.1 + iv(r, "alleles_compared")));
+    v.insert("lg_prot", format!("{} of {}", n(ps), n(pn)));
+    let ld = pr.iter().find(|r| r["rule"] == "leader_m21").unwrap();
+    v.insert("lg_lead", format!("{} of {}", n(iv(ld, "same")), n(iv(ld, "alleles_compared"))));
+    let se = trows(&format!("{lr_}/serology.tsv"));
+    let agree = |r: &&HashMap<String, String>| r["serology_group"] == r["sequence_group"] || (r["serology_group"] == "not Bw4" && r["sequence_group"] == "none");
+    let sa: i64 = se.iter().filter(agree).map(|r| iv(r, "alleles")).sum();
+    let st: i64 = se.iter().map(|r| iv(r, "alleles")).sum();
+    v.insert("lg_sero", format!("{} of {}", n(sa), n(st)));
+    let lg = trows(&format!("{lr_}/leader_groups.tsv"));
+    let mg: Vec<String> = lg.iter().filter(|r| r["majority"] == "M").map(|r| r["group"].trim_start_matches("B*").to_string()).collect();
+    v.insert("lg_m21", format!("{} groups (B\\*{})", mg.len(), mg.join(", ")));
+    // new full-length alleles (validation/results/new_alleles)
+    let na = read(&format!("{}/new_alleles/new_alleles.tsv", d.res));
+    let num = |pre: &str| -> (i64, i64) {
+        let l = na.lines().find(|l| l.starts_with(pre)).unwrap_or_else(|| panic!("new_alleles {pre}"));
+        let w: Vec<i64> = l.split(|c: char| !c.is_ascii_digit()).filter(|x| !x.is_empty()).map(|x| x.parse().unwrap()).collect();
+        (w[0], w[1])
+    };
+    let (judged, novel) = num("# haplotype-genes judged");
+    v.insert("na_judged", n(judged));
+    v.insert("na_novel", n(novel));
+    v.insert("na_first", num("# first_full_gene").1.to_string());
+    // HLA-KIR pairs against both assemblies (validation/results/kir_ligands)
+    let kl = trows(&format!("{}/kir_ligands/licensing.tsv", d.res));
+    let lic: Vec<_> = kl.iter().filter(|r| r["what"].starts_with("inhibitory")).collect();
+    let sum = |k: &str| lic.iter().map(|r| iv(r, k)).sum::<i64>();
+    v.insert("kl_n", lic.iter().map(|r| iv(r, "genomes")).sum::<i64>().to_string());
+    v.insert("kl_same", sum("same").to_string());
+    v.insert("kl_unknown", sum("call_unknown").to_string());
+    v.insert("kl_wrong", sum("wrong").to_string());
+    v.insert("kl_all", (sum("same") + sum("call_unknown") + sum("wrong")).to_string());
+    let bl: Vec<_> = kl.iter().filter(|r| r["what"].starts_with("HLA-B")).collect();
+    let bs: i64 = bl.iter().map(|r| iv(r, "same")).sum();
+    let bn: i64 = bl.iter().map(|r| iv(r, "same") + iv(r, "call_unknown") + iv(r, "wrong")).sum();
+    v.insert("kl_b21", format!("{bs} of {bn}"));
+    v.insert("kl_b21_open", bl.iter().map(|r| iv(r, "call_unknown")).sum::<i64>().to_string());
     v.insert("table_dev", gene_table(&d.dev6, &d.dev23));
     v.insert("table_depth", depth_table(d));
     v
 }
 
 pub fn main(a: &[&str]) {
-    let (mut version, mut date, mut doi, mut typ) = (env!("CARGO_PKG_VERSION").to_string(), "24 November 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None);
+    let (mut version, mut date, mut doi, mut typ) = (env!("CARGO_PKG_VERSION").to_string(), "30 November 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None);
     let mut i = 0;
     while i < a.len() {
         let v = a.get(i + 1).map(|s| s.to_string()).unwrap_or_else(|| panic!("{} needs a value", a[i]));
@@ -677,7 +836,7 @@ pub fn main(a: &[&str]) {
         ("fig1.svg".to_string(), fig_workflow().into_bytes()),
         ("fig2.svg".to_string(), fig_heldout(&d).into_bytes()),
         ("fig3.svg".to_string(), fig_four(&d.dev6, "Four-field statements per gene, 80 HPRC development samples").into_bytes()),
-        ("fig4.svg".to_string(), fig_four(&d.un6, "Four-field statements per gene, 59 unseen HGSVC samples").into_bytes()),
+        ("fig4.svg".to_string(), fig_four(&d.un6, "Four-field statements per gene, 59 HGSVC samples").into_bytes()),
     ];
     let pdf = pdf_bytes(&src, &figs);
     use std::io::Write;
@@ -686,7 +845,7 @@ pub fn main(a: &[&str]) {
 
 #[cfg(feature = "paper")]
 fn pdf_bytes(src: &str, figs: &[(String, Vec<u8>)]) -> Vec<u8> {
-    crate::typ::pdf(src, figs, (2026, 11, 24))
+    crate::typ::pdf(src, figs, (2026, 11, 30))
 }
 
 #[cfg(not(feature = "paper"))]

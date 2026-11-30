@@ -1,0 +1,8 @@
+gene	serology_group	sequence_group	alleles	examples
+A	Bw4	Bw4	540	-
+A	not Bw4	Bw4	1	A*68:36
+A	not Bw4	none	2270	-
+B	Bw4	Bw4	1327	-
+B	Bw4	Bw6	5	B*27:12:01:01,B*27:12:01:02,B*27:12:01:03,B*37:05,B*47:02
+B	Bw6	Bw4	3	B*18:09,B*40:13,B*56:07
+B	Bw6	Bw6	1599	-
