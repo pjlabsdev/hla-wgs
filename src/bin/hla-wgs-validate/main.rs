@@ -16,6 +16,7 @@ mod runlog;
 
 mod bench;
 mod calib;
+mod newal;
 mod common;
 mod eval;
 mod long;
@@ -36,6 +37,8 @@ evaluation (run in the work folder with db/, truth/ and the result folders):
                                   --legacy: the 2-/3-field table of 1.2.0 and earlier
   calib OUTDIR DEV=OBS.tsv HELD=OBS.tsv...  measured error rates of released calls per gene and field
                                   (observations from eval23 with HLA_OBS=FILE; first set = development)
+  new-alleles DBDIR SET=SAMPLES.txt:TRUTH4.tsv...  full-length genes of the assemblies that no database allele has,
+                                  by kind (first full gene of an exon-only allele, new non-coding, new coding)
   eval6 DIR [v]                   exact evaluation of the 18 genes against both haplotypes
   eval8 DIR [v]                   the same for the eight added genes (DMA ... TAP2)
   eval8-exons DIR [GENES] [v]     exon-level check of calls certain to three or more fields
@@ -73,6 +76,7 @@ fn main() {
             };
             bench::run(r[1], &genes)
         }
+        Some("new-alleles") if r.len() >= 3 => newal::run(r[1], &r[2..]),
         Some("calib") if r.len() >= 4 => calib::run(r[1], &r[2..]),
         Some("eval6") if r.len() >= 2 => eval::eval6(r[1], r.len() > 2, false),
         Some("eval8") if r.len() >= 2 => eval::eval6(r[1], r.len() > 2, true),
