@@ -139,6 +139,10 @@ genes the table lists what else lies on the reads (for example HLA-J, L, DPA2, D
 `gene_cap` is `true` when the resolution was limited by the gene and not by the reads: DMB and TAP2
 are reported to three fields at most, because their fourth field was not reliable enough in validation.
 
+`ligand` is the KIR ligand group of HLA-A, -B and -C (C1, C2, Bw4-80I, Bw4-80T, Bw6) and
+`leader_m21` the HLA-B leader residue -21 (`M` or `T`); both only with two certain fields. See
+[kir-ligands](manual/kir-ligands.md).
+
 `measured_error` says how often calls of the same gene, released to the same number of fields, were
 wrong in 169 genomes with assembly truth (`validation/results/calibration`): `fields`, `released`,
 `wrong`, `wrong_pct` and `high_pct` (upper end of the 95 % Wilson interval). It is `null` for calls

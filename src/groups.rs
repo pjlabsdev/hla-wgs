@@ -175,6 +175,20 @@ pub fn ligand(gene: &str, cds: &[u8]) -> Option<String> {
     }
 }
 
+/// HLA-B leader position -21 (methionine or threonine): with -21M the leader peptide of HLA-B is
+/// presented by HLA-E and educates NKG2A+ natural killer cells (Horowitz et al. 2016, Sci Immunol
+/// 1:eaag1672). Read from the signal peptide (24 residues, -21 is its fourth).
+pub fn leader21(gene: &str, cds: &[u8]) -> Option<char> {
+    if gene != "B" {
+        return None;
+    }
+    match codon(cds.get(9..12)?) {
+        b'M' => Some('M'),
+        b'T' => Some('T'),
+        _ => None,
+    }
+}
+
 fn codon(c: &[u8]) -> u8 {
     const AA: &[u8; 64] = b"KNKNTTTTRSRSIIMIQHQHPPPPRRRRLLLLEDEDAAAAGGGGVVVV*Y*YSSSS*CWCLFLF";
     let v = |b: u8| match b { b'A' => Some(0), b'C' => Some(1), b'G' => Some(2), b'T' => Some(3), _ => None };
