@@ -348,6 +348,26 @@ fn allele_tech(g: &Value, a: &Value, t: &dyn Fn(&'static str, &'static str) -> &
             e["high_pct"].as_f64().map_or("–".to_string(), |x| format!("{x:.1}"))
         ));
     }
+    for x in a["expression_markers"].as_array().into_iter().flatten() {
+        let rs = x["rs"].as_str().unwrap_or("");
+        let line = match (x["state"].as_str(), x["name"].as_str()) {
+            (Some(_), Some(n)) => {
+                let eff = match (rs, n) {
+                    ("rs9277534", "A") => t("niedrige HLA-DP-Expression", "low HLA-DP expression"),
+                    ("rs9277534", "G") => t("hohe HLA-DP-Expression", "high HLA-DP expression"),
+                    ("rs67384697", "263ins") => t("miR-148a/b-Bindestelle intakt, niedrigere HLA-C-Expression", "miR-148a/b site intact, lower HLA-C expression"),
+                    ("rs67384697", "263del") => t("miR-148a/b-Bindestelle zerstört, höhere HLA-C-Expression", "miR-148a/b site disrupted, higher HLA-C expression"),
+                    ("rs2395471", "A") => t("stärkere Oct1-Bindung im Promotor, höhere HLA-C-Expression", "stronger Oct1 binding in the promoter, higher HLA-C expression"),
+                    ("rs2395471", "G") => t("schwächere Oct1-Bindung im Promotor, niedrigere HLA-C-Expression", "weaker Oct1 binding in the promoter, lower HLA-C expression"),
+                    _ => "",
+                };
+                let from = if x["from"].as_str().unwrap_or("").starts_with("assembled") { t("aus Assemblies gleicher 2-Feld-Allele", "from assemblies of the same two-field allele") } else { t("aus der Allelsequenz", "from the allele sequence") };
+                format!("{} {rs}: {n} · {eff} ({from})", t("Expressionsmarker", "Expression marker"))
+            }
+            _ => format!("{} {rs}: {}", t("Expressionsmarker", "Expression marker"), t("nicht bestimmbar (Allelsequenz reicht nicht bis zur Stelle)", "not determinable (allele sequence does not reach the site)")),
+        };
+        l.push(line);
+    }
     l.push(format!("G: {} · P: {}", a["g_group"].as_str().unwrap_or("–"), a["p_group"].as_str().unwrap_or("–")));
     l.push(format!("{}: {}", t("Grund der Feldzahl", "Why this many fields"), field_reason("", a, t, thr)));
     let sites = a["new_sites"].as_array().cloned().unwrap_or_default();

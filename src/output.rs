@@ -295,6 +295,8 @@ pub fn write(
                 }) } else { None },
                 // HLA-B -21 M/T of the leader peptide (NKG2A education), from exon 1
                 "leader_m21": if res_ >= 2 { al.iter().find(|a| a.name == *shown).and_then(|a| a.exon(1).and_then(|e| crate::groups::leader21(g, e))) } else { None },
+                // expression markers of HLA-C and HLA-DPB1 (src/expr.rs, validation/results/expression)
+                "expression_markers": if res_ >= 2 { crate::expr::json(g, shown, al) } else { vec![] },
                 "renamed_from": if renamed { serde_json::json!(fin) } else { serde_json::Value::Null },
                 "margin": {"2": mj(m[0]), "3": mj(m[1]), "4": mj(m[2])},
                 // how often calls of this gene released to this many fields were wrong in genomes

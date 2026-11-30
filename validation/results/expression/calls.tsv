@@ -1,0 +1,10 @@
+set	marker	genomes	right	wrong	unknown
+dev	rs2395471	80	73	0	7
+dev	rs67384697	80	73	0	7
+dev	rs9277534	80	79	0	1
+hgsvc	rs2395471	59	54	0	5
+hgsvc	rs67384697	59	57	0	2
+hgsvc	rs9277534	59	59	0	0
+ho	rs2395471	30	27	0	3
+ho	rs67384697	30	30	0	0
+ho	rs9277534	30	30	0	0

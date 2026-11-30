@@ -150,6 +150,15 @@ with fewer than two fields and for genes without assembly truth (MICA, MICB, TAP
 DOA, DOB). Example: a DRB1 call certain to four fields carries 8 wrong of 53 (at most 27.1 %), an
 HLA-A call 0 of 317 (at most 1.2 %).
 
+`expression_markers` (HLA-C and HLA-DPB1 only, calls with at least two fields) lists variants that
+change how much HLA-C or HLA-DP is made: `rs`, `grch38` (position), `state` (plus strand of GRCh38),
+`name`, `effect`, `from` and `reference`. rs9277534 (DPB1 3′UTR; G high, A low HLA-DP expression) and
+rs67384697 (HLA-C 3′UTR; `263del` disrupts the miR-148a/b site, higher HLA-C expression) are read
+from the called allele's own genomic sequence; rs2395471 (HLA-C promoter; A higher, G lower
+HLA-C expression) from a table of assembled haplotypes per two-field allele. `state` is `null` when
+the allele's sequence does not reach the site or the allele is not in the table. Checked against
+338 assembled haplotypes: 482 genotypes from the calls, 0 wrong (`validation/results/expression`).
+
 With `hla_nom_g.txt` and `hla_nom_p.txt` (folder `wmda` of the IPD-IMGT/HLA release) in the database
 directory, every allele carries `g_group` and `p_group` (`null` when the allele is alone in its
 group), and the top level has `"groups_loaded": true`. `expression` explains a suffix letter of the

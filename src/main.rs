@@ -24,6 +24,7 @@ mod report;
 mod runlog;
 mod mcp;
 mod kirlig;
+mod expr;
 
 use ahash::{AHashMap, AHashSet};
 use names::{three, two};
