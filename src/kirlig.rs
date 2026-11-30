@@ -6,13 +6,16 @@
 //! inhibitory KIR without its ligand leaves the cell unlicensed, and a donor KIR without a ligand in
 //! the recipient can drive alloreactivity. Pairs used (receptor: ligand), from the literature
 //! cited in the output:
-//! - KIR2DL1, KIR2DS1: HLA-C group C2 (lysine 80)
-//! - KIR2DL2, KIR2DL3: HLA-C group C1 (asparagine 80); KIR2DL2 binds C2 weakly as well
-//! - KIR3DL1: Bw4 on HLA-B or HLA-A (isoleucine 80 binds more strongly than threonine 80)
-//! - KIR3DS1: Bw4 with isoleucine 80 (reported, binding weak or peptide-dependent)
-//! - KIR3DL2: HLA-A3 and HLA-A11 (allele groups A*03 and A*11)
-//! - KIR2DS2: HLA-A*11
-//! - KIR2DL4: HLA-G
+//! - KIR2DL1: HLA-C group C2 (lysine 80), high avidity; KIR2DS1: C2 with lower affinity
+//! - KIR2DL2, KIR2DL3: HLA-C group C1 (asparagine 80), and HLA-B*46:01 and B*73:01, which carry
+//!   the C1 epitope; KIR2DL2 and KIR2DL3 bind C2 with low affinity as well (listed for KIR2DL2)
+//! - KIR3DL1: Bw4 on HLA-B and on HLA-A*23, A*24 and A*32 (not A*25); the strength depends on
+//!   the KIR3DL1 and HLA subtype and on residue 80, which is given (80I or 80T) but not ranked
+//! - KIR3DL2: HLA-A3 and HLA-A11 (allele groups A*03 and A*11), peptide-specific
+//! - KIR2DS2: HLA-A*11 (it also recognises C1 with certain peptides; not listed)
+//! Not listed, because the genome does not decide them or they could not be checked here:
+//! KIR3DS1 (its direct ligand is the open conformer of HLA-F; the link to Bw4-80I is a disease
+//! association), KIR2DL4 with HLA-G, KIR2DS4.
 //! - NKG2A (not a KIR, every genome): HLA-E presenting HLA class I leader peptides; with HLA-B
 //!   -21M the HLA-B leader adds to that supply (Horowitz et al. 2016)
 //!
@@ -21,12 +24,12 @@
 use serde_json::{json, Value};
 
 const REFS: &[(&str, &str)] = &[
-    ("parham2005", "Parham P. MHC class I molecules and KIRs in human history, health and survival. Nat Rev Immunol. 2005;5:201-214."),
-    ("boudreau2017", "Boudreau JE, Hsu KC. Natural killer cell education and the response to infection and cancer therapy: stay tuned. Trends Immunol. 2018;39:222-239."),
-    ("hansasuta2004", "Hansasuta P, et al. Recognition of HLA-A3 and HLA-A11 by KIR3DL2 is peptide-specific. Eur J Immunol. 2004;34:1673-1679."),
-    ("liu2014", "Liu J, Xiao Z, Ko HL, Shen M, Ren EC. Activating killer cell immunoglobulin-like receptor 2DS2 binds to HLA-A*11. Proc Natl Acad Sci USA. 2014;111:2662-2667."),
-    ("rajagopalan2006", "Rajagopalan S, et al. Activation of NK cell cytokine production by KIR2DL4 and HLA-G. PLoS Biol. 2006;4:e9."),
-    ("horowitz2016", "Horowitz A, et al. Class I HLA haplotypes form two schools that educate NK cells in different ways. Sci Immunol. 2016;1:eaag1672."),
+    ("pende2019", "Pende D, Falco M, Vitale M, et al. Killer Ig-like receptors (KIRs): their role in NK cell modulation and developments leading to their clinical exploitation. Front Immunol. 2019;10:1179. doi:10.3389/fimmu.2019.01179"),
+    ("parham2005", "Parham P. MHC class I molecules and KIRs in human history, health and survival. Nat Rev Immunol. 2005;5:201-214. doi:10.1038/nri1570"),
+    ("moesta2008", "Moesta AK, Norman PJ, Yawata M, et al. Synergistic polymorphism at two positions distal to the ligand-binding site makes KIR2DL2 a stronger receptor for HLA-C than KIR2DL3. J Immunol. 2008;180:3969-3979."),
+    ("hansasuta2004", "Hansasuta P, Dong T, Thananchai H, et al. Recognition of HLA-A3 and HLA-A11 by KIR3DL2 is peptide-specific. Eur J Immunol. 2004;34:1673-1679. doi:10.1002/eji.200425089"),
+    ("liu2014", "Liu J, Xiao Z, Ko HL, Shen M, Ren EC. Activating killer cell immunoglobulin-like receptor 2DS2 binds to HLA-A*11. Proc Natl Acad Sci USA. 2014;111:2662-2667. doi:10.1073/pnas.1322052111"),
+    ("horowitz2016", "Horowitz A, Djaoud Z, Nemat-Gorgani N, et al. Class I HLA haplotypes form two schools that educate NK cells in different ways. Sci Immunol. 2016;1:eaag1672. doi:10.1126/sciimmunol.aag1672"),
 ];
 
 struct Pair {
@@ -38,17 +41,15 @@ struct Pair {
 }
 
 const PAIRS: &[Pair] = &[
-    Pair { receptor: "KIR2DL1", kind: "inhibitory", ligand: "C2", strength: "strong", refs: "parham2005" },
-    Pair { receptor: "KIR2DS1", kind: "activating", ligand: "C2", strength: "weak", refs: "parham2005" },
-    Pair { receptor: "KIR2DL2", kind: "inhibitory", ligand: "C1", strength: "strong", refs: "parham2005" },
-    Pair { receptor: "KIR2DL2", kind: "inhibitory", ligand: "C2", strength: "weak", refs: "parham2005" },
-    Pair { receptor: "KIR2DL3", kind: "inhibitory", ligand: "C1", strength: "strong", refs: "parham2005" },
-    Pair { receptor: "KIR3DL1", kind: "inhibitory", ligand: "Bw4-80I", strength: "strong", refs: "parham2005,boudreau2017" },
-    Pair { receptor: "KIR3DL1", kind: "inhibitory", ligand: "Bw4-80T", strength: "weak", refs: "parham2005,boudreau2017" },
-    Pair { receptor: "KIR3DS1", kind: "activating", ligand: "Bw4-80I", strength: "reported", refs: "parham2005" },
-    Pair { receptor: "KIR3DL2", kind: "inhibitory", ligand: "A3/A11", strength: "peptide-dependent", refs: "hansasuta2004" },
-    Pair { receptor: "KIR2DS2", kind: "activating", ligand: "A*11", strength: "peptide-dependent", refs: "liu2014" },
-    Pair { receptor: "KIR2DL4", kind: "activating", ligand: "HLA-G", strength: "reported", refs: "rajagopalan2006" },
+    Pair { receptor: "KIR2DL1", kind: "inhibitory", ligand: "C2", strength: "strong", refs: "pende2019,parham2005" },
+    Pair { receptor: "KIR2DS1", kind: "activating", ligand: "C2", strength: "weak", refs: "pende2019" },
+    Pair { receptor: "KIR2DL2", kind: "inhibitory", ligand: "C1", strength: "strong", refs: "pende2019,moesta2008" },
+    Pair { receptor: "KIR2DL2", kind: "inhibitory", ligand: "C2", strength: "weak", refs: "pende2019,moesta2008" },
+    Pair { receptor: "KIR2DL3", kind: "inhibitory", ligand: "C1", strength: "strong", refs: "pende2019,moesta2008" },
+    Pair { receptor: "KIR3DL1", kind: "inhibitory", ligand: "Bw4-80I", strength: "subtype-dependent", refs: "pende2019,parham2005" },
+    Pair { receptor: "KIR3DL1", kind: "inhibitory", ligand: "Bw4-80T", strength: "subtype-dependent", refs: "pende2019,parham2005" },
+    Pair { receptor: "KIR3DL2", kind: "inhibitory", ligand: "A3/A11", strength: "peptide-dependent", refs: "hansasuta2004,pende2019" },
+    Pair { receptor: "KIR2DS2", kind: "activating", ligand: "A*11", strength: "reported", refs: "liu2014,pende2019" },
 ];
 
 /// HLA ligands of the genome: ligand -> alleles that carry it (certain to two fields)
@@ -64,18 +65,20 @@ fn hla_ligands(h: &Value) -> Vec<(String, String)> {
             let name = a["safe_call"].as_str().unwrap_or("").to_string();
             let two = name.split(':').take(2).collect::<Vec<_>>().join(":");
             if let Some(l) = a["ligand"].as_str() {
-                if l != "Bw6" {
+                // Bw4 of HLA-A*25 is not a KIR3DL1 ligand (Pende et al. 2019)
+                if l != "Bw6" && !(l.starts_with("Bw4") && two.starts_with("A*25:")) {
                     v.push((l.to_string(), name.clone()));
                 }
+            }
+            // HLA-B*46:01 and B*73:01 carry the C1 epitope (Pende et al. 2019, Moesta et al. 2008)
+            if two == "B*46:01" || two == "B*73:01" {
+                v.push(("C1".into(), name.clone()));
             }
             if gene == "A" && (two.starts_with("A*03:") || two.starts_with("A*11:")) {
                 v.push(("A3/A11".into(), name.clone()));
             }
             if two.starts_with("A*11:") {
                 v.push(("A*11".into(), name.clone()));
-            }
-            if gene == "G" {
-                v.push(("HLA-G".into(), name.clone()));
             }
         }
     }
@@ -119,10 +122,10 @@ fn unsure_genes(h: &Value) -> Vec<String> {
 /// HLA genes that can carry a ligand
 fn ligand_genes(l: &str) -> &'static [&'static str] {
     match l {
-        "C1" | "C2" => &["C"],
+        "C1" => &["C", "B"],
+        "C2" => &["C"],
         "Bw4-80I" | "Bw4-80T" => &["A", "B"],
         "A3/A11" | "A*11" => &["A"],
-        "HLA-G" => &["G"],
         _ => &[],
     }
 }
@@ -194,7 +197,7 @@ pub fn combine(h: &Value, k: &Value) -> Value {
         "hla_b_m21": b21s,
         "hla_b_m21_note": "-21M/M or M/T: HLA-B leader feeds HLA-E for NKG2A; T/T: education mainly through KIR (Horowitz et al. 2016)",
         "references": REFS.iter().map(|(k, v)| json!({"key": k, "text": v})).collect::<Vec<_>>(),
-        "note": "Research use only. Ligand groups follow from the HLA protein (certain to two fields); KIR presence from kir-wgs copy numbers. Binding strength varies with allele and peptide.",
+        "note": "Research use only. Ligand groups follow from the HLA protein (certain to two fields); KIR presence from kir-wgs copy numbers. Binding strength varies with allele and peptide. KIR3DS1, KIR2DL4 and KIR2DS4 are not listed.",
     })
 }
 
@@ -257,7 +260,6 @@ mod tests {
         let r = combine(&h, &k);
         let st = |rec: &str, lig: &str| r["pairs"].as_array().unwrap().iter().find(|p| p["receptor"] == rec && p["ligand"] == lig).unwrap()["state"].as_str().unwrap().to_string();
         assert_eq!(st("KIR2DL1", "C2"), "receptor, ligand unknown", "C*05 is certain to one field only");
-        assert_eq!(st("KIR2DL4", "HLA-G"), "no receptor, ligand unknown", "HLA-G not in the result");
         assert_eq!(st("KIR2DL3", "C1"), "receptor and ligand");
         assert_eq!(st("KIR3DL1", "Bw4-80I"), "receptor and ligand");
         assert_eq!(st("KIR3DL2", "A3/A11"), "receptor and ligand");

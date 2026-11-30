@@ -15,12 +15,15 @@ joined by the same `combine` as the calls.
 
 | | Same | Call says unknown | Wrong | Truth unknown |
 |---|---|---|---|---|
-| receptor-ligand pairs (11 per genome) | 1620 | 15 | 13 | 167 |
-| inhibitory KIR with or without a strong ligand (5 per genome) | 815 | 6 | 3 | 1 |
+| receptor-ligand pairs (9 per genome) | 1462 | 13 | 8 | 2 |
+| inhibitory KIR with or without a strong ligand (5 per genome) | 816 | 5 | 3 | 1 |
 | HLA-B -21 genotype | 164 | 1 | 0 | - |
 
-Every wrong statement (`errors.tsv`) comes from the KIR side: KIR3DS1 present or absent (5 pairs),
-KIR2DL2 missed in three genomes and KIR2DS2 in two. No wrong statement comes from an HLA call or
-from a ligand rule. "Truth unknown": the 165 KIR2DL4-HLA-G pairs (the exon projection gives no HLA-G allele usable
-here, so the HLA-G side is not checked) and 2 C1 pairs whose HLA-C haplotype has no database allele
-with the same exons.
+Every wrong statement (`errors.tsv`) comes from the KIR side: KIR2DL2 missed by kir-wgs in three
+genomes (6 pairs) and KIR2DS2 in two. No wrong statement comes from an HLA call or from a ligand
+rule. "Truth unknown": 2 C1 pairs whose HLA-C haplotype has no database allele with the same exons.
+
+The pairs themselves are taken from Pende et al. 2019 (Front Immunol 10:1179), Moesta et al. 2008,
+Hansasuta et al. 2004 and Liu et al. 2014 (`docs/manual/kir-ligands.md`). KIR3DS1, KIR2DL4 with
+HLA-G and KIR2DS4 are not listed: their ligands are not decided by the genome or could not be
+checked against these assemblies.

@@ -2,7 +2,7 @@
 //! the receptor-ligand pairs of `hla-wgs kir-ligands` from the calls of hla-wgs and kir-wgs
 //! against the same pairs from the assembled haplotypes of both regions.
 //!
-//! Truth: per haplotype the HLA-A, -B, -C and -G allele of the exon projection
+//! Truth: per haplotype the HLA-A, -B and -C allele of the exon projection
 //! (`HLATRUTH/S.H.exon.tsv`, core row; the ligand is read from an allele whose exons equal the
 //! assembly's, columns 5 and 6, and is unknown when no allele has the same exons) and the KIR gene copies
 //! of `kir-wgs-validate truth` (`KIRTRUTH/S.H.tsv`, one line per copy). Both are put into the result
@@ -19,7 +19,7 @@ fn read(p: &str) -> Option<String> {
     std::fs::read_to_string(p).ok()
 }
 
-/// truth in the hla-wgs result format, genes A, B, C, G
+/// truth in the hla-wgs result format, genes A, B, C
 fn hla_truth(db: &Db, dir: &str, s: &str) -> Option<Value> {
     let mut per: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     let mut haps = 0;
@@ -29,7 +29,7 @@ fn hla_truth(db: &Db, dir: &str, s: &str) -> Option<Value> {
         let mut seen: Vec<String> = vec![];
         for l in t.lines() {
             let r: Vec<&str> = l.split('\t').collect();
-            if r.len() < 9 || r[7] != "1" || !matches!(r[0], "A" | "B" | "C" | "G") || seen.iter().any(|x| x == r[0]) {
+            if r.len() < 9 || r[7] != "1" || !matches!(r[0], "A" | "B" | "C") || seen.iter().any(|x| x == r[0]) {
                 continue;
             }
             seen.push(r[0].to_string());
@@ -76,10 +76,10 @@ fn kir_truth(dir: &str, s: &str) -> Option<Value> {
     (haps == 2).then(|| json!({"schema": "genome.kir.v1", "sample": s, "copies": copies}))
 }
 
-/// keep only HLA genes A, B, C, G of a result, as in the truth
+/// keep only HLA genes A, B, C of a result, as in the truth
 fn hla_calls(p: &str) -> Option<Value> {
     let mut h: Value = serde_json::from_str(&read(p)?).ok()?;
-    let g: Vec<Value> = h["genes"].as_array()?.iter().filter(|g| matches!(g["gene"].as_str(), Some("A" | "B" | "C" | "G"))).cloned().collect();
+    let g: Vec<Value> = h["genes"].as_array()?.iter().filter(|g| matches!(g["gene"].as_str(), Some("A" | "B" | "C"))).cloned().collect();
     h["genes"] = json!(g);
     Some(h)
 }

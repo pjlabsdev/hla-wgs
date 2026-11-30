@@ -169,7 +169,9 @@ pub fn ligand(gene: &str, cds: &[u8]) -> Option<String> {
             b'K' => Some("C2".into()),
             _ => None,
         },
-        _ if r82 == b'L' && r83 == b'R' => Some(format!("Bw4-80{}", r80 as char)),
+        // Bw4 needs isoleucine or threonine at 80; the two alleles with another residue there
+        // (B*27:165, B*47:03: asparagine) are Bw6 in IPD-IMGT/HLA and get no group here
+        _ if r82 == b'L' && r83 == b'R' => matches!(r80, b'I' | b'T').then(|| format!("Bw4-80{}", r80 as char)),
         "B" if r83 == b'G' => Some("Bw6".into()),
         _ => None,
     }

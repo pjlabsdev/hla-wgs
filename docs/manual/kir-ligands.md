@@ -15,13 +15,18 @@ neither. Nothing is typed again; both files must exist.
 |---|---|---|---|
 | KIR2DL1 | inhibitory | C2 (HLA-C, lysine 80) | strong |
 | KIR2DS1 | activating | C2 | weak |
-| KIR2DL2 | inhibitory | C1 (HLA-C, asparagine 80); C2 | strong; weak |
+| KIR2DL2 | inhibitory | C1 (HLA-C, asparagine 80; HLA-B\*46:01, B\*73:01); C2 | strong; weak |
 | KIR2DL3 | inhibitory | C1 | strong |
-| KIR3DL1 | inhibitory | Bw4 on HLA-B or HLA-A with isoleucine 80; with threonine 80 | strong; weak |
-| KIR3DS1 | activating | Bw4 with isoleucine 80 | reported |
+| KIR3DL1 | inhibitory | Bw4 on HLA-B and on HLA-A\*23, A\*24, A\*32, with isoleucine or threonine 80 | subtype-dependent |
 | KIR3DL2 | inhibitory | HLA-A3 and HLA-A11 (A\*03, A\*11) | peptide-dependent |
-| KIR2DS2 | activating | HLA-A\*11 | peptide-dependent |
-| KIR2DL4 | activating | HLA-G | reported |
+| KIR2DS2 | activating | HLA-A\*11 | reported |
+
+Sources: Pende et al. 2019 (Front Immunol 10:1179) for every pair, with Moesta et al. 2008 for
+KIR2DL2 and KIR2DL3, Hansasuta et al. 2004 for KIR3DL2 and Liu et al. 2014 for KIR2DS2; the output
+lists them. Not in the table: KIR3DS1 (its direct ligand is the open conformer of HLA-F, the link to
+Bw4-80I is a disease association), KIR2DL4 with HLA-G and KIR2DS4, because the genome does not decide
+them or they could not be checked against the assemblies. Bw4 of HLA-A\*25 is not counted for
+KIR3DL1. Residue 80 of Bw4 is given, but which of the two binds more strongly is not ranked.
 
 The ligand group comes from the HLA protein (`ligand` in `PREFIX.json`: residues 80, 82 and 83 of
 HLA-A, -B and -C) and counts only when the HLA call is certain to two fields. A receptor counts when
@@ -29,13 +34,12 @@ kir-wgs reports at least one copy of the gene. An inhibitory KIR that meets a st
 genome is listed under `inhibitory_kir_with_strong_ligand` (the natural killer cells that carry it are
 licensed); the others under `inhibitory_kir_without_strong_ligand`.
 
-When no ligand was found but an allele of a gene that could carry it (HLA-C for C1 and C2, HLA-A and
--B for Bw4, HLA-A for A3/A11, HLA-G) is certain to fewer than two fields or missing, the absence is not
+When no ligand was found but an allele of a gene that could carry it (HLA-C and HLA-B for C1, HLA-C for C2, HLA-A
+and -B for Bw4, HLA-A for A3/A11) is certain to fewer than two fields or missing, the absence is not
 known: the state is then `receptor, ligand unknown` or `no receptor, ligand unknown`, and such an
 inhibitory KIR is listed under `inhibitory_kir_ligand_unknown` instead of being called unlicensed.
 The other states are `receptor and ligand`, `receptor without ligand`, `ligand without receptor` and
-`neither`. HLA-B\*73:01 carries the C1 epitope (Horowitz et al. 2016) but is not counted as a C1
-ligand here.
+`neither`.
 
 ## Validation
 

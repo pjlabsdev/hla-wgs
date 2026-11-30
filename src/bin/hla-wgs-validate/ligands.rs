@@ -79,7 +79,7 @@ pub fn run(dbdir: &str, protdir: &str, out: &str) {
                     b'K' => Some("C2".to_string()),
                     _ => None,
                 },
-                _ if r(82) == b'L' && r(83) == b'R' => Some(format!("Bw4-80{}", r(80) as char)),
+                _ if r(82) == b'L' && r(83) == b'R' => matches!(r(80), b'I' | b'T').then(|| format!("Bw4-80{}", r(80) as char)),
                 "B" if r(83) == b'G' => Some("Bw6".to_string()),
                 _ => None,
             };

@@ -101,6 +101,7 @@ const REFS: &[(&str, &str)] = &[
     ("vince2016", "Vince N, Li H, Ramsuran V, et al. HLA-C level is regulated by a polymorphic Oct1 binding site in the HLA-C promoter region. Am J Hum Genet. 2016;99(6):1353–1358."),
     ("horowitz2016", "Horowitz A, Djaoud Z, Nemat-Gorgani N, et al. Class I HLA haplotypes form two schools that educate NK cells in different ways. Sci Immunol. 2016;1(3):eaag1672."),
     ("gumperz1997", "Gumperz JE, Barber LD, Valiante NM, et al. Conserved and variable residues within the Bw4 motif of HLA-B make separable contributions to recognition by the NKB1 killer cell-inhibitory receptor. J Immunol. 1997;158(11):5237–5241."),
+    ("pende2019", "Pende D, Falco M, Vitale M, et al. Killer Ig-like receptors (KIRs): their role in NK cell modulation and developments leading to their clinical exploitation. Front Immunol. 2019;10:1179."),
     ("parham2005", "Parham P. MHC class I molecules and KIRs in human history, health and survival. Nat Rev Immunol. 2005;5(3):201–214."),
 ];
 
