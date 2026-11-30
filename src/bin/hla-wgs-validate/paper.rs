@@ -78,7 +78,7 @@ fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
-const REFS: [(&str, &str); 15] = [
+const REFS: [(&str, &str); 16] = [
     ("imgt", "Barker DJ, Maccari G, Georgiou X, et al. The IPD-IMGT/HLA Database. Nucleic Acids Res. 2023;51(D1):D1053–D1060."),
     ("nomen", "Marsh SGE, Albert ED, Bodmer WF, et al. Nomenclature for factors of the HLA system, 2010. Tissue Antigens. 2010;75(4):291–455."),
     ("optitype", "Szolek A, Schubert B, Mohr C, Sturm M, Feldhahn M, Kohlbacher O. OptiType: precision HLA typing from next-generation sequencing data. Bioinformatics. 2014;30(23):3310–3316."),
@@ -86,6 +86,7 @@ const REFS: [(&str, &str); 15] = [
     ("xhla", "Xie C, Yeo ZX, Wong M, et al. Fast and accurate HLA typing from short-read next-generation sequence data with xHLA. Proc Natl Acad Sci USA. 2017;114(30):8059–8064."),
     ("kourami", "Lee H, Kingsford C. Kourami: graph-guided assembly for novel human leukocyte antigen allele discovery. Genome Biol. 2018;19:16."),
     ("hlala", "Dilthey AT, Mentzer AJ, Carapito R, et al. HLA*LA: HLA typing from linearly projected graph alignments. Bioinformatics. 2019;35(21):4394–4396."),
+    ("spechla", "Wang S, Wang M, Chen L, Li G, Zeng Y, Wang S, et al. SpecHLA enables full-resolution HLA typing from sequencing data. Cell Rep Methods. 2023;3(9):100589."),
     ("t1k", "Song L, Bai G, Liu XS, Li B, Li H. Efficient and accurate KIR and HLA genotyping with massively parallel sequencing data. Genome Res. 2023;33(6):923–931."),
     ("hprc", "Liao WW, Asri M, Ebler J, et al. A draft human pangenome reference. Nature. 2023;617:312–324."),
     ("kgp", "Byrska-Bishop M, Evani US, Zhao X, et al. High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell. 2022;185(18):3426–3440."),
@@ -129,6 +130,10 @@ fn gi(v: &Value, g: &str, k: &str) -> i64 {
 
 struct Data {
     s: Value,
+    /// eval23 rows of the 30 held-out samples per tool (current program, T1K, SpecHLA)
+    tools: HashMap<String, Vec<HashMap<String, String>>>,
+    /// eval23 of the 59 HGSVC samples with and without the frequency prior
+    prior: [Vec<HashMap<String, String>>; 2],
     strata: Vec<HashMap<String, String>>,
     dev6: Value,
     dev23: Value,
@@ -221,7 +226,11 @@ impl Data {
                 }
             }
         }
+        let tools = ["hla-wgs", "t1k", "spechla"].iter().map(|t| (t.to_string(), rows(&format!("{res}/ho30_tools/{t}.tsv")))).collect();
+        let prior = [rows(&format!("{res}/hgsvc59_main/eval23_fields.tsv")), rows(&format!("{res}/hgsvc59_main/eval23_fields_noprior.tsv"))];
         Data {
+            tools,
+            prior,
             dev6: gene_cols(&format!("{res}/dev80_main/eval6.tsv")),
             dev23: gene_cols(&format!("{res}/dev80_main/eval23.tsv")),
             un6: gene_cols(&format!("{res}/hgsvc59_main/eval6.tsv")),
@@ -508,6 +517,27 @@ fn pct(k: i64, n: i64) -> String {
     format!("{:.1} %", 100.0 * k as f64 / n as f64)
 }
 
+/// share with its 95 % Wilson score interval, e.g. "98.9 % (95 % CI 98.2 to 99.3 %)"
+fn pct_ci(k: i64, n: i64) -> String {
+    let (lo, hi) = wilson(k, n);
+    format!("{} (95 % CI {:.1} to {:.1} %)", pct(k, n), 100.0 * lo, 100.0 * hi)
+}
+
+fn wilson(k: i64, n: i64) -> (f64, f64) {
+    let (k, n, z) = (k as f64, n as f64, 1.959964f64);
+    let p = k / n;
+    let c = (p + z * z / (2.0 * n)) / (1.0 + z * z / n);
+    let h = z / (1.0 + z * z / n) * (p * (1.0 - p) / n + z * z / (4.0 * n * n)).sqrt();
+    ((c - h).max(0.0), (c + h).min(1.0))
+}
+
+/// right and wrong released two-field calls of an eval23 table (ALL row): (right, wrong, expected)
+fn two_field(rows: &[HashMap<String, String>]) -> (i64, i64, i64) {
+    let r = rows.iter().find(|r| r["gene"] == "ALL" && r["fields"] == "2").expect("ALL 2 row");
+    let g = |k: &str| r[k].parse::<i64>().unwrap();
+    (g("released_ok"), g("released") + g("released_extra") + g("released_on_new") - g("released_ok"), g("expected"))
+}
+
 /// [@a, @b] -> [1, 2] in order of first citation; the numbered list replaces «refs»
 fn cite(page: &str) -> String {
     let mut order: Vec<String> = vec![];
@@ -588,6 +618,27 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     v.insert("a6_s4", n(a("safe4")));
     v.insert("a6_s4e", n(a("safe4_exact")));
     v.insert("pct_s4", pct(a("safe4_exact"), a("safe4")));
+    v.insert("pct_s4_ci", pct_ci(a("safe4_exact"), a("safe4")));
+    // share of new alleles by gene class
+    let class = |gs: &[&str]| {
+        let (k, m): (i64, i64) = gs.iter().map(|g| (gi(&d.dev6, g, "new"), gi(&d.dev6, g, "n"))).fold((0, 0), |x, y| (x.0 + y.0, x.1 + y.1));
+        format!("{k} of {m} ({})", pct(k, m))
+    };
+    v.insert("new_c1", class(&["A", "B", "C"]));
+    v.insert("new_c2", class(&["DRB1", "DQA1", "DQB1", "DPA1", "DPB1"]));
+    v.insert("new_drb345", class(&["DRB3", "DRB4", "DRB5"]));
+    v.insert("new_nc", class(&["DRA", "E", "F", "G"]));
+    v.insert("new_ps", class(&["H", "K", "V"]));
+    // current program against T1K and SpecHLA on the 30 held-out samples, eight genes, two fields
+    for (t, key_ok, key_wrong) in [("hla-wgs", "c2_hla_ok", "c2_hla_wrong"), ("t1k", "c2_t1k_ok", "c2_t1k_wrong"), ("spechla", "c2_spec_ok", "c2_spec_wrong")] {
+        let (ok, wrong, n) = two_field(&d.tools[t]);
+        v.insert(key_ok, format!("{ok} of {n}"));
+        v.insert(key_wrong, wrong.to_string());
+    }
+    // frequency prior on the 59 HGSVC samples
+    let (p1, p0) = (two_field(&d.prior[0]), two_field(&d.prior[1]));
+    v.insert("prior_with", format!("{} right and {} wrong", p1.0, p1.1));
+    v.insert("prior_without", format!("{} right and {} wrong", p0.0, p0.1));
     v.insert("a6_det", n(a("site_det")));
     v.insert("a6_det_true", n(a("site_det_true")));
     v.insert("a23_ok2", n(a23("ok2")));
@@ -599,12 +650,13 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     v.insert("c_new", gi(&d.dev6, "C", "new").to_string());
     v.insert("one_diff", d.one.to_string());
     v.insert("many_diff", d.many.to_string());
-    // 59 unseen HGSVC samples
+    // 59 HGSVC samples (unseen until 1.2.0)
     let u = |k| gi(&d.un6, "ALL", k);
     let u23 = |k| gi(&d.un23, "ALL", k);
     v.insert("u6_s4", n(u("safe4")));
     v.insert("u6_s4e", n(u("safe4_exact")));
     v.insert("pct_u4", pct(u("safe4_exact"), u("safe4")));
+    v.insert("pct_u4_ci", pct_ci(u("safe4_exact"), u("safe4")));
     v.insert("u6_det", n(u("site_det")));
     v.insert("u6_det_true", n(u("site_det_true")));
     v.insert("u23_ok2", n(u23("ok2")));
@@ -617,6 +669,7 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     v.insert("l18_ok", n(l.ours.0));
     v.insert("l18_n", n(l.ours.1));
     v.insert("l18_pct", pct(l.ours.0, l.ours.1));
+    v.insert("l18_pct_ci", pct_ci(l.ours.0, l.ours.1));
     v.insert("l18_t1k_samples", l.t1k_samples.to_string());
     v.insert("l18_sub", format!("{} of {}", l.sub.0, l.sub.1));
     v.insert("l18_t1k", format!("{} of {}", l.t1k.0, l.t1k.1));
@@ -654,7 +707,7 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
 }
 
 pub fn main(a: &[&str]) {
-    let (mut version, mut date, mut doi, mut typ) = (env!("CARGO_PKG_VERSION").to_string(), "24 November 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None);
+    let (mut version, mut date, mut doi, mut typ) = (env!("CARGO_PKG_VERSION").to_string(), "30 November 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None);
     let mut i = 0;
     while i < a.len() {
         let v = a.get(i + 1).map(|s| s.to_string()).unwrap_or_else(|| panic!("{} needs a value", a[i]));
@@ -677,7 +730,7 @@ pub fn main(a: &[&str]) {
         ("fig1.svg".to_string(), fig_workflow().into_bytes()),
         ("fig2.svg".to_string(), fig_heldout(&d).into_bytes()),
         ("fig3.svg".to_string(), fig_four(&d.dev6, "Four-field statements per gene, 80 HPRC development samples").into_bytes()),
-        ("fig4.svg".to_string(), fig_four(&d.un6, "Four-field statements per gene, 59 unseen HGSVC samples").into_bytes()),
+        ("fig4.svg".to_string(), fig_four(&d.un6, "Four-field statements per gene, 59 HGSVC samples").into_bytes()),
     ];
     let pdf = pdf_bytes(&src, &figs);
     use std::io::Write;
@@ -686,7 +739,7 @@ pub fn main(a: &[&str]) {
 
 #[cfg(feature = "paper")]
 fn pdf_bytes(src: &str, figs: &[(String, Vec<u8>)]) -> Vec<u8> {
-    crate::typ::pdf(src, figs, (2026, 11, 24))
+    crate::typ::pdf(src, figs, (2026, 11, 30))
 }
 
 #[cfg(not(feature = "paper"))]
