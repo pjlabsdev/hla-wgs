@@ -19,7 +19,7 @@ neither. Nothing is typed again; both files must exist.
 | KIR2DL3 | inhibitory | C1 | strong |
 | KIR3DL1 | inhibitory | Bw4 on HLA-B and on HLA-A\*23, A\*24, A\*32, with isoleucine or threonine 80 | subtype-dependent |
 | KIR3DL2 | inhibitory | HLA-A3 and HLA-A11 (A\*03, A\*11) | peptide-dependent |
-| KIR2DS2 | activating | HLA-A\*11 | reported |
+| KIR2DS2 | activating | HLA-A\*11 | peptide-dependent |
 
 Sources: Pende et al. 2019 (Front Immunol 10:1179) for every pair, with Moesta et al. 2008 for
 KIR2DL2 and KIR2DL3, Hansasuta et al. 2004 for KIR3DL2 and Liu et al. 2014 for KIR2DS2; the output
@@ -30,9 +30,12 @@ KIR3DL1. Residue 80 of Bw4 is given, but which of the two binds more strongly is
 
 The ligand group comes from the HLA protein (`ligand` in `PREFIX.json`: residues 80, 82 and 83 of
 HLA-A, -B and -C) and counts only when the HLA call is certain to two fields. A receptor counts when
-kir-wgs reports at least one copy of the gene. An inhibitory KIR that meets a strong ligand in the same
-genome is listed under `inhibitory_kir_with_strong_ligand` (the natural killer cells that carry it are
-licensed); the others under `inhibitory_kir_without_strong_ligand`.
+kir-wgs reports at least one copy of the gene. An inhibitory KIR that meets one of its
+ligands in the same genome, other than a weak one (C2 for KIR2DL2), is listed under
+`inhibitory_kir_with_strong_ligand`; this is the genetic condition for the licensing of the natural
+killer cells that carry it. For KIR3DL1 and KIR3DL2 the binding also depends on the receptor and HLA
+subtype and on the peptide, which this list does not judge. The others are listed under
+`inhibitory_kir_without_strong_ligand`.
 
 When no ligand was found but an allele of a gene that could carry it (HLA-C and HLA-B for C1, HLA-C for C2, HLA-A
 and -B for Bw4, HLA-A for A3/A11) is certain to fewer than two fields or missing, the absence is not

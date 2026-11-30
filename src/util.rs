@@ -238,6 +238,8 @@ fn bgzf_parallel(mut f: std::fs::File, tx: &std::sync::mpsc::SyncSender<std::io:
     use std::io::Read;
     let mut pend: Vec<u8> = Vec::new();
     let mut eof = false;
+    // a member was inflated here
+    let mut any = false;
     loop {
         // members of up to about 4 MB output, all complete in `pend`
         let mut ms: Vec<(usize, usize, usize)> = vec![];
@@ -247,7 +249,13 @@ fn bgzf_parallel(mut f: std::fs::File, tx: &std::sync::mpsc::SyncSender<std::io:
         loop {
             match bgzf_member(&pend[pos..]) {
                 Some((len, data)) if pos + len <= pend.len() => {
-                    out += u32::from_le_bytes(pend[pos + len - 4..pos + len].try_into().unwrap()) as usize;
+                    let isize = u32::from_le_bytes(pend[pos + len - 4..pos + len].try_into().unwrap()) as usize;
+                    // a BGZF block holds at most 64 KiB; a larger member is left to the serial decoder
+                    if isize > 1 << 16 {
+                        plain = true;
+                        break;
+                    }
+                    out += isize;
                     ms.push((pos, len, data));
                     pos += len;
                     if out >= 4 << 20 {
@@ -282,6 +290,7 @@ fn bgzf_parallel(mut f: std::fs::File, tx: &std::sync::mpsc::SyncSender<std::io:
                 return;
             }
             pend.drain(..pos);
+            any = true;
             continue;
         }
         if plain {
@@ -289,8 +298,8 @@ fn bgzf_parallel(mut f: std::fs::File, tx: &std::sync::mpsc::SyncSender<std::io:
             return;
         }
         if eof {
-            if !pend.is_empty() {
-                // a truncated last member: the serial decoder reports it as before
+            if !pend.is_empty() || !any {
+                // a truncated last member, or an empty file: the serial decoder answers as before
                 gz_serial(std::io::Cursor::new(pend).chain(f), tx);
             }
             return;
@@ -521,6 +530,51 @@ mod bgzf_tests {
         let p = tmp("mixed", &f);
         assert_eq!(read_all(&p).unwrap(), t);
         let _ = std::fs::remove_file(p);
+    }
+
+    /// what the single decoder gives for the same bytes
+    fn serial(bytes: &[u8]) -> std::io::Result<Vec<u8>> {
+        let mut v = vec![];
+        flate2::read::MultiGzDecoder::new(bytes).read_to_end(&mut v)?;
+        Ok(v)
+    }
+
+    #[test]
+    fn odd_files_as_the_single_decoder() {
+        let t = text(30_000);
+        let mut ok = vec![];
+        for c in t.chunks(65280) {
+            ok.extend(block(c));
+        }
+        // empty file, no end-of-file block, bytes after the last block, a member that claims BGZF
+        // but holds more than 64 KiB
+        let mut junk = ok.clone();
+        junk.extend_from_slice(&[0u8; 40]);
+        let big = {
+            let mut e = flate2::write::DeflateEncoder::new(vec![], flate2::Compression::new(9));
+            let data = vec![b'A'; 300_000];
+            e.write_all(&data).unwrap();
+            let comp = e.finish().unwrap();
+            let mut b = vec![0x1f, 0x8b, 8, 4, 0, 0, 0, 0, 0, 0xff, 6, 0, b'B', b'C', 2, 0];
+            b.extend_from_slice(&((18 + comp.len() + 8 - 1) as u16).to_le_bytes());
+            b.extend_from_slice(&comp);
+            let mut c = flate2::Crc::new();
+            c.update(&data);
+            b.extend_from_slice(&c.sum().to_le_bytes());
+            b.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            let mut f = ok.clone();
+            f.extend(b);
+            f
+        };
+        for (name, f) in [("empty", vec![]), ("noeof", ok.clone()), ("junk", junk), ("big", big)] {
+            let p = tmp(name, &f);
+            let (a, b) = (read_all(&p), serial(&f));
+            assert_eq!(a.is_ok(), b.is_ok(), "{name}: {a:?} against {b:?}");
+            if let (Ok(a), Ok(b)) = (a, b) {
+                assert_eq!(a, b, "{name}");
+            }
+            let _ = std::fs::remove_file(p);
+        }
     }
 
     #[test]

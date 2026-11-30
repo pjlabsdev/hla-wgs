@@ -49,7 +49,7 @@ const PAIRS: &[Pair] = &[
     Pair { receptor: "KIR3DL1", kind: "inhibitory", ligand: "Bw4-80I", strength: "subtype-dependent", refs: "pende2019,parham2005" },
     Pair { receptor: "KIR3DL1", kind: "inhibitory", ligand: "Bw4-80T", strength: "subtype-dependent", refs: "pende2019,parham2005" },
     Pair { receptor: "KIR3DL2", kind: "inhibitory", ligand: "A3/A11", strength: "peptide-dependent", refs: "hansasuta2004,pende2019" },
-    Pair { receptor: "KIR2DS2", kind: "activating", ligand: "A*11", strength: "reported", refs: "liu2014,pende2019" },
+    Pair { receptor: "KIR2DS2", kind: "activating", ligand: "A*11", strength: "peptide-dependent", refs: "liu2014,pende2019" },
 ];
 
 /// HLA ligands of the genome: ligand -> alleles that carry it (certain to two fields)
@@ -105,14 +105,14 @@ fn kir_genes(k: &Value) -> Vec<(String, usize, Vec<String>)> {
     v
 }
 
-/// HLA genes whose alleles are not all certain to two fields (so a missing ligand is not known
-/// to be missing)
+/// HLA genes whose alleles are not all certain to two fields, or (HLA-B, HLA-C) have no ligand
+/// group from the sequence: a ligand not found there is not known to be missing
 fn unsure_genes(h: &Value) -> Vec<String> {
     let mut v = vec![];
     for g in h["genes"].as_array().into_iter().flatten() {
         let n = g["copies"].as_u64().unwrap_or(2) as usize;
         let al: Vec<&Value> = g["alleles"].as_array().into_iter().flatten().take(n).collect();
-        if al.len() < n || al.iter().any(|a| a["resolution"].as_u64().unwrap_or(0) < 2 || (g["gene"] == "C" && a["ligand"].is_null())) {
+        if al.len() < n || al.iter().any(|a| a["resolution"].as_u64().unwrap_or(0) < 2 || ((g["gene"] == "C" || g["gene"] == "B") && a["ligand"].is_null())) {
             v.push(g["gene"].as_str().unwrap_or("").to_string());
         }
     }

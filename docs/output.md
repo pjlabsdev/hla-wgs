@@ -171,7 +171,7 @@ supported to two fields or more carries `serology`: the WHO serological antigen,
 broad antigen in brackets (`B60 (B40)`), `–` for a null allele; `serology_assumed` is `true` when the
 assignment is assumed or by experts rather than tested; the top level has `serology_loaded`. HLA-DRB3,
 -DRB4 and -DRB5 give DR52, DR53 and DR51; HLA-DQA1, -DPA1 and -DPB1 have none. `ligand` is the ligand of
-the natural killer cell receptors, read from the protein (residues 77 to 83 of the mature chain):
+the natural killer cell receptors, read from the protein (residues 80, 82 and 83 of the mature chain; Bw4 needs isoleucine or threonine at 80):
 `Bw4-80I` or `Bw4-80T` (HLA-A and -B), `Bw6` (HLA-B), `C1` or `C2` (HLA-C, residue 80).
 `input` names the input files (without folders), `analysis_time` is the time of the run (seconds
 since 1970, UTC). `depth_estimate` is a rough depth over the HLA genes (read pairs of ten genes always present in two copies, scaled to their median at 30x in the validation); below 18 the page says that fewer fields are supported and the fourth field is somewhat less often exact. `database_release` is the IPD-IMGT/HLA release of the database (`null` for a database built

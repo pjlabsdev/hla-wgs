@@ -21,7 +21,9 @@ base for base.
 The state of every marker in every haplotype is read from the assembly: the 121 or 122 reference
 bases around the site are aligned with free ends within 60 kb of the haplotype's HLA-C or DPB1 gene
 on both strands (`haplotypes.tsv`, edit distance to the reference window in the last column). All
-four markers were found in all 338 haplotypes.
+four markers were found in all 338 haplotypes. A second implementation written
+independently (Python with the edlib aligner, not part of the repository) gave the same state and
+the same edit distance for all 1352 haplotype and marker pairs.
 
 ## Results
 
