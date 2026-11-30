@@ -650,7 +650,7 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     v.insert("c_new", gi(&d.dev6, "C", "new").to_string());
     v.insert("one_diff", d.one.to_string());
     v.insert("many_diff", d.many.to_string());
-    // 59 unseen HGSVC samples
+    // 59 HGSVC samples (unseen until 1.2.0)
     let u = |k| gi(&d.un6, "ALL", k);
     let u23 = |k| gi(&d.un23, "ALL", k);
     v.insert("u6_s4", n(u("safe4")));
@@ -730,7 +730,7 @@ pub fn main(a: &[&str]) {
         ("fig1.svg".to_string(), fig_workflow().into_bytes()),
         ("fig2.svg".to_string(), fig_heldout(&d).into_bytes()),
         ("fig3.svg".to_string(), fig_four(&d.dev6, "Four-field statements per gene, 80 HPRC development samples").into_bytes()),
-        ("fig4.svg".to_string(), fig_four(&d.un6, "Four-field statements per gene, 59 unseen HGSVC samples").into_bytes()),
+        ("fig4.svg".to_string(), fig_four(&d.un6, "Four-field statements per gene, 59 HGSVC samples").into_bytes()),
     ];
     let pdf = pdf_bytes(&src, &figs);
     use std::io::Write;

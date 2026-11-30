@@ -32,7 +32,7 @@
 
 #v(0.6em)
 #block(fill: rgb("#F6F6F4"), inset: 9pt, radius: 2pt, width: 100%)[
-*Summary.* HLA alleles are named with up to four fields, and typing programs for whole-genome sequencing usually print all four. Whether the fourth field is right is rarely known, because laboratory typing ends at two fields and because many individuals carry alleles that are absent from the IPD-IMGT/HLA database at full gene length. _hla-wgs_ is a single Rust program, with its own read aligner, that types 18 HLA genes from short-read whole-genome sequencing and reports for every allele the best database name, the number of fields that the reads support and the positions at which the reads differ from that name. A second mode reads PacBio HiFi reads and assembles each allele. On «n_ho» held-out samples it made «h2_err» two-field errors where T1K made «h2_err_t1k», and called the copy number of DRB3, DRB4 and DRB5 correctly in «hc_hla» of «hc_n» cases (T1K «hc_t1k»). Of the alleles it reported as certain at four fields, «a6_s4e» of «a6_s4» were identical to the assembled sequence in 80 development genomes and «u6_s4e» of «u6_s4» in 59 genomes never used in development. Against laboratory typing of «l18_n_samples» 1000 Genomes samples it agreed with «l18_ok» of «l18_n» alleles at two fields (T1K on a subset: «l18_t1k» against «l18_sub» for hla-wgs).
+*Summary.* HLA alleles are named with up to four fields, and typing programs for whole-genome sequencing usually print all four. Whether the fourth field is right is rarely known, because laboratory typing ends at two fields and because many individuals carry alleles that are absent from the IPD-IMGT/HLA database at full gene length. _hla-wgs_ is a single Rust program, with its own read aligner, that types 18 HLA genes from short-read whole-genome sequencing and reports for every allele the best database name, the number of fields that the reads support and the positions at which the reads differ from that name. A second mode reads PacBio HiFi reads and assembles each allele. On «n_ho» held-out samples it made «h2_err» two-field errors where T1K made «h2_err_t1k», and called the copy number of DRB3, DRB4 and DRB5 correctly in «hc_hla» of «hc_n» cases (T1K «hc_t1k»). Of the alleles it reported as certain at four fields, «a6_s4e» of «a6_s4» were identical to the assembled sequence in 80 development genomes and «u6_s4e» of «u6_s4» in 59 further genomes (HGSVC3). Against laboratory typing of «l18_n_samples» 1000 Genomes samples it agreed with «l18_ok» of «l18_n» alleles at two fields (T1K on a subset: «l18_t1k» against «l18_sub» for hla-wgs).
 
 *Availability.* Source code, the validation program and all result tables are available under the MIT licence at https://github.com/pjlabsdev/hla-wgs. The reference is built locally from the IPD-IMGT/HLA release; no database sequences are distributed.
 ]
@@ -42,7 +42,7 @@
 - One program without external tools at run time: own aligner, FASTQ, BAM or CRAM in, 18 genes out.
 - Every allele comes with the number of fields that the reads support and with the sites that contradict its name.
 - «pct_new» of gene copies in 80 assembled genomes are new alleles that no four-field name can describe.
-- «pct_s4» of four-field statements exact in development, «pct_u4» in 59 unseen genomes.
+- «pct_s4» of four-field statements exact in development, «pct_u4» in 59 HGSVC3 genomes.
 - «l18_ok» of «l18_n» alleles agree with laboratory typing of «l18_n_samples» 1000 Genomes samples.
 - HiFi reads: «lr_ok» of «lr_n» assembled allele sequences reproduced base for base.
 - Research use only.
@@ -117,6 +117,7 @@ The remaining errors have identifiable causes. Homopolymer and repeat lengths ar
 - The four held-out rounds against T1K were run with the prototype of the algorithm; the comparison with the current program covers the 30 samples of round 4 and eight genes. T1K and SpecHLA were run with the settings their authors give for whole-genome data (Methods) and may perform better with other parameters. T1K also types KIR genes and RNA-seq data, which hla-wgs does not.
 - The frequency prior is counted from the laboratory typing of the 1000 Genomes samples, to which the HPRC and HGSVC samples belong. On the 59 HGSVC samples, typing without it (`HLA_NOFREQ=1`) gave «prior_without» two-field calls against «prior_with» with it, and a prior counted without these samples gave identical calls.
 - Laboratory typing covers five genes at two fields. For DRA, E, F, G, H, K and V the only reference is the assemblies.
+- The laboratory comparison, the lower-depth study, the long-read results and the run times were computed with version 1.2.0. On the assembly sets the changes of 1.3.0 only added fields for carriers of alleles that the database error had shadowed and withheld a few four-field calls at unspanned repeats; no wrong call was added. These sections were therefore not repeated.
 - The repeat mask assumes GRCh38. The program has not been validated for clinical use.
 
 = Methods
