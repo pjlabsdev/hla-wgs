@@ -29,6 +29,19 @@ pub struct CallRow {
     pub allele: String,
     pub safe: String,
     pub res: usize,
+    /// lead of the call at fields 2, 3 and 4 (NaN when the file has none)
+    pub margin: [f64; 3],
+}
+
+/// one judged candidate copy: was the candidate right to k fields, and its lead at k
+#[derive(Clone, Debug)]
+pub struct Obs {
+    pub sample: String,
+    pub gene: String,
+    pub k: usize,
+    pub margin: f64,
+    pub right: bool,
+    pub released: bool,
 }
 
 #[derive(Default)]
@@ -75,7 +88,8 @@ pub fn parse_conf(text: &str) -> OMap<String, Vec<CallRow>> {
         if r[2] == "-" || r[2].is_empty() {
             continue;
         }
-        v.push(CallRow { allele: r[2].to_string(), safe: r[3].to_string(), res: r[4].parse().unwrap_or(0) });
+        let m = |i: usize| r.get(i).and_then(|x| x.parse::<f64>().ok()).unwrap_or(f64::NAN);
+        v.push(CallRow { allele: r[2].to_string(), safe: r[3].to_string(), res: r[4].parse().unwrap_or(0), margin: [m(5), m(6), m(7)] });
     }
     m
 }
@@ -119,6 +133,8 @@ pub const LEVELS: [usize; 4] = [1, 2, 3, 4];
 pub struct Bench {
     pub st: OMap<String, Counter>,
     pub issues: Vec<String>,
+    /// every judged candidate copy at fields 2 to 4, for the calibration of leads
+    pub obs: Vec<Obs>,
 }
 
 impl Bench {
@@ -232,6 +248,9 @@ pub fn evaluate(truth: &Truth, samples: &[String], genes: &[&str], calls: &dyn F
                                 At::New => {
                                     // the haplotype is no database allele: a released four-field name is wrong
                                     b.add(g, &format!("ref_new{k}"), 1);
+                                    if let Some(c) = cr {
+                                        b.obs.push(Obs { sample: s.clone(), gene: g.to_string(), k, margin: c.margin[k - 2], right: false, released: c.res >= k });
+                                    }
                                     if let Some(c) = cr.filter(|c| c.res >= k) {
                                         b.add(g, &format!("released_on_new{k}"), 1);
                                         b.issues.push(format!("{s}\t{g}\twrong at {k} fields: released {} on a haplotype that is no database allele (nearest {})", c.safe, names.iter().take(3).cloned().collect::<Vec<_>>().join(",")));
@@ -246,6 +265,9 @@ pub fn evaluate(truth: &Truth, samples: &[String], genes: &[&str], calls: &dyn F
                                 continue;
                             };
                             b.add(g, &format!("candidate_ok{k}"), right(&cr.allele, k, &r) as i64);
+                            if k >= 2 {
+                                b.obs.push(Obs { sample: s.clone(), gene: g.to_string(), k, margin: cr.margin[k - 2], right: right(&cr.allele, k, &r), released: cr.res >= k });
+                            }
                             if cr.res >= k {
                                 b.add(g, &format!("released{k}"), 1);
                                 let ok = right(&cr.safe, k, &r);
@@ -340,6 +362,14 @@ pub fn run(dir: &str, genes: &[&str]) {
     };
     let b = evaluate(&truth, &samples, genes, &calls);
     print!("{}", render(&b, genes));
+    // HLA_OBS=FILE: one line per judged candidate copy and field (sample, gene, fields, lead, right, released)
+    if let Ok(f) = std::env::var("HLA_OBS") {
+        let mut o = String::from("sample\tgene\tfields\tmargin\tright\treleased\n");
+        for x in &b.obs {
+            o += &format!("{}\t{}\t{}\t{}\t{}\t{}\n", x.sample, x.gene, x.k, x.margin, x.right as u8, x.released as u8);
+        }
+        std::fs::write(&f, o).expect("HLA_OBS");
+    }
 }
 
 #[cfg(test)]
@@ -351,7 +381,7 @@ mod tests {
         for (g, a, s, r) in rows {
             let v = m.entry(g.to_string());
             if *a != "-" {
-                v.push(CallRow { allele: a.to_string(), safe: s.to_string(), res: *r });
+                v.push(CallRow { allele: a.to_string(), safe: s.to_string(), res: *r, margin: [f64::NAN; 3] });
             }
         }
         m

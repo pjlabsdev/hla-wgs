@@ -334,6 +334,20 @@ fn allele_tech(g: &Value, a: &Value, t: &dyn Fn(&'static str, &'static str) -> &
     }
     if f4_01 && nf >= 4 { l.push(t("Viertes Feld 01 (zuerst beschriebenes Allel): Schwelle 1 statt 4", "Fourth field 01 (first-described allele): threshold 1 instead of 4").to_string()); }
     if a["gene_cap"].as_bool().unwrap_or(false) { l.push(t("Feldzahl durch das Gen begrenzt (in der Prüfung nicht verlässlich genug)", "Number of fields capped by the gene (not reliable enough in validation)").to_string()); }
+    if let Some(e) = a["measured_error"].as_object() {
+        l.push(format!(
+            "{} {} {}: {} {} {} {} ({} {} %)",
+            t("Gemessener Fehler,", "Measured error,"),
+            e["fields"],
+            t("Felder", "fields"),
+            e["wrong"],
+            t("von", "of"),
+            e["released"],
+            t("so gesicherten Angaben dieses Gens in 169 Genomen mit Assembly-Wahrheit falsch", "calls of this gene certain to that many fields were wrong in 169 genomes with assembly truth"),
+            t("95 %: höchstens", "95 %: at most"),
+            e["high_pct"].as_f64().map_or("–".to_string(), |x| format!("{x:.1}"))
+        ));
+    }
     l.push(format!("G: {} · P: {}", a["g_group"].as_str().unwrap_or("–"), a["p_group"].as_str().unwrap_or("–")));
     l.push(format!("{}: {}", t("Grund der Feldzahl", "Why this many fields"), field_reason("", a, t, thr)));
     let sites = a["new_sites"].as_array().cloned().unwrap_or_default();

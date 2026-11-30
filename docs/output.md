@@ -139,6 +139,13 @@ genes the table lists what else lies on the reads (for example HLA-J, L, DPA2, D
 `gene_cap` is `true` when the resolution was limited by the gene and not by the reads: DMB and TAP2
 are reported to three fields at most, because their fourth field was not reliable enough in validation.
 
+`measured_error` says how often calls of the same gene, released to the same number of fields, were
+wrong in 169 genomes with assembly truth (`validation/results/calibration`): `fields`, `released`,
+`wrong`, `wrong_pct` and `high_pct` (upper end of the 95 % Wilson interval). It is `null` for calls
+with fewer than two fields and for genes without assembly truth (MICA, MICB, TAP1, TAP2, DMA, DMB,
+DOA, DOB). Example: a DRB1 call certain to four fields carries 8 wrong of 53 (at most 27.1 %), an
+HLA-A call 0 of 317 (at most 1.2 %).
+
 With `hla_nom_g.txt` and `hla_nom_p.txt` (folder `wmda` of the IPD-IMGT/HLA release) in the database
 directory, every allele carries `g_group` and `p_group` (`null` when the allele is alone in its
 group), and the top level has `"groups_loaded": true`. `expression` explains a suffix letter of the
