@@ -24,4 +24,5 @@ frequency prior).
   the shifted flank positions, see CHANGELOG).
 - `eval23_fields.tsv` against `eval23_fields_noprior.tsv`: released and right at two fields 1738
   against 1731, at three fields 1654 against 1648, at four fields 1333 against 1326; wrong
-  released calls 2 at every field level in both.
+  released calls (released + extra copies + calls on new haplotypes - right) 2, 4 and 17 at two,
+  three and four fields in both.
