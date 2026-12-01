@@ -593,6 +593,11 @@ fn class_of(g: &str) -> u8 {
 /// the page holds the result in German and in English; a switch at the top shows one of them,
 /// the default follows HLA_WGS_LANG / LANG
 pub fn render(rep: &Value, sample: &str) -> String {
+    render_with(rep, sample, None)
+}
+
+/// the result page; `kir`: the receptor-ligand pairs of `hla-wgs kir-ligands` for this result
+pub fn render_with(rep: &Value, sample: &str, kir: Option<&Value>) -> String {
     // every printed page names the sample and the report number, so a loose sheet can be assigned
     let foot = format!("{sample} · {} · hla-wgs · RUO", report_id(rep)).replace('\\', "").replace('\'', "\\'");
     let css = CSS.replace("F400", &b64(FONT400)).replace("F500", &b64(FONT500)) + &format!("@page{{@bottom-left{{content:'{foot}'}}}}");
@@ -601,12 +606,94 @@ pub fn render(rep: &Value, sample: &str) -> String {
     format!(
         "<!DOCTYPE html>\n<html lang=\"{first}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>hla-wgs · {}</title>\n<style>{css}</style></head><body data-lang=\"{first}\" data-tab=\"r\">\n<header class=\"bar\"><div class=\"bar-in\"><div class=\"brand\">PJ Labs <i>·</i> hla-wgs</div><nav class=\"lang seg\"><button type=\"button\" data-set=\"de\">Deutsch</button><button type=\"button\" data-set=\"en\">English</button></nav></div></header>\n<main lang=\"de\" class=\"l-de\">\n{}</main>\n<main lang=\"en\" class=\"l-en\">\n{}</main>\n<script>\nfunction aria(){{document.querySelectorAll('nav.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===document.body.dataset.lang));document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===document.body.dataset.tab))}}\nfunction setL(l){{document.body.dataset.lang=l;document.documentElement.lang=l;aria();try{{localStorage.setItem('hla-wgs-lang',l)}}catch(e){{}}}}\ntry{{const s=localStorage.getItem('hla-wgs-lang');if(s==='de'||s==='en')setL(s)}}catch(e){{}}\ndocument.querySelectorAll('nav.lang button').forEach(b=>b.addEventListener('click',()=>setL(b.dataset.set)));\ndocument.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{{document.body.dataset.tab=b.dataset.tab;aria();scrollTo(0,0)}}));\nconst tt=document.createElement('div');tt.id='tt';tt.setAttribute('role','tooltip');document.body.appendChild(tt);let cur=null;\nfunction showT(el){{cur=el;tt.textContent=el.dataset.tip;tt.classList.add('on');const r=el.getBoundingClientRect(),w=tt.offsetWidth,h=tt.offsetHeight;let x=Math.min(Math.max(8,r.left),innerWidth-w-8),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);tt.style.left=x+'px';tt.style.top=y+'px'}}\nfunction hideT(){{cur=null;tt.classList.remove('on')}}\ndocument.addEventListener('pointerover',e=>{{if(e.pointerType!=='mouse')return;const el=e.target.closest('[data-tip]');if(el&&el!==cur)showT(el);else if(!el&&cur)hideT()}});\ndocument.addEventListener('focusin',e=>{{const el=e.target.closest('[data-tip]');if(el)showT(el)}});document.addEventListener('focusout',hideT);\ndocument.addEventListener('click',e=>{{const el=e.target.closest('[data-tip]');if(el&&el.tagName!=='A')showT(el);else if(!el)hideT()}});\naddEventListener('scroll',hideT,{{passive:true}});addEventListener('keydown',e=>{{if(e.key==='Escape')hideT()}});\ndocument.querySelectorAll('button.copy').forEach(b=>b.addEventListener('click',()=>{{const c=document.getElementById(b.dataset.copy);if(c&&navigator.clipboard)navigator.clipboard.writeText(c.textContent).then(()=>{{const o=b.textContent;b.textContent='✓';setTimeout(()=>b.textContent=o,1200)}})}}));\naria();\naddEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));\n</script></body></html>\n",
         esc(sample),
-        render_one(rep, sample, true),
-        render_one(rep, sample, false)
+        render_one(rep, sample, true, kir),
+        render_one(rep, sample, false, kir)
     )
 }
 
-fn render_one(rep: &Value, sample: &str, de: bool) -> String {
+/// the section with the KIR receptor-ligand pairs (`hla-wgs kir-ligands`, schema
+/// hla-wgs.kir-ligands.v1): the same values as PREFIX.kir-ligands.json, nothing derived here
+fn kir_section(k: &Value, t: &dyn Fn(&'static str, &'static str) -> &'static str) -> String {
+    let s = |v: &Value| esc(v.as_str().unwrap_or(""));
+    let kind = |x: &str| match x {
+        "inhibitory" => t("hemmend", "inhibitory"),
+        "activating" => t("aktivierend", "activating"),
+        _ => "",
+    };
+    let strength = |x: &str| match x {
+        "strong" => t("stark", "strong"),
+        "weak" => t("schwach", "weak"),
+        "subtype-dependent" => t("abhängig vom Subtyp", "subtype-dependent"),
+        "peptide-dependent" => t("abhängig vom Peptid", "peptide-dependent"),
+        _ => "",
+    };
+    let state = |x: &str| match x {
+        "receptor and ligand" => t("Rezeptor und Ligand", "receptor and ligand"),
+        "receptor without ligand" => t("Rezeptor ohne Ligand", "receptor without ligand"),
+        "receptor, ligand unknown" => t("Rezeptor, Ligand nicht bestimmbar", "receptor, ligand unknown"),
+        "ligand without receptor" => t("Ligand ohne Rezeptor", "ligand without receptor"),
+        "neither" => t("keines von beiden", "neither"),
+        "no receptor, ligand unknown" => t("kein Rezeptor, Ligand nicht bestimmbar", "no receptor, ligand unknown"),
+        _ => "",
+    };
+    let mut rows = String::new();
+    let mut unsure = false;
+    for p in k["pairs"].as_array().into_iter().flatten() {
+        let la: Vec<String> = p["ligand_alleles"].as_array().into_iter().flatten().filter_map(|x| x.as_str()).map(two_field).map(|x| esc(&x)).collect();
+        let mark = if p["receptor_copy_number_certain"] == false {
+            unsure = true;
+            "<sup>?</sup>"
+        } else {
+            ""
+        };
+        rows += &format!(
+            "<tr><td><b>{}</b> <span class=\"note\">{}</span></td><td>{} <span class=\"note\">{}</span></td><td>{}{mark}</td><td class=\"hide\">{}</td><td>{}</td></tr>\n",
+            s(&p["receptor"]), kind(p["kind"].as_str().unwrap_or("")), s(&p["ligand"]), strength(p["strength"].as_str().unwrap_or("")), p["receptor_copies"].as_u64().unwrap_or(0),
+            if la.is_empty() { "-".to_string() } else { la.join(", ") }, state(p["state"].as_str().unwrap_or(""))
+        );
+    }
+    let list = |key: &str| {
+        let v: Vec<String> = k[key].as_array().into_iter().flatten().filter_map(|x| x.as_str()).map(esc).collect();
+        if v.is_empty() { "-".to_string() } else { v.join(", ") }
+    };
+    let b21 = match k["hla_b_m21"].as_str().unwrap_or("") {
+        "unknown" | "" => t("nicht bestimmbar", "unknown").to_string(),
+        x => esc(x),
+    };
+    let mut h = format!(
+        "<h2>{}</h2>\n<div class=\"panel\"><table><thead><tr><th>{}</th><th>{}</th><th>{}</th><th class=\"hide\">{}</th><th>{}</th></tr></thead><tbody>\n{rows}</tbody></table></div>\n",
+        t("NK-Zell-Rezeptoren (KIR) und ihre HLA-Liganden", "Natural killer cell receptors (KIR) and their HLA ligands"),
+        t("Rezeptor", "Receptor"), t("Ligand, Bindung", "Ligand, binding"), t("Kopien", "Copies"), t("HLA-Allele mit dem Liganden", "HLA alleles with the ligand"), t("Zustand", "State")
+    );
+    h += &format!(
+        "<div class=\"panel prose\"><p>{}: <b>{}</b><br>{}: <b>{}</b><br>{}: <b>{}</b><br>{}: <b>{b21}</b></p></div>\n",
+        t("Hemmende KIR mit starkem Liganden", "Inhibitory KIR with a strong ligand"), list("inhibitory_kir_with_strong_ligand"),
+        t("Hemmende KIR ohne starken Liganden", "Inhibitory KIR without a strong ligand"), list("inhibitory_kir_without_strong_ligand"),
+        t("Hemmende KIR, Ligand nicht bestimmbar", "Inhibitory KIR, ligand unknown"), list("inhibitory_kir_ligand_unknown"),
+        t("HLA-B Position -21 (M: Leader-Peptid für HLA-E und NKG2A)", "HLA-B position -21 (M: leader peptide for HLA-E and NKG2A)")
+    );
+    if k["samples_differ"] == true {
+        h += &format!("<p class=\"note\"><b>{}</b> {} / {}</p>\n", t("Achtung: Die beiden Ergebnisse nennen verschiedene Proben:", "Warning: the two results name different samples:"), s(&k["hla_sample"]), s(&k["kir_sample"]));
+    }
+    if unsure {
+        h += &format!("<p class=\"note\"><sup>?</sup> {}</p>\n", t(
+            "kir-wgs nennt die Kopienzahl dieses Gens nicht sicher (Angabe aus dem kir-wgs-Ergebnis). Für das Paar zählt nur, ob mindestens eine Kopie gemeldet ist.",
+            "kir-wgs does not call the copy number of this gene certain (taken from the kir-wgs result). For the pair only the report of at least one copy counts."
+        ));
+    }
+    h += &format!(
+        "<p class=\"note\">{} kir-wgs {}{}. {}</p>\n",
+        t("Zusammengeführt mit dem Ergebnis von", "Joined with the result of"), s(&k["kir_version"]),
+        k["kir_sample"].as_str().map(|x| format!(" ({})", esc(x))).unwrap_or_default(),
+        t(
+            "Ein Rezeptor zählt, wenn kir-wgs mindestens eine Kopie des Gens meldet; ein Ligand, wenn das HLA-Allel auf zwei Felder gesichert ist. Wie stark die Bindung ist, hängt zusätzlich von den Subtypen und vom gebundenen Peptid ab. KIR3DS1, KIR2DL4 und KIR2DS4 sind nicht aufgeführt. Paare nach Pende et al. 2019 (Front Immunol 10:1179); Position -21 nach Horowitz et al. 2016 (Sci Immunol 1:eaag1672). In der Prüfung gegen die Assemblies von 165 Genomen stimmten 1462 Paar-Aussagen, 13 blieben offen, 8 waren falsch (jeweils ein von kir-wgs übersehenes KIR-Gen), 2 ließen sich nicht prüfen. Nur für die Forschung.",
+            "A receptor counts when kir-wgs reports at least one copy of the gene; a ligand when the HLA allele is certain to two fields. How strong the binding is also depends on the subtypes and on the bound peptide. KIR3DS1, KIR2DL4 and KIR2DS4 are not listed. Pairs after Pende et al. 2019 (Front Immunol 10:1179); position -21 after Horowitz et al. 2016 (Sci Immunol 1:eaag1672). Against the assemblies of 165 genomes 1462 pair statements agreed, 13 stayed open, 8 were wrong (each a KIR gene that kir-wgs missed), 2 could not be checked. Research use only."
+        )
+    );
+    h
+}
+
+fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>) -> String {
     let t = |d: &'static str, e: &'static str| if de { d } else { e };
     let version = rep["version"].as_str().unwrap_or("");
     let now = rep["analysis_time"].as_u64().unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
@@ -866,6 +953,9 @@ fn render_one(rep: &Value, sample: &str, de: bool) -> String {
               "Recommendations of the Clinical Pharmacogenetics Implementation Consortium (CPIC), shortened; they apply when starting a treatment. A drug decision needs medical judgement and a confirmed result.")
         ));
     }
+    if let Some(k) = kir {
+        h.push_str(&kir_section(k, &t));
+    }
     h.push_str(&format!(
         "<h2>{}</h2>\n{}<div class=\"panel\"><table class=\"tf\"><thead><tr><th>{}</th><th>{} 1</th><th>{} 2</th><th>{}</th><th class=\"hide\">{}</th></tr></thead><tbody>\n{rows}</tbody></table></div>\n<p class=\"note\">{}</p>\n",
         t("Volle Auflösung", "Full resolution"),
@@ -1075,6 +1165,23 @@ mod tests {
         let h = super::render(&rep, "a<b");
         assert!(h.contains("a&lt;b") && h.contains(super::DOI) && h.contains(super::ARTICLE));
         assert!(h.contains("1 / 2"));
+    }
+    #[test]
+    fn kir_pairs_only_when_given() {
+        let rep = serde_json::json!({"version": "x", "genes": [{"gene": "C", "called": true, "copies": 2, "alleles": [
+            {"allele": "C*07:01:01:01", "safe_call": "C*07:01:01:01", "resolution": 4, "ligand": "C1", "new_sites": []},
+            {"allele": "C*15:02:01:01", "safe_call": "C*15:02:01:01", "resolution": 4, "ligand": "C2", "new_sites": []}]}],
+            "pharmacogenetic_alleles": []});
+        let kir = serde_json::json!({"schema": "genome.kir.v1", "version": "1.0.0", "sample": "s<1", "copy_number": [{"gene": "KIR2DL1", "copies": 2, "certain": false}],
+            "copies": [{"gene": "KIR2DL1", "certain": "KIR2DL1*003"}, {"gene": "KIR2DL1", "certain": "KIR2DL1*003"}]});
+        let k = crate::kirlig::combine(&rep, &kir);
+        let (without, with) = (super::render(&rep, "s"), super::render_with(&rep, "s", Some(&k)));
+        assert!(!without.contains("KIR2DL1</b>") && with.contains("KIR2DL1</b>"));
+        // both languages, the copy number mark, the escaped sample of the kir-wgs result
+        assert!(with.contains("Rezeptor und Ligand") && with.contains("receptor and ligand") && with.contains("2<sup>?</sup>") && with.contains("(s&lt;1)"));
+        assert!(with.contains("HLA-C*15:02") && with.contains("Ligand ohne Rezeptor"));
+        // the page without pairs is the page as before, plus nothing
+        assert_eq!(without, super::render_with(&rep, "s", None));
     }
     #[test]
     fn clinical_summary_and_gl_string() {
