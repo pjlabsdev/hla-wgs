@@ -126,7 +126,21 @@ pub fn cli(mut a: Vec<String>) {
         Some("diag") => return runlog::diag(&a[2..]),
         Some("mcp") => return mcp::run(),
         Some("report") => return report::run(&a[2..]),
-        Some("kir-ligands") => return kirlig::run(&a[2..]),
+        Some("kir-ligands") => {
+            kirlig::run(&a[2..]);
+            // OUTPREFIX is the prefix of the hla-wgs result: its result page shows the pairs too
+            let (hf, out) = (&a[2], &a[4]);
+            let same = matches!((std::fs::canonicalize(hf), std::fs::canonicalize(format!("{out}.json"))), (Ok(x), Ok(y)) if x == y);
+            if same && std::path::Path::new(&format!("{out}.html")).exists() {
+                let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(hf).unwrap_or_default()).unwrap_or_default();
+                if let Some(k) = kirlig::beside(out, &rep) {
+                    let sample = std::path::Path::new(out).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                    std::fs::write(format!("{out}.html"), html::render_with(&rep, &sample, Some(&k))).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {out}.html: {e}")));
+                    println!("result page {out}.html now shows the pairs");
+                }
+            }
+            return;
+        }
         Some("build-db") => return builddb::run(&a[2..]),
         Some("build-mask") => return mask::run(&a[2..]),
         Some("long") => return long::run(&a[2..]),
@@ -137,7 +151,9 @@ pub fn cli(mut a: Vec<String>) {
             let rep: serde_json::Value = serde_json::from_str(&vfs::read_to_string(j).unwrap_or_else(|e| errors::fail("HW-E021", &format!("cannot read {j}: {e}")))).unwrap_or_else(|e| errors::fail("HW-E021", &format!("{j} is not a result file: {e}")));
             let prefix = j.trim_end_matches(".json");
             let sample = std::path::Path::new(prefix).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-            vfs::write(&format!("{prefix}.html"), html::render(&rep, &sample).as_bytes()).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {prefix}.html: {e}")));
+            // with the receptor-ligand pairs, when `kir-ligands` wrote them for this result
+            let kir = kirlig::beside(prefix, &rep);
+            vfs::write(&format!("{prefix}.html"), html::render_with(&rep, &sample, kir.as_ref()).as_bytes()).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {prefix}.html: {e}")));
             return;
         }
         Some("--version") | Some("-V") => return println!("hla-wgs {}", env!("CARGO_PKG_VERSION")),

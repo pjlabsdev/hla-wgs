@@ -23,6 +23,11 @@ Or in one line on macOS and Linux, installing to `~/hla-wgs`:
 4. Asks for the input: drag the FASTQ R1, BAM or CRAM into the window, or type the path.
 5. Types into `~/Downloads/hla-wgs-<sample>` (a new folder if one with results exists), shows the
    progress and the result table, and opens `PREFIX.html`.
+6. When a kir-wgs result of the same sample exists (`~/Downloads/kir-wgs-<sample>/<sample>.json`,
+   where the start file of kir-wgs writes; the newest of several), runs
+   [kir-ligands](kir-ligands.md) with it: the receptor-ligand pairs go to
+   `PREFIX.kir-ligands.tsv` and `.json` and onto the result page. Without one it prints the
+   command for later. Not with long reads.
 
 ## Switches of the start file
 
@@ -31,6 +36,7 @@ Or in one line on macOS and Linux, installing to `~/hla-wgs`:
 | `HLA_WGS_DB` | use this database folder instead of `ref/hladb` |
 | `HLA_WGS_RELEASE` | another IPD-IMGT/HLA release, e.g. `3.67`: built once as `ref/hladb_3.67`, the mask carried over with `build-mask --from` |
 | `HLA_WGS_LONG=1` | PacBio HiFi reads ([long](long.md)); the same as starting with `--long` |
+| `HLA_WGS_KIR` | this kir-wgs result (`PREFIX.json`, schema `genome.kir.v1`) for the receptor-ligand pairs instead of the one found in `~/Downloads` |
 | `HLA_WGS_LANG` | `de` or `en` for the start file and the result page |
 | `HLA_WGS_NO_UPDATE=1` | no check for a newer release |
 | `HLA_WGS_HOME` | installation folder of `install.sh` (default `~/hla-wgs`) |

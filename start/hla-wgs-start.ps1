@@ -358,12 +358,40 @@ if ($p.ExitCode -ne 0 -or -not (Test-Path $Tab)) {
   Finish 1
 }
 Ok $lType '' (Secs $t0)
+# a kir-wgs result of the same sample (HLA_WGS_KIR=KIR.json, else the newest
+# Downloads\kir-wgs-SAMPLE*\SAMPLE.json, where the kir-wgs start file writes): the
+# receptor-ligand pairs go next to the result and into the result page
+$KirJ = ''; $KirPairs = $false
+if (-not $isLong -and (Test-Path "$Prefix.json")) {
+  if ($env:HLA_WGS_KIR) { $KirJ = $env:HLA_WGS_KIR }
+  else {
+    $c = Get-ChildItem -LiteralPath $Downloads -Directory -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -eq "kir-wgs-$S" -or $_.Name -match ('^' + [regex]::Escape("kir-wgs-$S") + '-\d+$') } |
+      ForEach-Object { Join-Path $_.FullName "$S.json" } |
+      Where-Object { (Test-Path -LiteralPath $_) -and (Select-String -LiteralPath $_ -SimpleMatch '"genome.kir.v1"' -Quiet) } |
+      Sort-Object { (Get-Item -LiteralPath $_).LastWriteTime } -Descending | Select-Object -First 1
+    if ($c) { $KirJ = $c }
+  }
+  if ($KirJ -ne '') {
+    $rcK = Step (T 'KIR-Liganden' 'KIR ligands') $Bin @('kir-ligands', "$Prefix.json", $KirJ, $Prefix) "$Prefix.kir-ligands.log"
+    if ($rcK -eq 0) { $KirPairs = $true; Ok (T 'KIR-Liganden' 'KIR ligands') "$S.kir-ligands.tsv" '' }
+    else { Fail (T 'KIR-Liganden' 'KIR ligands') "$S.kir-ligands.log" }
+  }
+}
 Write-Host ''
 Line (T 'Fertig' 'Done') (Secs $start) 'Green'
 Write-Host ''
 $rows = Import-Csv -LiteralPath $Tab -Delimiter "`t"
 if ($rows) { $rows | Select-Object -Property ($rows[0].PSObject.Properties.Name | Select-Object -First 5) | Format-Table -AutoSize | Out-String -Width 200 | Write-Host }
 Write-Host ('  ' + (T 'safe_call und resolution: so viele Felder, wie die Reads tragen. Maßgeblich ist der sichere Ruf.' 'safe_call and resolution: as many fields as the reads support. Use the safe call.')) -ForegroundColor DarkGray
+if (-not $isLong -and (Test-Path "$Prefix.json")) {
+  if ($KirPairs) {
+    Write-Host ('  ' + (T 'KIR-Rezeptoren und ihre HLA-Liganden stehen in der Ergebnisseite (zusammengeführt mit dem kir-wgs-Ergebnis dieser Probe).' 'KIR receptors and their HLA ligands are on the result page (joined with the kir-wgs result of this sample).')) -ForegroundColor DarkGray
+  } elseif ($KirJ -eq '') {
+    Write-Host ('  ' + (T "KIR-Rezeptoren und ihre HLA-Liganden: kein kir-wgs-Ergebnis für $S gefunden. Nach einem kir-wgs-Lauf derselben Datei:" "KIR receptors and their HLA ligands: no kir-wgs result for $S found. After a kir-wgs run of the same file:")) -ForegroundColor DarkGray
+    Write-Host ('    "' + $Bin + '" kir-ligands "' + "$Prefix.json" + '" KIR.json "' + $Prefix + '"') -ForegroundColor DarkGray
+  }
+}
 Write-Host "  $Out" -ForegroundColor DarkGray
 $Host.UI.RawUI.WindowTitle = "hla-wgs · $S · " + (T 'fertig' 'done')
 Invoke-Item -LiteralPath $Out

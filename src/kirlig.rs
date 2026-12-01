@@ -105,6 +105,12 @@ fn kir_genes(k: &Value) -> Vec<(String, usize, Vec<String>)> {
     v
 }
 
+/// whether kir-wgs calls the copy number of a gene certain (`copy_number[].certain`); None when
+/// the result does not say
+fn cn_certain(k: &Value, gene: &str) -> Option<bool> {
+    k["copy_number"].as_array()?.iter().find(|c| c["gene"] == gene)?["certain"].as_bool()
+}
+
 /// HLA genes whose alleles are not all certain to two fields, or (HLA-B, HLA-C) have no ligand
 /// group from the sequence: a ligand not found there is not known to be missing
 fn unsure_genes(h: &Value) -> Vec<String> {
@@ -154,6 +160,7 @@ pub fn combine(h: &Value, k: &Value) -> Value {
         pairs.push(json!({
             "receptor": p.receptor, "kind": p.kind, "ligand": p.ligand, "strength": p.strength,
             "receptor_copies": r.map_or(0, |x| x.1), "receptor_alleles": r.map(|x| x.2.clone()).unwrap_or_default(),
+            "receptor_copy_number_certain": cn_certain(k, p.receptor),
             "ligand_alleles": l, "state": state, "refs": p.refs.split(',').collect::<Vec<_>>(),
         }));
     }
@@ -190,6 +197,9 @@ pub fn combine(h: &Value, k: &Value) -> Value {
         "schema": "hla-wgs.kir-ligands.v1",
         "hla_sample": h["sample"], "kir_sample": k["sample"],
         "hla_version": h["version"], "kir_version": k["version"],
+        // the hla-wgs result these pairs belong to (the result page shows them only for that run)
+        "hla_analysis_time": h["analysis_time"],
+        "samples_differ": matches!((h["sample"].as_str(), k["sample"].as_str()), (Some(a), Some(b)) if a != b),
         "pairs": pairs,
         "inhibitory_kir_with_strong_ligand": licensed,
         "inhibitory_kir_without_strong_ligand": unlicensed,
@@ -202,10 +212,15 @@ pub fn combine(h: &Value, k: &Value) -> Value {
 }
 
 fn text(r: &Value) -> String {
-    let mut o = String::from("receptor\tkind\tligand\tstrength\treceptor_copies\tligand_alleles\tstate\n");
+    let mut o = String::from("receptor\tkind\tligand\tstrength\treceptor_copies\tligand_alleles\tstate\tcopy_number_certain\n");
     for p in r["pairs"].as_array().into_iter().flatten() {
         let la: Vec<&str> = p["ligand_alleles"].as_array().into_iter().flatten().filter_map(|x| x.as_str()).collect();
-        o += &format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\n", p["receptor"].as_str().unwrap_or(""), p["kind"].as_str().unwrap_or(""), p["ligand"].as_str().unwrap_or(""), p["strength"].as_str().unwrap_or(""), p["receptor_copies"], if la.is_empty() { "-".into() } else { la.join(",") }, p["state"].as_str().unwrap_or(""));
+        let cert = match p["receptor_copy_number_certain"].as_bool() {
+            Some(true) => "yes",
+            Some(false) => "no",
+            None => "-",
+        };
+        o += &format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{cert}\n", p["receptor"].as_str().unwrap_or(""), p["kind"].as_str().unwrap_or(""), p["ligand"].as_str().unwrap_or(""), p["strength"].as_str().unwrap_or(""), p["receptor_copies"], if la.is_empty() { "-".into() } else { la.join(",") }, p["state"].as_str().unwrap_or(""));
     }
     o
 }
@@ -233,6 +248,15 @@ pub fn run(a: &[String]) {
     println!("inhibitory KIR with a strong ligand: {}", r["inhibitory_kir_with_strong_ligand"].as_array().map(|v| v.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", ")).unwrap_or_default());
     println!("inhibitory KIR without a strong ligand: {}", r["inhibitory_kir_without_strong_ligand"].as_array().map(|v| v.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", ")).unwrap_or_default());
     println!("HLA-B -21: {}", r["hla_b_m21"].as_str().unwrap_or(""));
+    if r["samples_differ"] == true {
+        eprintln!("warning: the two results name different samples ({} and {}); the pairs are only meaningful for one genome", h["sample"].as_str().unwrap_or(""), k["sample"].as_str().unwrap_or(""));
+    }
+}
+
+/// the pairs written next to an hla-wgs result (`PREFIX.kir-ligands.json`), if they belong to it
+pub fn beside(prefix: &str, rep: &Value) -> Option<Value> {
+    let k: Value = serde_json::from_str(&crate::vfs::read_to_string(&format!("{prefix}.kir-ligands.json")).ok()?).ok()?;
+    (k["schema"] == "hla-wgs.kir-ligands.v1" && !rep["analysis_time"].is_null() && k["hla_analysis_time"] == rep["analysis_time"]).then_some(k)
 }
 
 #[cfg(test)]
@@ -251,7 +275,7 @@ mod tests {
             {"gene": "C", "copies": 2, "alleles": [
                 {"safe_call": "C*07:02:01", "resolution": 3, "ligand": "C1"},
                 {"safe_call": "C*05", "resolution": 1, "ligand": null}]}]});
-        let k = json!({"schema": "genome.kir.v1", "copies": [
+        let k = json!({"schema": "genome.kir.v1", "copy_number": [{"gene": "KIR2DL1", "copies": 1, "certain": false}, {"gene": "KIR2DL3", "copies": 1, "certain": true}], "copies": [
             {"gene": "KIR2DL1", "certain": "KIR2DL1*003"},
             {"gene": "KIR2DL3", "certain": "KIR2DL3*001"},
             {"gene": "KIR3DL1", "certain": "KIR3DL1*001"},
@@ -268,5 +292,11 @@ mod tests {
         assert_eq!(r["inhibitory_kir_without_strong_ligand"], json!([]));
         assert_eq!(r["inhibitory_kir_ligand_unknown"], json!(["KIR2DL1"]));
         assert_eq!(r["hla_b_m21"], "M/T");
+        let cert = |rec: &str| r["pairs"].as_array().unwrap().iter().find(|p| p["receptor"] == rec).unwrap()["receptor_copy_number_certain"].clone();
+        assert_eq!(cert("KIR2DL1"), json!(false));
+        assert_eq!(cert("KIR2DL3"), json!(true));
+        assert_eq!(cert("KIR3DL1"), Value::Null, "kir-wgs gave no copy number for this gene");
+        assert!(text(&r).lines().nth(1).unwrap().ends_with("\tno"));
+        assert_eq!(r["samples_differ"], false);
     }
 }

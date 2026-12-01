@@ -60,10 +60,23 @@ educate them mainly through KIR (Horowitz et al. 2016).
 ## Output
 
 - `OUTPREFIX.kir-ligands.tsv`: one line per pair (receptor, kind, ligand, binding, receptor copies,
-  ligand alleles, state).
-- `OUTPREFIX.kir-ligands.json` (schema `hla-wgs.kir-ligands.v1`): the same with the KIR names, the two
+  ligand alleles, state, and whether kir-wgs calls the copy number of the receptor gene certain).
+- `OUTPREFIX.kir-ligands.json` (schema `hla-wgs.kir-ligands.v1`): the same with the KIR names, the
   lists of inhibitory KIR, `hla_b_m21` and the references.
 - The table and the two lists are also printed.
+- When `OUTPREFIX` is the prefix of the hla-wgs result itself (`OUTPREFIX.json` is `HLA.json`), the
+  result page `OUTPREFIX.html` is written again with the pairs as a section of their own, in both
+  languages. [html](html.md) keeps them as long as they belong to that run. The
+  [start file](start-file.md) does this by itself when it finds a kir-wgs result of the same sample.
+
+`receptor_copy_number_certain` (`copy_number_certain` in the table, a small question mark on the
+page) repeats `copy_number[].certain` of the kir-wgs result. It does not change a state: a
+receptor counts with at least one reported copy. In the 165 genomes of the validation the seven
+receptors were present or absent as in the assemblies in 19 of 19 cases with an uncertain copy
+number and in 1131 of 1136 with a certain one (`validation/results/kir_ligands/receptor_presence.tsv`).
+
+Both results must come from the same genome. The program cannot test that; it warns when the two
+files name different samples, and the page then says so.
 
 Binding strength differs between alleles and depends on the presented peptide; the table gives the
 groups as published. Research use only.

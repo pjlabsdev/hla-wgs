@@ -485,6 +485,26 @@ if [ "$rc" = 0 ]; then
   [ "$phase" = 1 ] && result ok "$L_READ_OK" "" "$(secs "$T0")"
   [ "$phase" -le 2 ] && result ok "$L_TYPE" "" "$(secs "$T0")"
   result ok "$(tr_ "Ergebnis geschrieben" "Results written")" "$(basename "$TAB")" "$(secs "$T0")"
+  # a kir-wgs result of the same sample (HLA_WGS_KIR=KIR.json, else the newest
+  # ~/Downloads/kir-wgs-SAMPLE*/SAMPLE.json, where the kir-wgs start file writes): the
+  # receptor-ligand pairs go next to the result and into the result page
+  KIRJ=""; KIRPAIRS=0
+  if [ "$LONG" = 0 ] && [ -f "$OUT/$S.json" ]; then
+    if [ -n "${HLA_WGS_KIR:-}" ]; then KIRJ="$HLA_WGS_KIR"
+    else
+      for f in "$HOME/Downloads/kir-wgs-$S/$S.json" "$HOME/Downloads/kir-wgs-$S"-[0-9]*/"$S.json"; do
+        [ -f "$f" ] && grep -q '"genome.kir.v1"' "$f" 2>/dev/null || continue
+        if [ -z "$KIRJ" ] || [ "$f" -nt "$KIRJ" ]; then KIRJ="$f"; fi
+      done
+    fi
+    if [ -n "$KIRJ" ]; then
+      if "$BIN" kir-ligands "$OUT/$S.json" "$KIRJ" "$OUT/$S" >"$OUT/$S.kir-ligands.log" 2>&1; then
+        KIRPAIRS=1; result ok "$(tr_ "KIR-Liganden" "KIR ligands")" "$S.kir-ligands.tsv" ""
+      else
+        result fail "$(tr_ "KIR-Liganden" "KIR ligands")" "$S.kir-ligands.log" ""
+      fi
+    fi
+  fi
   [ -f "$OUT/$S.html" ] && result ok "$(tr_ "Ergebnisseite" "Result page")" "$S.html" ""
 fi
 
@@ -515,6 +535,14 @@ else
 fi |
   cols | awk -v m="$MUT" -v r="$RST" -v g="$OK" 'NR==1 { print "  " m $0 r; next } { line = "  " $0; if ($NF == "4") sub(/4$/, g "4" r, line); print line }'
 printf '\n  %s%s%s\n' "$MUT" "$(tr_ "safe_call und resolution: so viele Felder, wie die Reads tragen. Maßgeblich ist der sichere Ruf." "safe_call and resolution: as many fields as the reads support. Use the safe call.")" "$RST"
+if [ "$LONG" = 0 ] && [ -f "$OUT/$S.json" ]; then
+  if [ "${KIRPAIRS:-0}" = 1 ]; then
+    printf '  %s%s%s\n' "$MUT" "$(tr_ "KIR-Rezeptoren und ihre HLA-Liganden stehen in der Ergebnisseite (zusammengeführt mit dem kir-wgs-Ergebnis dieser Probe)." "KIR receptors and their HLA ligands are on the result page (joined with the kir-wgs result of this sample).")" "$RST"
+  elif [ -z "${KIRJ:-}" ]; then
+    printf '  %s%s%s\n' "$MUT" "$(tr_ "KIR-Rezeptoren und ihre HLA-Liganden: kein kir-wgs-Ergebnis für $S gefunden. Nach einem kir-wgs-Lauf derselben Datei:" "KIR receptors and their HLA ligands: no kir-wgs result for $S found. After a kir-wgs run of the same file:")" "$RST"
+    printf '    %s"%s" kir-ligands "%s" KIR.json "%s"%s\n' "$MUT" "$BIN" "$OUT/$S.json" "$OUT/$S" "$RST"
+  fi
+fi
 printf '  %s%s%s\n' "$MUT" "$SHOWOUT" "$RST"
 title "hla-wgs · $S · $(tr_ "fertig" "done")"
 if [ "$(uname -s)" = Darwin ] && command -v open >/dev/null 2>&1; then open "$OUT"; [ -f "$OUT/$S.html" ] && open "$OUT/$S.html"

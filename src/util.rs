@@ -158,9 +158,15 @@ fn open_fq_reader(p: &str) -> std::io::Result<Box<dyn BufRead + Send>> {
     if !p.ends_with(".gz") || fq_serial() {
         return try_open_reader(p);
     }
+    // off by default: on HG001 30x (Apple M5, 10 threads) the wall time was the same within the
+    // measurement and the CPU time 4 % higher (validation/results/fastq_bgzf)
+    open_gz_reader(p, std::env::var("HLA_FQ_BGZF").is_ok_and(|v| v == "1"))
+}
+
+/// gzip FASTQ on a decoder thread; `bgzf`: inflate BGZF blocks in parallel
+fn open_gz_reader(p: &str, bgzf: bool) -> std::io::Result<Box<dyn BufRead + Send>> {
     let f = std::fs::File::open(p)?;
     let (tx, rx) = std::sync::mpsc::sync_channel::<std::io::Result<Vec<u8>>>(4);
-    let bgzf = !std::env::var("HLA_FQ_BGZF").is_ok_and(|v| v == "0");
     std::thread::spawn(move || {
         if bgzf {
             bgzf_parallel(f, &tx);
@@ -250,7 +256,8 @@ fn bgzf_inflate(m: &[u8], data: usize) -> std::io::Result<Vec<u8>> {
 /// file order, with CRC32 and length checked per member like the serial decoder does. The
 /// output is the same byte stream as MultiGzDecoder's. At the first member that is not BGZF the
 /// rest of the file (from that member on) goes through the serial decoder, so plain gzip and
-/// mixed files read as before. HLA_FQ_BGZF=0 keeps the single decoder thread.
+/// mixed files read as before. Used only with HLA_FQ_BGZF=1; the default is the single decoder
+/// thread per file.
 fn bgzf_parallel(mut f: std::fs::File, tx: &std::sync::mpsc::SyncSender<std::io::Result<Vec<u8>>>) {
     use rayon::prelude::*;
     use std::io::Read;
@@ -509,7 +516,7 @@ mod bgzf_tests {
     }
 
     fn read_all(p: &std::path::Path) -> std::io::Result<Vec<u8>> {
-        let mut r = super::open_fq_reader(p.to_str().unwrap())?;
+        let mut r = super::open_gz_reader(p.to_str().unwrap(), true)?;
         let mut v = vec![];
         r.read_to_end(&mut v)?;
         Ok(v)

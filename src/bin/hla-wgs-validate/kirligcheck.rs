@@ -8,7 +8,9 @@
 //! of `kir-wgs-validate truth` (`KIRTRUTH/S.H.tsv`, one line per copy). Both are put into the result
 //! formats and given to the same `combine` as the calls (`HLARUNDIR/S.json`, `KIRCALLDIR/S.json`).
 //! Output: `pairs.tsv` (per set and pair: same state, call says unknown, call wrong, truth
-//! unknown), `licensing.tsv` (inhibitory KIR with or without a strong ligand), `errors.tsv`.
+//! unknown), `licensing.tsv` (inhibitory KIR with or without a strong ligand), `errors.tsv`,
+//! `receptor_presence.tsv` (the seven receptors present or absent as in the truth, by whether
+//! kir-wgs calls the copy number of the gene certain).
 use crate::db::Db;
 use crate::{groups, kirlig};
 use serde_json::{json, Value};
@@ -99,6 +101,8 @@ pub fn run(dbdir: &str, hla_truth_dir: &str, kir_truth_dir: &str, out: &str, set
     let mut lic: BTreeMap<String, [usize; 4]> = BTreeMap::new();
     let mut b21: BTreeMap<String, [usize; 3]> = BTreeMap::new();
     let mut genomes: BTreeMap<String, usize> = BTreeMap::new();
+    // (set, copy number called certain by kir-wgs) -> [receptor present or absent as in the truth, not]
+    let mut pres: BTreeMap<(String, &str), [usize; 2]> = BTreeMap::new();
     for set in sets {
         let (name, rest) = set.split_once('=').expect("SET=SAMPLES.txt:HLARUNDIR:KIRCALLDIR");
         let p: Vec<&str> = rest.split(':').collect();
@@ -113,6 +117,15 @@ pub fn run(dbdir: &str, hla_truth_dir: &str, kir_truth_dir: &str, out: &str, set
                 continue;
             };
             *genomes.entry(name.into()).or_default() += 1;
+            for r in ["KIR2DL1", "KIR2DS1", "KIR2DL2", "KIR2DL3", "KIR3DL1", "KIR3DL2", "KIR2DS2"] {
+                let has = |x: &Value| x["copies"].as_array().is_some_and(|v| v.iter().any(|c| c["gene"] == r));
+                let cert = match kc["copy_number"].as_array().and_then(|v| v.iter().find(|c| c["gene"] == r)).and_then(|c| c["certain"].as_bool()) {
+                    Some(true) => "yes",
+                    Some(false) => "no",
+                    None => "not given",
+                };
+                pres.entry((name.to_string(), cert)).or_default()[(has(&kt) != has(&kc)) as usize] += 1;
+            }
             let t = kirlig::combine(&ht, &kt);
             let c = kirlig::combine(&hc, &kc);
             for (a, b) in t["pairs"].as_array().unwrap().iter().zip(c["pairs"].as_array().unwrap()) {
@@ -176,6 +189,11 @@ pub fn run(dbdir: &str, hla_truth_dir: &str, kir_truth_dir: &str, out: &str, set
     writeln!(pf, "set\tgenomes\treceptor\tligand\tsame\tcall_unknown\twrong\ttruth_unknown").unwrap();
     for ((set, r, l), [a, b, c, d]) in &cnt {
         writeln!(pf, "{set}\t{}\t{r}\t{l}\t{a}\t{b}\t{c}\t{d}", genomes[set]).unwrap();
+    }
+    let mut rf = std::fs::File::create(format!("{out}/receptor_presence.tsv")).unwrap();
+    writeln!(rf, "set\tgenomes\tcopy_number_certain\treceptors\tsame\twrong").unwrap();
+    for ((set, c), [a, b]) in &pres {
+        writeln!(rf, "{set}\t{}\t{c}\t{}\t{a}\t{b}", genomes[set], a + b).unwrap();
     }
     let mut lf = std::fs::File::create(format!("{out}/licensing.tsv")).unwrap();
     writeln!(lf, "set\tgenomes\twhat\tsame\tcall_unknown\twrong\ttruth_unknown").unwrap();

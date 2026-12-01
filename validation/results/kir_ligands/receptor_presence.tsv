@@ -1,0 +1,7 @@
+set	genomes	copy_number_certain	receptors	same	wrong
+dev80	78	no	10	10	0
+dev80	78	yes	536	533	3
+hgsvc59	57	no	8	8	0
+hgsvc59	57	yes	391	390	1
+ho30	30	no	1	1	0
+ho30	30	yes	209	208	1
