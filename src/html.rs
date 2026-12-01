@@ -299,17 +299,21 @@ fn res_tip(res: u64, t: &dyn Fn(&'static str, &'static str) -> &'static str) -> 
     }
 }
 
-fn ligand_tip(l: &str, t: &dyn Fn(&'static str, &'static str) -> &'static str) -> &'static str {
-    if l.starts_with("Bw4-80I") {
-        t("Bw4 mit Isoleucin an Position 80: Ligand des hemmenden NK-Zell-Rezeptors KIR3DL1, eher starke Bindung. Bedeutsam bei der Spenderauswahl für Stammzelltransplantation.", "Bw4 with isoleucine at position 80: ligand of the inhibitory natural killer cell receptor KIR3DL1, rather strong binding. Relevant in donor selection for stem cell transplantation.")
+fn ligand_tip(l: &str, allele: &str, t: &dyn Fn(&'static str, &'static str) -> &'static str) -> &'static str {
+    // wording follows the pairs of `hla-wgs kir-ligands` (docs/manual/kir-ligands.md): no ranking
+    // of isoleucine against threonine 80, Bw4 of HLA-A*25 is not counted for KIR3DL1
+    if l.starts_with("Bw4") && allele.starts_with("A*25:") {
+        t("Bw4-Motiv (Reste 80, 82 und 83). Bw4 auf HLA-A*25 zählt nicht als Ligand von KIR3DL1.", "Bw4 motif (residues 80, 82 and 83). Bw4 on HLA-A*25 is not counted as a ligand of KIR3DL1.")
+    } else if l.starts_with("Bw4-80I") {
+        t("Bw4 mit Isoleucin an Position 80: Ligand des hemmenden NK-Zell-Rezeptors KIR3DL1. Wie stark die Bindung ist, hängt vom Subtyp des Rezeptors und des HLA-Allels ab.", "Bw4 with isoleucine at position 80: ligand of the inhibitory natural killer cell receptor KIR3DL1. How strong the binding is depends on the subtype of the receptor and of the HLA allele.")
     } else if l.starts_with("Bw4") {
-        t("Bw4 mit Threonin an Position 80: Ligand des NK-Zell-Rezeptors KIR3DL1, eher schwächere Bindung.", "Bw4 with threonine at position 80: ligand of the natural killer cell receptor KIR3DL1, rather weaker binding.")
+        t("Bw4 mit Threonin an Position 80: Ligand des hemmenden NK-Zell-Rezeptors KIR3DL1. Wie stark die Bindung ist, hängt vom Subtyp des Rezeptors und des HLA-Allels ab.", "Bw4 with threonine at position 80: ligand of the inhibitory natural killer cell receptor KIR3DL1. How strong the binding is depends on the subtype of the receptor and of the HLA allele.")
     } else if l == "Bw6" {
         t("Bw6 (Glycin an Position 83): kein Ligand für KIR3DL1. Jedes HLA-B-Allel ist entweder Bw4 oder Bw6.", "Bw6 (glycine at position 83): no ligand of KIR3DL1. Every HLA-B allele is either Bw4 or Bw6.")
     } else if l == "C1" {
-        t("C1 (Asparagin an Position 80): Ligand der NK-Zell-Rezeptoren KIR2DL2 und KIR2DL3.", "C1 (asparagine at position 80): ligand of the natural killer cell receptors KIR2DL2 and KIR2DL3.")
+        t("C1 (Asparagin an Position 80): Ligand der hemmenden NK-Zell-Rezeptoren KIR2DL2 und KIR2DL3.", "C1 (asparagine at position 80): ligand of the inhibitory natural killer cell receptors KIR2DL2 and KIR2DL3.")
     } else {
-        t("C2 (Lysin an Position 80): Ligand des NK-Zell-Rezeptors KIR2DL1.", "C2 (lysine at position 80): ligand of the natural killer cell receptor KIR2DL1.")
+        t("C2 (Lysin an Position 80): Ligand des hemmenden NK-Zell-Rezeptors KIR2DL1 und des aktivierenden KIR2DS1; KIR2DL2 bindet C2 schwach.", "C2 (lysine at position 80): ligand of the inhibitory natural killer cell receptor KIR2DL1 and of the activating KIR2DS1; KIR2DL2 binds C2 weakly.")
     }
 }
 
@@ -537,7 +541,7 @@ fn clinical(genes: &[Value], t: &dyn Fn(&'static str, &'static str) -> &'static 
                 let txt = if assumed { t("Serologisches Antigen nach WHO, wie es Antikörpertests erkennen; in Klammern das übergeordnete (breite) Antigen. *: angenommen oder durch Experten zugeordnet, nicht serologisch getestet.", "Serological antigen after WHO, as antibody tests see it; in brackets the broad parent antigen. *: assumed or assigned by experts, not tested serologically.") } else { t("Serologisches Antigen nach WHO, wie es Antikörpertests erkennen; in Klammern das übergeordnete (breite) Antigen. Wichtig zum Abgleich mit HLA-Antikörpern.", "Serological antigen after WHO, as antibody tests see it; in brackets the broad parent antigen. Matters when comparing with HLA antibodies.") };
                 sub.push(tip(&format!("{}{}", esc(x), if assumed { "*" } else { "" }), txt));
             }
-            if let Some(x) = a["ligand"].as_str() { sub.push(tip(&esc(x), ligand_tip(x, t))); }
+            if let Some(x) = a["ligand"].as_str() { sub.push(tip(&esc(x), ligand_tip(x, a["allele"].as_str().unwrap_or(""), t))); }
             let expr = a["expression"].as_str().map(|_| {
                 let last = a["allele"].as_str().unwrap_or("").chars().last().unwrap_or(' ');
                 format!(" <span class=\"pos tip\" tabindex=\"0\" data-tip=\"{}\">{}</span>", t("Expressionsvariante laut Allelname: N = nicht exprimiert (Null-Allel), L = gering, S = nur sezerniert, Q = fraglich. Ein Null-Allel bildet kein Protein an der Zelloberfläche.", "Expression variant by the allele name: N = not expressed (null allele), L = low, S = secreted only, Q = questionable. A null allele makes no protein on the cell surface."), match last { 'N' => t("Null-Allel", "null allele"), 'L' => t("geringe Expression", "low expression"), 'S' => t("nur sezerniert", "secreted only"), 'Q' => t("Expression fraglich", "questionable expression"), _ => t("abweichende Expression", "aberrant expression") })
