@@ -27,3 +27,9 @@ The pairs themselves are taken from Pende et al. 2019 (Front Immunol 10:1179), M
 Hansasuta et al. 2004 and Liu et al. 2014 (`docs/manual/kir-ligands.md`). KIR3DS1, KIR2DL4 with
 HLA-G and KIR2DS4 are not listed: their ligands are not decided by the genome or could not be
 checked against these assemblies.
+
+`receptor_presence.tsv`: the seven receptors of the pairs, present or absent in the call as in the
+KIR truth, split by whether kir-wgs calls the copy number of the gene certain (the flag that the
+pairs carry as `receptor_copy_number_certain`). Certain: 1131 of 1136 the same (5 missed genes, the
+errors above); not certain: 19 of 19 the same. The flag is passed on as kir-wgs gives it and does
+not change a state.
