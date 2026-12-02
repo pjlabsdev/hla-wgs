@@ -2,7 +2,7 @@
 
 hla-wgs (commit dc3acb4, IPD-IMGT/HLA 3.66) against four other HLA typers on the same 20 HPRC
 short-read samples, 8 genes (A, B, C, DRB1, DQA1, DQB1, DPA1, DPB1), 320 allele copies.
-Truth: allele names from the HPRC assemblies (`validation/hprc/truth4.tsv`), sample list
+Truth: allele names from the HPRC release 2 assemblies (`validation/results/check30/truth4.tsv`), sample list
 `validation/hprc/samples_check30.txt` (first 20 of 30).
 
 ## Tools
