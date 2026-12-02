@@ -1,0 +1,241 @@
+variant	gene	expected	not_covered	level	right	scored	pct	wilson_lo	wilson_hi	released_or_unjudged
+hla-wgs (bester Kandidat)	A	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	A	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	A	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	A	40	0	4	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	A	40	0	G	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	B	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	B	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	B	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	B	40	0	4	39	39	100.0	91.0	100.0	1
+hla-wgs (bester Kandidat)	B	40	0	G	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	C	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	C	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	C	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	C	40	0	4	38	40	95.0	83.5	98.6	0
+hla-wgs (bester Kandidat)	C	40	0	G	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DRB1	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DRB1	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DRB1	40	0	3	38	38	100.0	90.8	100.0	2
+hla-wgs (bester Kandidat)	DRB1	40	0	4	30	37	81.1	65.8	90.5	3
+hla-wgs (bester Kandidat)	DRB1	40	0	G	39	39	100.0	91.0	100.0	1
+hla-wgs (bester Kandidat)	DQA1	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DQA1	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DQA1	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DQA1	40	0	4	34	40	85.0	70.9	92.9	0
+hla-wgs (bester Kandidat)	DQA1	40	0	G	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DQB1	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DQB1	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DQB1	40	0	3	39	40	97.5	87.1	99.6	0
+hla-wgs (bester Kandidat)	DQB1	40	0	4	38	38	100.0	90.8	100.0	2
+hla-wgs (bester Kandidat)	DQB1	40	0	G	39	40	97.5	87.1	99.6	0
+hla-wgs (bester Kandidat)	DPA1	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DPA1	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DPA1	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DPA1	40	0	4	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DPA1	40	0	G	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DPB1	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DPB1	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DPB1	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DPB1	40	0	4	40	40	100.0	91.2	100.0	0
+hla-wgs (bester Kandidat)	DPB1	40	0	G	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	A	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	A	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	A	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	A	40	0	4	38	38	100.0	90.8	100.0	2
+hla-wgs (nur freigegeben)	A	40	0	G	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	B	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	B	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	B	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	B	40	0	4	38	38	100.0	90.8	100.0	2
+hla-wgs (nur freigegeben)	B	40	0	G	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	C	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	C	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	C	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	C	40	0	4	38	38	100.0	90.8	100.0	2
+hla-wgs (nur freigegeben)	C	40	0	G	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DRB1	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DRB1	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DRB1	40	0	3	38	38	100.0	90.8	100.0	2
+hla-wgs (nur freigegeben)	DRB1	40	0	4	10	10	100.0	72.2	100.0	30
+hla-wgs (nur freigegeben)	DRB1	40	0	G	39	39	100.0	91.0	100.0	0
+hla-wgs (nur freigegeben)	DQA1	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DQA1	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DQA1	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DQA1	40	0	4	25	25	100.0	86.7	100.0	15
+hla-wgs (nur freigegeben)	DQA1	40	0	G	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DQB1	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DQB1	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DQB1	40	0	3	39	40	97.5	87.1	99.6	0
+hla-wgs (nur freigegeben)	DQB1	40	0	4	37	37	100.0	90.6	100.0	3
+hla-wgs (nur freigegeben)	DQB1	40	0	G	39	40	97.5	87.1	99.6	0
+hla-wgs (nur freigegeben)	DPA1	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DPA1	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DPA1	40	0	3	38	38	100.0	90.8	100.0	2
+hla-wgs (nur freigegeben)	DPA1	40	0	4	35	35	100.0	90.1	100.0	5
+hla-wgs (nur freigegeben)	DPA1	40	0	G	38	38	100.0	90.8	100.0	0
+hla-wgs (nur freigegeben)	DPB1	40	0	1	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DPB1	40	0	2	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DPB1	40	0	3	40	40	100.0	91.2	100.0	0
+hla-wgs (nur freigegeben)	DPB1	40	0	4	37	37	100.0	90.6	100.0	3
+hla-wgs (nur freigegeben)	DPB1	40	0	G	40	40	100.0	91.2	100.0	0
+T1K	A	40	0	1	40	40	100.0	91.2	100.0	0
+T1K	A	40	0	2	40	40	100.0	91.2	100.0	0
+T1K	A	40	0	3	40	40	100.0	91.2	100.0	0
+T1K	A	40	0	4	0	0	nan	nan	nan	40
+T1K	A	40	0	G	40	40	100.0	91.2	100.0	0
+T1K	B	40	0	1	40	40	100.0	91.2	100.0	0
+T1K	B	40	0	2	39	40	97.5	87.1	99.6	0
+T1K	B	40	0	3	39	39	100.0	91.0	100.0	1
+T1K	B	40	0	4	0	0	nan	nan	nan	40
+T1K	B	40	0	G	40	40	100.0	91.2	100.0	0
+T1K	C	40	0	1	40	40	100.0	91.2	100.0	0
+T1K	C	40	0	2	40	40	100.0	91.2	100.0	0
+T1K	C	40	0	3	40	40	100.0	91.2	100.0	0
+T1K	C	40	0	4	0	0	nan	nan	nan	40
+T1K	C	40	0	G	40	40	100.0	91.2	100.0	0
+T1K	DRB1	40	0	1	40	40	100.0	91.2	100.0	0
+T1K	DRB1	40	0	2	40	40	100.0	91.2	100.0	0
+T1K	DRB1	40	0	3	38	38	100.0	90.8	100.0	2
+T1K	DRB1	40	0	4	0	0	nan	nan	nan	40
+T1K	DRB1	40	0	G	39	39	100.0	91.0	100.0	1
+T1K	DQA1	40	0	1	40	40	100.0	91.2	100.0	0
+T1K	DQA1	40	0	2	40	40	100.0	91.2	100.0	0
+T1K	DQA1	40	0	3	40	40	100.0	91.2	100.0	0
+T1K	DQA1	40	0	4	0	0	nan	nan	nan	40
+T1K	DQA1	40	0	G	40	40	100.0	91.2	100.0	0
+T1K	DQB1	40	0	1	40	40	100.0	91.2	100.0	0
+T1K	DQB1	40	0	2	40	40	100.0	91.2	100.0	0
+T1K	DQB1	40	0	3	40	40	100.0	91.2	100.0	0
+T1K	DQB1	40	0	4	0	0	nan	nan	nan	40
+T1K	DQB1	40	0	G	40	40	100.0	91.2	100.0	0
+T1K	DPA1	40	0	1	40	40	100.0	91.2	100.0	0
+T1K	DPA1	40	0	2	40	40	100.0	91.2	100.0	0
+T1K	DPA1	40	0	3	40	40	100.0	91.2	100.0	0
+T1K	DPA1	40	0	4	0	0	nan	nan	nan	40
+T1K	DPA1	40	0	G	40	40	100.0	91.2	100.0	0
+T1K	DPB1	40	0	1	40	40	100.0	91.2	100.0	0
+T1K	DPB1	40	0	2	40	40	100.0	91.2	100.0	0
+T1K	DPB1	40	0	3	39	40	97.5	87.1	99.6	0
+T1K	DPB1	40	0	4	0	0	nan	nan	nan	40
+T1K	DPB1	40	0	G	40	40	100.0	91.2	100.0	0
+OptiType	A	40	0	1	40	40	100.0	91.2	100.0	0
+OptiType	A	40	0	2	40	40	100.0	91.2	100.0	0
+OptiType	A	40	0	3	0	0	nan	nan	nan	40
+OptiType	A	40	0	4	0	0	nan	nan	nan	40
+OptiType	A	40	0	G	17	17	100.0	81.6	100.0	23
+OptiType	B	40	0	1	40	40	100.0	91.2	100.0	0
+OptiType	B	40	0	2	39	40	97.5	87.1	99.6	0
+OptiType	B	40	0	3	0	0	nan	nan	nan	40
+OptiType	B	40	0	4	0	0	nan	nan	nan	40
+OptiType	B	40	0	G	26	26	100.0	87.1	100.0	14
+OptiType	C	40	0	1	40	40	100.0	91.2	100.0	0
+OptiType	C	40	0	2	38	40	95.0	83.5	98.6	0
+OptiType	C	40	0	3	0	0	nan	nan	nan	40
+OptiType	C	40	0	4	0	0	nan	nan	nan	40
+OptiType	C	40	0	G	10	10	100.0	72.2	100.0	30
+OptiType	DRB1	40	40	1	0	0	nan	nan	nan	0
+OptiType	DRB1	40	40	2	0	0	nan	nan	nan	0
+OptiType	DRB1	40	40	3	0	0	nan	nan	nan	0
+OptiType	DRB1	40	40	4	0	0	nan	nan	nan	0
+OptiType	DRB1	40	40	G	0	0	nan	nan	nan	0
+OptiType	DQA1	40	40	1	0	0	nan	nan	nan	0
+OptiType	DQA1	40	40	2	0	0	nan	nan	nan	0
+OptiType	DQA1	40	40	3	0	0	nan	nan	nan	0
+OptiType	DQA1	40	40	4	0	0	nan	nan	nan	0
+OptiType	DQA1	40	40	G	0	0	nan	nan	nan	0
+OptiType	DQB1	40	40	1	0	0	nan	nan	nan	0
+OptiType	DQB1	40	40	2	0	0	nan	nan	nan	0
+OptiType	DQB1	40	40	3	0	0	nan	nan	nan	0
+OptiType	DQB1	40	40	4	0	0	nan	nan	nan	0
+OptiType	DQB1	40	40	G	0	0	nan	nan	nan	0
+OptiType	DPA1	40	40	1	0	0	nan	nan	nan	0
+OptiType	DPA1	40	40	2	0	0	nan	nan	nan	0
+OptiType	DPA1	40	40	3	0	0	nan	nan	nan	0
+OptiType	DPA1	40	40	4	0	0	nan	nan	nan	0
+OptiType	DPA1	40	40	G	0	0	nan	nan	nan	0
+OptiType	DPB1	40	40	1	0	0	nan	nan	nan	0
+OptiType	DPB1	40	40	2	0	0	nan	nan	nan	0
+OptiType	DPB1	40	40	3	0	0	nan	nan	nan	0
+OptiType	DPB1	40	40	4	0	0	nan	nan	nan	0
+OptiType	DPB1	40	40	G	0	0	nan	nan	nan	0
+HISAT-genotype	A	40	0	1	40	40	100.0	91.2	100.0	0
+HISAT-genotype	A	40	0	2	40	40	100.0	91.2	100.0	0
+HISAT-genotype	A	40	0	3	39	39	100.0	91.0	100.0	1
+HISAT-genotype	A	40	0	4	27	27	100.0	87.5	100.0	13
+HISAT-genotype	A	40	0	G	40	40	100.0	91.2	100.0	0
+HISAT-genotype	B	40	0	1	40	40	100.0	91.2	100.0	0
+HISAT-genotype	B	40	0	2	40	40	100.0	91.2	100.0	0
+HISAT-genotype	B	40	0	3	38	38	100.0	90.8	100.0	2
+HISAT-genotype	B	40	0	4	9	14	64.3	38.8	83.7	26
+HISAT-genotype	B	40	0	G	40	40	100.0	91.2	100.0	0
+HISAT-genotype	C	40	0	1	40	40	100.0	91.2	100.0	0
+HISAT-genotype	C	40	0	2	40	40	100.0	91.2	100.0	0
+HISAT-genotype	C	40	0	3	37	37	100.0	90.6	100.0	3
+HISAT-genotype	C	40	0	4	23	32	71.9	54.6	84.4	8
+HISAT-genotype	C	40	0	G	39	39	100.0	91.0	100.0	1
+HISAT-genotype	DRB1	40	0	1	40	40	100.0	91.2	100.0	0
+HISAT-genotype	DRB1	40	0	2	39	40	97.5	87.1	99.6	0
+HISAT-genotype	DRB1	40	0	3	35	36	97.2	85.8	99.5	4
+HISAT-genotype	DRB1	40	0	4	4	21	19.0	7.7	40.0	19
+HISAT-genotype	DRB1	40	0	G	36	38	94.7	82.7	98.5	2
+HISAT-genotype	DQA1	40	0	1	40	40	100.0	91.2	100.0	0
+HISAT-genotype	DQA1	40	0	2	39	40	97.5	87.1	99.6	0
+HISAT-genotype	DQA1	40	0	3	36	37	97.3	86.2	99.5	3
+HISAT-genotype	DQA1	40	0	4	17	26	65.4	46.2	80.6	14
+HISAT-genotype	DQA1	40	0	G	39	40	97.5	87.1	99.6	0
+HISAT-genotype	DQB1	40	0	1	40	40	100.0	91.2	100.0	0
+HISAT-genotype	DQB1	40	0	2	39	40	97.5	87.1	99.6	0
+HISAT-genotype	DQB1	40	0	3	38	40	95.0	83.5	98.6	0
+HISAT-genotype	DQB1	40	0	4	21	25	84.0	65.3	93.6	15
+HISAT-genotype	DQB1	40	0	G	39	40	97.5	87.1	99.6	0
+HISAT-genotype	DPA1	40	0	1	40	40	100.0	91.2	100.0	0
+HISAT-genotype	DPA1	40	0	2	40	40	100.0	91.2	100.0	0
+HISAT-genotype	DPA1	40	0	3	35	35	100.0	90.1	100.0	5
+HISAT-genotype	DPA1	40	0	4	8	25	32.0	17.2	51.6	15
+HISAT-genotype	DPA1	40	0	G	39	39	100.0	91.0	100.0	1
+HISAT-genotype	DPB1	40	0	1	35	40	87.5	73.9	94.5	0
+HISAT-genotype	DPB1	40	0	2	35	40	87.5	73.9	94.5	0
+HISAT-genotype	DPB1	40	0	3	24	24	100.0	86.2	100.0	16
+HISAT-genotype	DPB1	40	0	4	7	9	77.8	45.3	93.7	31
+HISAT-genotype	DPB1	40	0	G	34	37	91.9	78.7	97.2	3
+Kourami	A	40	0	1	40	40	100.0	91.2	100.0	0
+Kourami	A	40	0	2	39	40	97.5	87.1	99.6	0
+Kourami	A	40	0	3	38	38	100.0	90.8	100.0	2
+Kourami	A	40	0	4	0	0	nan	nan	nan	40
+Kourami	A	40	0	G	39	39	100.0	91.0	100.0	1
+Kourami	B	40	0	1	40	40	100.0	91.2	100.0	0
+Kourami	B	40	0	2	39	40	97.5	87.1	99.6	0
+Kourami	B	40	0	3	35	39	89.7	76.4	95.9	1
+Kourami	B	40	0	4	0	0	nan	nan	nan	40
+Kourami	B	40	0	G	40	40	100.0	91.2	100.0	0
+Kourami	C	40	0	1	40	40	100.0	91.2	100.0	0
+Kourami	C	40	0	2	38	40	95.0	83.5	98.6	0
+Kourami	C	40	0	3	36	39	92.3	79.7	97.3	1
+Kourami	C	40	0	4	0	0	nan	nan	nan	40
+Kourami	C	40	0	G	40	40	100.0	91.2	100.0	0
+Kourami	DRB1	40	0	1	40	40	100.0	91.2	100.0	0
+Kourami	DRB1	40	0	2	39	40	97.5	87.1	99.6	0
+Kourami	DRB1	40	0	3	36	37	97.3	86.2	99.5	3
+Kourami	DRB1	40	0	4	0	0	nan	nan	nan	40
+Kourami	DRB1	40	0	G	39	39	100.0	91.0	100.0	1
+Kourami	DQA1	40	0	1	40	40	100.0	91.2	100.0	0
+Kourami	DQA1	40	0	2	30	40	75.0	59.8	85.8	0
+Kourami	DQA1	40	0	3	26	40	65.0	49.5	77.9	0
+Kourami	DQA1	40	0	4	0	0	nan	nan	nan	40
+Kourami	DQA1	40	0	G	40	40	100.0	91.2	100.0	0
+Kourami	DQB1	40	0	1	40	40	100.0	91.2	100.0	0
+Kourami	DQB1	40	0	2	36	40	90.0	76.9	96.0	0
+Kourami	DQB1	40	0	3	34	40	85.0	70.9	92.9	0
+Kourami	DQB1	40	0	4	0	0	nan	nan	nan	40
+Kourami	DQB1	40	0	G	39	40	97.5	87.1	99.6	0
+Kourami	DPA1	40	40	1	0	0	nan	nan	nan	0
+Kourami	DPA1	40	40	2	0	0	nan	nan	nan	0
+Kourami	DPA1	40	40	3	0	0	nan	nan	nan	0
+Kourami	DPA1	40	40	4	0	0	nan	nan	nan	0
+Kourami	DPA1	40	40	G	0	0	nan	nan	nan	0
+Kourami	DPB1	40	40	1	0	0	nan	nan	nan	0
+Kourami	DPB1	40	40	2	0	0	nan	nan	nan	0
+Kourami	DPB1	40	40	3	0	0	nan	nan	nan	0
+Kourami	DPB1	40	40	4	0	0	nan	nan	nan	0
+Kourami	DPB1	40	40	G	0	0	nan	nan	nan	0

@@ -1,0 +1,33 @@
+tool	sample	gene	truth4	call	hla_wgs_confidence	same_3field	length	differences(call vs first truth; region:pos:kind)
+hla-wgs	HG01960	DRB1	DRB1*13:01:01:10,DRB1*13:01:01:18	DRB1*13:01:01:01	safe=DRB1*13:01:01;resolution=3;margin4=0.0;alt4=DRB1*13:02:01:05;new_sites=33	yes	len 13935 vs 13696	UTR:1:indel-14;intron2:9066:indel+4;intron2:9126:SNV;UTR:13707:indel-229
+hla-wgs	HG01884	C	C*07:18:04,C*07:18:15,C*07:18:14	C*07:18:01:01	safe=C*07:18:01;resolution=3;margin4=42.5;alt4=C*07:18:04;new_sites=1	no	same length	exon3:1252:SNV;UTR:4315:indel-1;outside:4319:indel+1
+hla-wgs	HG01884	DRB1	DRB1*13:01:01:10,DRB1*13:01:01:18	DRB1*13:01:01:01	safe=DRB1*13:01:01;resolution=3;margin4=0.0;alt4=DRB1*13:02:01:05;new_sites=26	yes	len 13935 vs 13696	UTR:1:indel-14;intron2:9066:indel+4;intron2:9126:SNV;UTR:13707:indel-229
+hla-wgs	HG04187	DQA1	DQA1*05:09:01:03	DQA1*05:09:01:02	safe=DQA1*05:09:01;resolution=3;margin4=0.1;alt4=DQA1*05:09:01:03;new_sites=1	yes	len 5794 vs 5798	intron3:5294:indel+4 homopolymer6
+hla-wgs	NA18570	DRB1	DRB1*04:04:01:04	DRB1*04:04:01:05	safe=DRB1*04:04:01;resolution=3;margin4=28.8;alt4=DRB1*04:04:01:04;new_sites=2	yes	len 14526 vs 14520	intron1:1216:SNV;intron2:8866:indel-6
+hla-wgs	NA18570	DQA1	DQA1*05:05:01:02	DQA1*05:05:01:01	safe=DQA1*05:05:01;resolution=3;margin4=0.2;alt4=DQA1*05:05:01:02;new_sites=1	yes	len 6593 vs 6597	intron3:5764:indel+4 homopolymer6
+hla-wgs	NA18565	DRB1	DRB1*12:02:01:05	DRB1*12:02:01:03	safe=DRB1*12:02:01;resolution=3;margin4=7.0;alt4=DRB1*12:02:01:01;new_sites=1	yes	len 13848 vs 13237	UTR:1:indel-453 homopolymer5;intron1:2084:SNV;intron1:3262:indel+1 homopolymer6;intron2:9067:indel+4;UTR:13686:indel-163
+hla-wgs	HG00706	C	C*03:04:01:02	C*03:04:01:12	safe=C*03:04:01;resolution=3;margin4=3.4;alt4=C*03:04:01:02;new_sites=0	yes	same length	UTR:4284:SNV
+hla-wgs	HG00408	DRB1	DRB1*14:54:01:11	DRB1*14:54:01:10	safe=DRB1*14:54:01;resolution=3;margin4=2.7;alt4=DRB1*14:54:01:11;new_sites=2	yes	len 13259 vs 13172	intron2:8509:indel-6;UTR:13179:indel-81
+hla-wgs	HG01496	DRB1	DRB1*04:03:01:03	DRB1*04:03:01:01	safe=DRB1*04:03:01;resolution=3;margin4=9.0;alt4=DRB1*04:03:01:02;new_sites=2	yes	len 15244 vs 14524	UTR:1:indel-459;intron1:1675:SNV;intron1:5866:indel+1 homopolymer6;intron1:7066:indel+1 homopolymer6;intron2:9325:replace1/7;intron2:11666:SNV homopolymer7;UTR:14976:indel-269
+hla-wgs	HG01261	DQA1	DQA1*04:01:01:09	DQA1*04:01:01:02	safe=DQA1*04:01:01;resolution=3;margin4=0.8;alt4=DQA1*04:01:01:09;new_sites=1	yes	len 6561 vs 6113	UTR:1:indel-448 homopolymer11;intron1:1978:SNV
+hla-wgs	HG02922	DQA1	DQA1*04:01:02:02	DQA1*04:01:02:01	safe=DQA1*04:01:02;resolution=3;margin4=0.2;alt4=DQA1*04:01:02:02;new_sites=1	yes	len 5853 vs 5666	UTR:1:indel-7;intron1:1461:indel+5;UTR:5669:indel-185
+hisatgenotype	HG01960	DRB1	DRB1*13:01:01:10,DRB1*13:01:01:18	DRB1*13:01:01:01	-	yes	len 13935 vs 13696	UTR:1:indel-14;intron2:9066:indel+4;intron2:9126:SNV;UTR:13707:indel-229
+hisatgenotype	HG01960	DRB1	DRB1*07:01:01:04	DRB1*07:01:01:01	-	yes	len 16110 vs 15833	UTR:1:indel-40;intron1:1775:indel+2;intron5:15387:indel-1 homopolymer7;intron5:15425:indel+12;UTR:15861:indel-250
+hisatgenotype	HG01960	DQA1	DQA1*01:02:01:14	DQA1*01:02:01:04	-	yes	same length	UTR:485:SNV
+hisatgenotype	HG01884	DRB1	DRB1*13:01:01:10,DRB1*13:01:01:18	DRB1*13:01:01:01	-	yes	len 13935 vs 13696	UTR:1:indel-14;intron2:9066:indel+4;intron2:9126:SNV;UTR:13707:indel-229
+hisatgenotype	HG01884	DQA1	DQA1*01:02:01:14	DQA1*01:02:01:04	-	yes	same length	UTR:485:SNV
+hisatgenotype	HG01884	DQA1	DQA1*05:05:01:53	DQA1*05:05:01:01	-	yes	len 6593 vs 6545	UTR:1:indel-15 homopolymer5;UTR:377:indel-1 homopolymer7;intron3:5732:indel-32 homopolymer6
+hisatgenotype	HG04160	DRB1	DRB1*10:01:01:03	DRB1*10:01:01:01	-	yes	len 13501 vs 13800	UTR:1:indel+387;UTR:117:indel-1;intron2:8657:SNV;UTR:13415:indel-87
+hisatgenotype	HG04187	DRB1	DRB1*11:01:01:10	DRB1*11:01:01:01	-	yes	len 13921 vs 13628	UTR:1:indel-37;intron1:5751:SNV;intron2:9012:indel-8;UTR:13674:indel-248
+hisatgenotype	HG04187	DRB1	DRB1*03:01:01:03	DRB1*03:01:01:02	-	yes	len 13904 vs 13819	UTR:1:indel+5;intron2:9039:indel-6;intron2:9727:SNV;UTR:13821:indel-84
+hisatgenotype	HG02391	DRB1	DRB1*16:02:01:05	DRB1*15:01:01:02	-	no	len 11571 vs 10828	UTR:1:indel-454;exon1:684:SNV;intron1:911:SNV;intron1:949:SNV;intron1:1249:SNV;intron1:1336:SNV;intron1:1962:replace2/2;intron1:2089:SNV;... (46 total)
+hisatgenotype	HG02391	DRB1	DRB1*15:01:01:03	DRB1*16:02:01:02	-	no	len 11303 vs 11056	UTR:1:indel-394;exon1:667:SNV;intron1:894:SNV;intron1:932:SNV;intron1:1232:SNV;intron1:1319:SNV;intron1:1945:replace2/2;intron1:2072:SNV;... (45 total)
+hisatgenotype	HG02392	DRB1	DRB1*15:02:01:05	DRB1*15:02:01:01	-	yes		not in hla.dat 3.66
+hisatgenotype	HG02392	DRB1	DRB1*15:01:01:03	DRB1*15:01:01:02	-	yes	len 11571 vs 11056	UTR:1:indel-411;intron2:6321:indel-2;UTR:11470:indel-102
+hisatgenotype	HG02392	DQA1	DQA1*01:02:02:01	DQA1*01:02:01:03	-	no	same length	UTR:132:SNV;UTR:207:SNV;UTR:220:SNV homopolymer5;intron1:1781:SNV;intron1:1913:SNV;intron1:1951:SNV;intron1:2054:SNV homopolymer5;intron1:2208:SNV;... (16 total)
+hisatgenotype	NA18570	DRB1	DRB1*11:01:01:10	DRB1*11:01:01:01	-	yes	len 13921 vs 13628	UTR:1:indel-37;intron1:5751:SNV;intron2:9012:indel-8;UTR:13674:indel-248
+hisatgenotype	NA18570	DQA1	DQA1*03:01:01:01,DQA1*03:100N	DQA1*05:05:01:01	-	no	len 6593 vs 6437	UTR:23:SNV;UTR:45:SNV;UTR:48:SNV;UTR:51:SNV;UTR:59:SNV;UTR:71:SNV;UTR:92:SNV;UTR:105:replace1/2;... (403 total)
+hisatgenotype	HG00706	DRB1	DRB1*15:01:01:03	DRB1*15:01:01:02	-	yes	len 11571 vs 11056	UTR:1:indel-411;intron2:6321:indel-2;UTR:11470:indel-102
+hisatgenotype	HG02922	DQA1	DQA1*04:01:02:02	DQA1*04:01:02:01	-	yes	len 5853 vs 5666	UTR:1:indel-7;intron1:1461:indel+5;UTR:5669:indel-185
+hisatgenotype	HG00344	DRB1	DRB1*15:01:01:07	DRB1*15:01:01:02	-	yes	len 11571 vs 11303	UTR:1:indel-37;intron1:2970:indel-2;intron2:6284:indel-2;UTR:11345:indel-227
+hisatgenotype	HG00321	DRB1	DRB1*08:01:01:01	DRB1*15:01:01:02	-	no	len 11571 vs 13695	UTR:1:indel-14;UTR:23:SNV;UTR:27:SNV;UTR:48:SNV;UTR:52:SNV;UTR:78:SNV;UTR:88:SNV;UTR:102:SNV;... (635 total)

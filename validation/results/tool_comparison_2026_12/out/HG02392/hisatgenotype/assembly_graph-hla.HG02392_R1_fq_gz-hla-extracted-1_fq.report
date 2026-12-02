@@ -1,0 +1,379 @@
+# VERSIONS:
+# HISAT2 - 2.2.1
+
+# HISAT-genotype - 1.3.2
+
+# Database - Database /Volumes/ExtremeSSD/hla-vergleich/tools/hisatgenotype/indicies/hla derived from HISATgenotype DB version: NONE
+# COMMAND:
+/Volumes/ExtremeSSD/hla-vergleich/tools/hisatgenotype/hisatgenotype --base hla -z /Volumes/ExtremeSSD/hla-vergleich/tools/hisatgenotype/indicies --in-dir /Volumes/ExtremeSSD/hla-vergleich/sr -1 HG02392.R1.fq.gz -2 HG02392.R2.fq.gz -p 8 --out-dir /Volumes/ExtremeSSD/hla-vergleich/out/hisatgenotype/HG02392
+
+		hisat2 graph
+			851 reads and 431 pairs are aligned
+				1 A*11:01:01:01 (count: 223)
+				2 A*24:07:01 (count: 208)
+				3 A*11:69N (count: 206)
+				4 A*11:160 (count: 201)
+				5 A*11:01:01:03 (count: 199)
+				6 A*11:153:02 (count: 199)
+				7 A*11:01:18 (count: 198)
+				8 A*11:02:01 (count: 198)
+				9 A*11:215N (count: 194)
+				10 A*24:02:01:01 (count: 192)
+
+
+				1 ranked A*11:01:01:01 (abundance: 51.48%)
+				2 ranked A*24:07:01 (abundance: 48.52%)
+			826 reads and 421 pairs are aligned
+				1 B*27:06 (count: 215)
+				2 B*40:01:02 (count: 212)
+				3 B*27:04:01 (count: 195)
+				4 B*40:79 (count: 187)
+				5 B*40:01:43 (count: 187)
+				6 B*40:130:02 (count: 186)
+				7 B*40:285 (count: 183)
+				8 B*40:23 (count: 179)
+				9 B*40:72:01 (count: 171)
+				10 B*40:147 (count: 167)
+
+
+				1 ranked B*40:01:02 (abundance: 52.36%)
+				2 ranked B*27:06 (abundance: 47.64%)
+			860 reads and 438 pairs are aligned
+				1 C*04:01:01:01 (count: 236)
+				2 C*03:04:01:02 (count: 218)
+				3 C*03:04:01:01 (count: 215)
+				4 C*04:01:01:03 (count: 215)
+				5 C*04:01:44 (count: 215)
+				6 C*04:177 (count: 215)
+				7 C*04:01:01:06 (count: 214)
+				8 C*04:01:73 (count: 214)
+				9 C*04:188 (count: 214)
+				10 C*04:234N (count: 214)
+
+
+				1 ranked C*04:01:01:01 (abundance: 52.12%)
+				2 ranked C*03:04:01:02 (abundance: 47.88%)
+			1202 reads and 610 pairs are aligned
+				1 DMA*01:02 (count: 575)
+				2 DMA*01:01:01:04 (count: 566)
+				3 DMA*01:01:01:02 (count: 553)
+				4 DMA*01:01:01:01 (count: 495)
+				5 DMA*01:04 (count: 451)
+				6 DMA*01:03 (count: 431)
+				7 DMA*01:01:01:03 (count: 406)
+
+
+				1 ranked DMA*01:02 (abundance: 100.00%)
+			1550 reads and 789 pairs are aligned
+				1 DMB*01:01:01:02 (count: 722)
+				2 DMB*01:07 (count: 718)
+				3 DMB*01:03:01:02 (count: 696)
+				4 DMB*01:02 (count: 663)
+				5 DMB*01:03:01:03 (count: 658)
+				6 DMB*01:01:01:04 (count: 654)
+				7 DMB*01:06 (count: 649)
+				8 DMB*01:03:01:01 (count: 642)
+				9 DMB*01:05 (count: 639)
+				10 DMB*01:04 (count: 635)
+
+
+				1 ranked DMB*01:07 (abundance: 62.50%)
+				2 ranked DMB*01:03:01:02 (abundance: 37.50%)
+			877 reads and 443 pairs are aligned
+				1 DOA*01:01:01 (count: 281)
+				2 DOA*01:01:02:02 (count: 256)
+				3 DOA*01:01:03 (count: 217)
+				4 DOA*01:03 (count: 215)
+				5 DOA*01:02 (count: 202)
+				6 DOA*01:04N (count: 201)
+				7 DOA*01:01:02:03 (count: 201)
+				8 DOA*01:01:06 (count: 189)
+				9 DOA*01:01:05 (count: 180)
+				10 DOA*01:01:04:01 (count: 164)
+
+
+				1 ranked DOA*01:01:01 (abundance: 45.76%)
+				2 ranked DOA*01:01:04:02 (abundance: 24.46%)
+				3 ranked DOA*01:04N (abundance: 17.93%)
+				4 ranked DOA*01:03 (abundance: 9.71%)
+				5 ranked DOA*01:01:04:01 (abundance: 2.13%)
+			1145 reads and 582 pairs are aligned
+				1 DOB*01:01:01:01 (count: 409)
+				2 DOB*01:01:01:03 (count: 408)
+				3 DOB*01:01:02 (count: 392)
+				4 DOB*01:02:01 (count: 381)
+				5 DOB*01:05 (count: 379)
+				6 DOB*01:01:01:04 (count: 372)
+				7 DOB*01:03 (count: 369)
+				8 DOB*01:01:03:02 (count: 368)
+				9 DOB*01:01:03:01 (count: 204)
+				10 DOB*01:04:01:01 (count: 197)
+
+
+				1 ranked DOB*01:05 (abundance: 44.03%)
+				2 ranked DOB*01:01:03:01 (abundance: 31.12%)
+				3 ranked DOB*01:01:02 (abundance: 21.44%)
+				4 ranked DOB*01:01:03:02 (abundance: 3.41%)
+			1273 reads and 668 pairs are aligned
+				1 DPA1*02:01:01:01 (count: 426)
+				2 DPA1*02:01:08 (count: 402)
+				3 DPA1*02:01:01:02 (count: 374)
+				4 DPA1*02:02:02 (count: 370)
+				5 DPA1*02:06 (count: 353)
+				6 DPA1*02:01:02 (count: 352)
+				7 DPA1*01:03:02 (count: 130)
+				8 DPA1*01:05 (count: 130)
+				9 DPA1*02:01:04 (count: 130)
+				10 DPA1*02:03 (count: 130)
+
+
+				1 ranked DPA1*02:02:02 (abundance: 50.88%)
+				2 ranked DPA1*02:01:01:01 (abundance: 39.36%)
+				3 ranked DPA1*02:01:01:02 (abundance: 9.76%)
+			2555 reads and 1305 pairs are aligned
+				1 DPB1*45:01 (count: 854)
+				2 DPB1*03:01:01 (count: 773)
+				3 DPB1*104:01 (count: 770)
+				4 DPB1*16:01:01 (count: 767)
+				5 DPB1*584:01 (count: 763)
+				6 DPB1*463:01 (count: 762)
+				7 DPB1*40:01 (count: 606)
+				8 DPB1*13:01:01 (count: 395)
+				9 DPB1*518:01 (count: 395)
+				10 DPB1*519:01 (count: 395)
+
+
+				1 ranked DPB1*135:01 (abundance: 30.16%)
+				2 ranked DPB1*519:01 (abundance: 26.59%)
+				3 ranked DPB1*13:01:01 (abundance: 22.35%)
+				4 ranked DPB1*05:01:01 (abundance: 20.91%)
+			4300 reads and 2206 pairs are aligned
+				1 DPB2*03:01:01:02 (count: 2025)
+				2 DPB2*03:01:01:01 (count: 2016)
+				3 DPB2*02:01 (count: 1036)
+				4 DPB2*01:01:01 (count: 693)
+				5 DPB2*03:01:01:03 (count: 647)
+				6 DPB2*01:01:02 (count: 531)
+
+
+				1 ranked DPB2*03:01:01:02 (abundance: 51.32%)
+				2 ranked DPB2*03:01:01:01 (abundance: 48.68%)
+			1460 reads and 743 pairs are aligned
+				1 DQA1*01:02:02 (count: 459)
+				2 DQA1*01:02:01:03 (count: 412)
+				3 DQA1*01:02:01:01 (count: 405)
+				4 DQA1*01:02:01:02 (count: 383)
+				5 DQA1*01:03:01:01 (count: 343)
+				6 DQA1*01:11 (count: 343)
+				7 DQA1*01:02:01:05 (count: 314)
+				8 DQA1*01:01:01:03 (count: 281)
+				9 DQA1*01:01:02 (count: 280)
+				10 DQA1*01:01:01:02 (count: 269)
+
+
+				1 ranked DQA1*01:02:02 (abundance: 44.12%)
+				2 ranked DQA1*01:02:01:03 (abundance: 32.73%)
+				3 ranked DQA1*01:01:01:03 (abundance: 23.15%)
+			1794 reads and 912 pairs are aligned
+				1 DQB1*05:01:01:03 (count: 688)
+				2 DQB1*05:01:01:01 (count: 679)
+				3 DQB1*05:02:01 (count: 668)
+				4 DQB1*05:103 (count: 665)
+				5 DQB1*05:97 (count: 664)
+				6 DQB1*05:104 (count: 657)
+				7 DQB1*05:01:01:02 (count: 654)
+				8 DQB1*05:106 (count: 652)
+				9 DQB1*05:57 (count: 640)
+				10 DQB1*05:02:07 (count: 636)
+
+
+				1 ranked DQB1*05:01:01:03 (abundance: 32.68%)
+				2 ranked DQB1*05:02:01 (abundance: 29.96%)
+				3 ranked DQB1*05:01:01:01 (abundance: 21.17%)
+				4 ranked DQB1*05:02:02 (abundance: 8.24%)
+				5 ranked DQB1*05:03:01:01 (abundance: 7.96%)
+			1229 reads and 626 pairs are aligned
+				1 DRA*01:01:01:01 (count: 388)
+				2 DRA*01:01:01:03 (count: 376)
+				3 DRA*01:01:01:02 (count: 301)
+				4 DRA*01:01:02 (count: 296)
+				5 DRA*01:02:01 (count: 289)
+				6 DRA*01:02:03 (count: 274)
+				7 DRA*01:02:02 (count: 107)
+
+
+				1 ranked DRA*01:02:01 (abundance: 50.00%)
+				2 ranked DRA*01:02:02 (abundance: 28.18%)
+				3 ranked DRA*01:01:02 (abundance: 21.82%)
+			2308 reads and 1173 pairs are aligned
+				1 DRB1*15:01:01:02 (count: 1044)
+				2 DRB1*15:03:01:01 (count: 1021)
+				3 DRB1*15:03:01:02 (count: 1015)
+				4 DRB1*15:02:01:02 (count: 1008)
+				5 DRB1*15:01:01:03 (count: 995)
+				6 DRB1*15:01:01:01 (count: 994)
+				7 DRB1*15:02:01:01 (count: 961)
+				8 DRB1*15:01:01:04 (count: 917)
+				9 DRB1*16:01:01 (count: 565)
+				10 DRB1*16:02:01:02 (count: 545)
+
+
+				1 ranked DRB1*15:02:01:01 (abundance: 41.60%)
+				2 ranked DRB1*15:01:01:02 (abundance: 39.38%)
+				3 ranked DRB1*15:02:01:02 (abundance: 9.91%)
+				4 ranked DRB1*15:01:01:03 (abundance: 9.11%)
+			862 reads and 437 pairs are aligned
+				1 E*01:01:01:01 (count: 425)
+				2 E*01:03:01:01 (count: 419)
+				3 E*01:01:01:02 (count: 401)
+				4 E*01:03:02:01 (count: 396)
+				5 E*01:01:01:07 (count: 385)
+				6 E*01:01:01:06 (count: 380)
+				7 E*01:03:02:02 (count: 370)
+				8 E*01:03:01:02 (count: 368)
+				9 E*01:03:04 (count: 364)
+				10 E*01:01:01:03 (count: 361)
+
+
+				1 ranked E*01:01:01:01 (abundance: 78.43%)
+				2 ranked E*01:03:02:01 (abundance: 21.57%)
+			832 reads and 420 pairs are aligned
+				1 F*01:01:01:09 (count: 416)
+				2 F*01:01:01:12 (count: 413)
+				3 F*01:01:01:11 (count: 389)
+				4 F*01:01:01:10 (count: 389)
+				5 F*01:01:01:07 (count: 357)
+				6 F*01:04 (count: 350)
+				7 F*01:02 (count: 325)
+				8 F*01:01:01:01 (count: 248)
+				9 F*01:01:01:02 (count: 244)
+				10 F*01:01:01:08 (count: 242)
+
+
+				1 ranked F*01:03:01:01 (abundance: 43.34%)
+				2 ranked F*01:04 (abundance: 25.50%)
+				3 ranked F*01:02 (abundance: 15.91%)
+				4 ranked F*01:03:01:02 (abundance: 15.25%)
+			703 reads and 355 pairs are aligned
+				1 G*01:01:03:03 (count: 272)
+				2 G*01:04:01 (count: 260)
+				3 G*01:01:03:02 (count: 254)
+				4 G*01:01:03:01 (count: 238)
+				5 G*01:04:04 (count: 231)
+				6 G*01:07 (count: 204)
+				7 G*01:04:03 (count: 197)
+				8 G*01:01:02:01 (count: 193)
+				9 G*01:01:12 (count: 191)
+				10 G*01:01:05 (count: 187)
+
+
+				1 ranked G*01:01:03:03 (abundance: 40.02%)
+				2 ranked G*01:04:01 (abundance: 36.73%)
+				3 ranked G*01:01:03:02 (abundance: 23.25%)
+			316 reads and 168 pairs are aligned
+				1 H*02:04 (count: 113)
+				2 H*02:06 (count: 96)
+				3 H*02:01:01:01 (count: 64)
+				4 H*02:05 (count: 64)
+				5 H*02:01:01:02 (count: 61)
+				6 H*01:02 (count: 59)
+				7 H*01:01:01:01 (count: 54)
+				8 H*03:01 (count: 49)
+				9 H*01:01:01:03 (count: 47)
+				10 H*01:01:01:02 (count: 39)
+
+
+				1 ranked H*02:06 (abundance: 51.10%)
+				2 ranked H*02:04 (abundance: 48.90%)
+			200 reads and 123 pairs are aligned
+				1 K*01:01:01:01 (count: 87)
+				2 K*01:02 (count: 61)
+				3 K*01:03 (count: 59)
+				4 K*01:01:01:02 (count: 58)
+				5 K*01:01:01:03 (count: 52)
+				6 K*01:01:01:04 (count: 45)
+
+
+				1 ranked K*01:01:01:01 (abundance: 52.38%)
+				2 ranked K*01:01:01:04 (abundance: 47.62%)
+			990 reads and 505 pairs are aligned
+				1 L*01:02 (count: 438)
+				2 L*01:01:01:01 (count: 153)
+				3 L*01:01:01:03 (count: 153)
+				4 L*01:01:01:02 (count: 140)
+				5 L*01:01:02 (count: 65)
+
+
+				1 ranked L*01:02 (abundance: 86.78%)
+				2 ranked L*01:01:01:01 (abundance: 6.61%)
+				3 ranked L*01:01:01:03 (abundance: 6.61%)
+			3201 reads and 1630 pairs are aligned
+				1 MICA*008:04 (count: 1523)
+				2 MICA*008:01:02 (count: 1461)
+				3 MICA*008:01:01 (count: 1421)
+				4 MICA*070 (count: 1323)
+				5 MICA*027 (count: 1295)
+				6 MICA*080 (count: 1292)
+				7 MICA*058 (count: 1291)
+				8 MICA*008:02 (count: 1287)
+				9 MICA*082 (count: 1285)
+				10 MICA*087 (count: 1285)
+
+
+				1 ranked MICA*008:04 (abundance: 100.00%)
+			2885 reads and 1483 pairs are aligned
+				1 MICB*002:01:01 (count: 869)
+				2 MICB*004:01:01 (count: 865)
+				3 MICB*002:01:02 (count: 841)
+				4 MICB*004:01:02 (count: 826)
+				5 MICB*008 (count: 752)
+				6 MICB*019 (count: 666)
+				7 MICB*028 (count: 658)
+				8 MICB*010 (count: 650)
+				9 MICB*020 (count: 648)
+				10 MICB*021N (count: 646)
+
+
+				1 ranked MICB*004:01:01 (abundance: 44.55%)
+				2 ranked MICB*002:01:01 (abundance: 35.40%)
+				3 ranked MICB*002:01:02 (abundance: 15.00%)
+				4 ranked MICB*004:01:02 (abundance: 5.06%)
+			2494 reads and 1273 pairs are aligned
+				1 TAP1*01:01:01:05 (count: 1204)
+				2 TAP1*03:01 (count: 1191)
+				3 TAP1*01:01:01:02 (count: 1164)
+				4 TAP1*01:02N (count: 1164)
+				5 TAP1*01:01:01:04 (count: 1151)
+				6 TAP1*02:01:01 (count: 1140)
+				7 TAP1*02:01:02 (count: 1113)
+				8 TAP1*01:01:01:01 (count: 1106)
+				9 TAP1*04:01 (count: 1099)
+				10 TAP1*06:01 (count: 1040)
+
+
+				1 ranked TAP1*03:01 (abundance: 67.53%)
+				2 ranked TAP1*01:02N (abundance: 32.47%)
+			2558 reads and 1306 pairs are aligned
+				1 TAP2*02:01:02:02 (count: 817)
+				2 TAP2*02:01:02:01 (count: 812)
+				3 TAP2*01:01:03:01 (count: 811)
+				4 TAP2*02:01:02:03 (count: 801)
+				5 TAP2*01:01:03:02 (count: 789)
+				6 TAP2*01:01:03:03 (count: 766)
+				7 TAP2*01:01:02 (count: 748)
+				8 TAP2*01:01:01 (count: 747)
+				9 TAP2*01:02 (count: 745)
+				10 TAP2*01:04 (count: 743)
+
+
+				1 ranked TAP2*02:01:02:02 (abundance: 31.35%)
+				2 ranked TAP2*02:01:02:01 (abundance: 30.79%)
+				3 ranked TAP2*01:01:02 (abundance: 21.57%)
+				4 ranked TAP2*01:02 (abundance: 16.29%)
+			521 reads and 270 pairs are aligned
+				1 V*01:01:01:01 (count: 270)
+				2 V*01:01:01:02 (count: 3)
+				3 V*01:01:01:03 (count: 3)
+
+
+				1 ranked V*01:01:01:01 (abundance: 100.00%)
