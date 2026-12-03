@@ -87,6 +87,7 @@ const REFS: &[(&str, &str)] = &[
     ("kourami", "Lee H, Kingsford C. Kourami: graph-guided assembly for novel human leukocyte antigen allele discovery. Genome Biol. 2018;19:16."),
     ("hlala", "Dilthey AT, Mentzer AJ, Carapito R, et al. HLA*LA: HLA typing from linearly projected graph alignments. Bioinformatics. 2019;35(21):4394–4396."),
     ("spechla", "Wang S, Wang M, Chen L, Li G, Zeng Y, Wang S, et al. SpecHLA enables full-resolution HLA typing from sequencing data. Cell Rep Methods. 2023;3(9):100589."),
+    ("hisatgenotype", "Kim D, Paggi JM, Park C, et al. Graph-based genome alignment and genotyping with HISAT2 and HISAT-genotype. Nat Biotechnol. 2019;37:907–915."),
     ("t1k", "Song L, Bai G, Liu XS, Li B, Li H. Efficient and accurate KIR and HLA genotyping with massively parallel sequencing data. Genome Res. 2023;33(6):923–931."),
     ("hprc", "Liao WW, Asri M, Ebler J, et al. A draft human pangenome reference. Nature. 2023;617:312–324."),
     ("kgp", "Byrska-Bishop M, Evani US, Zhao X, et al. High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell. 2022;185(18):3426–3440."),
@@ -522,6 +523,78 @@ fn depth_table(d: &Data) -> String {
     format!("table(columns: 5, align: (left, right, right, right, right), {})", cells.join(", "))
 }
 
+
+/// tool comparison on 20 check samples (validation/results/tool_comparison_2026_12): table and values
+fn tool_comparison(res: &str, v: &mut HashMap<&'static str, String>) {
+    let dir = format!("{res}/tool_comparison_2026_12");
+    let sc = trows(&format!("{dir}/score_final_20_exact4.tsv"));
+    // (variant, level) -> (right, scored, withheld or not judged)
+    let tot = |var: &str, lev: &str| -> (i64, i64, i64) {
+        sc.iter().filter(|r| r["variant"] == var && r["level"] == lev).fold((0, 0, 0), |a, r| (a.0 + iv(r, "right"), a.1 + iv(r, "scored"), a.2 + r["released_or_unjudged"].parse::<i64>().unwrap_or(0)))
+    };
+    // median wall time and peak memory per tool, internal disk, samples 15 to 20 of the list
+    let samples: Vec<String> = read(&format!("{res}/../hprc/samples_check30.txt")).split_whitespace().map(String::from).collect();
+    let block: Vec<&String> = samples[14..20].iter().collect();
+    let tm = trows(&format!("{dir}/times_intern.tsv"));
+    let med = |mut x: Vec<f64>| -> f64 {
+        x.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let m = x.len();
+        if m % 2 == 1 { x[m / 2] } else { (x[m / 2 - 1] + x[m / 2]) / 2.0 }
+    };
+    let time = |tool: &str| -> (f64, f64, usize) {
+        let mut wall: Vec<f64> = vec![];
+        let mut rss: Vec<f64> = vec![];
+        for s in &block {
+            let rs: Vec<_> = tm.iter().filter(|r| &&r["sample"] == s && r["tool"] == tool && r["exit"] == "0").collect();
+            if rs.is_empty() { continue; }
+            wall.push(rs.iter().map(|r| r["wall_s"].parse::<f64>().unwrap()).sum());
+            rss.push(rs.iter().map(|r| r["max_rss_bytes"].parse::<f64>().unwrap()).fold(0.0, f64::max));
+        }
+        let n = wall.len();
+        (med(wall), med(rss) / 1e9, n)
+    };
+    let fr = |t: (i64, i64, i64)| if t.1 == 0 { "–".to_string() } else { format!("{} / {}", t.0, t.1) };
+    let head = ["Program", "Two fields", "Three fields", "Four fields", "G group", "Wall time", "Peak memory"];
+    let mut cells: Vec<String> = head.iter().map(|h| cell(&format!("*{h}*"))).collect();
+    let (base, _, _) = time("hla-wgs");
+    let rows = [
+        ("hla-wgs, certain calls", "hla-wgs (nur freigegeben)", "hla-wgs"),
+        ("hla-wgs, best candidate", "hla-wgs (bester Kandidat)", ""),
+        ("T1K 1.0.10", "T1K", "t1k"),
+        ("OptiType 1.5.0 (A, B, C)", "OptiType", "optitype"),
+        ("HISAT-genotype 1.3.3", "HISAT-genotype", "hisatgenotype"),
+        ("Kourami 0.9.6", "Kourami", "kourami"),
+    ];
+    for (label, var, tool) in rows {
+        cells.push(cell(label));
+        for lev in ["2", "3", "4", "G"] {
+            cells.push(cell(&fr(tot(var, lev))));
+        }
+        if tool.is_empty() {
+            cells.push(cell("same run"));
+            cells.push(cell(""));
+        } else {
+            let (w, m, _) = time(tool);
+            cells.push(cell(&format!("{w:.1} s")));
+            cells.push(cell(&format!("{m:.1} GB")));
+        }
+    }
+    v.insert("table_tools", format!("table(columns: 7, align: (left, right, right, right, right, right, right), {})", cells.join(", ")));
+    let c4 = tot("hla-wgs (nur freigegeben)", "4");
+    v.insert("tc_c4", format!("{} of {}", c4.0, c4.1));
+    v.insert("tc_c4_ci", pct_ci(c4.0, c4.1));
+    v.insert("tc_rel4", pct(c4.1, c4.1 + c4.2));
+    let b4 = tot("hla-wgs (bester Kandidat)", "4");
+    v.insert("tc_b4", format!("{} of {} ({})", b4.0, b4.1, pct(b4.0, b4.1)));
+    let h4 = tot("HISAT-genotype", "4");
+    v.insert("tc_h4", format!("{} of {} ({})", h4.0, h4.1, pct(h4.0, h4.1)));
+    for (k, tool) in [("tc_x_opt", "optitype"), ("tc_x_kou", "kourami"), ("tc_x_t1k", "t1k"), ("tc_x_his", "hisatgenotype")] {
+        v.insert(k, format!("{:.0}", time(tool).0 / base));
+    }
+    let (_, _, nb) = time("hla-wgs");
+    v.insert("tc_tn", nb.to_string());
+}
+
 // ------------------------------------------------------------------ text values
 
 fn thousands(i: i64) -> String {
@@ -807,6 +880,7 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     let bn: i64 = bl.iter().map(|r| iv(r, "same") + iv(r, "call_unknown") + iv(r, "wrong")).sum();
     v.insert("kl_b21", format!("{bs} of {bn}"));
     v.insert("kl_b21_open", bl.iter().map(|r| iv(r, "call_unknown")).sum::<i64>().to_string());
+    tool_comparison(&d.res, &mut v);
     v.insert("table_dev", gene_table(&d.dev6, &d.dev23));
     v.insert("table_depth", depth_table(d));
     v
