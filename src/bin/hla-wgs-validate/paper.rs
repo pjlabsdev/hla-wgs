@@ -524,6 +524,95 @@ fn depth_table(d: &Data) -> String {
 }
 
 
+fn median(mut x: Vec<f64>) -> f64 {
+    x.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let m = x.len();
+    if m % 2 == 1 { x[m / 2] } else { (x[m / 2 - 1] + x[m / 2]) / 2.0 }
+}
+
+/// quantile p of sorted values, linear interpolation between the order statistics at (n - 1) p
+fn quantile(x: &[f64], p: f64) -> f64 {
+    let h = (x.len() - 1) as f64 * p;
+    let (i, f) = (h.floor() as usize, h - h.floor());
+    if i + 1 < x.len() { x[i] + f * (x[i + 1] - x[i]) } else { x[i] }
+}
+
+/// box plot of values: (q1, median, q3, lower whisker, upper whisker); the whiskers end at the most
+/// extreme value within 1.5 interquartile ranges of the box
+fn box_stats(v: &[f64]) -> (f64, f64, f64, f64, f64) {
+    let mut x = v.to_vec();
+    x.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let (q1, q3) = (quantile(&x, 0.25), quantile(&x, 0.75));
+    let (lo, hi) = (q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1));
+    let wl = x.iter().copied().find(|&a| a >= lo).unwrap();
+    let wh = x.iter().rev().copied().find(|&a| a <= hi).unwrap();
+    (q1, median(x), q3, wl, wh)
+}
+
+/// (tool, wall time in s, peak memory in bytes) per sample of the internal-disk block (samples 15 to
+/// 20 of samples_check30.txt), in the order of the sample list; the steps of a tool are summed
+fn tc_times(res: &str) -> Vec<(String, f64, f64)> {
+    let samples: Vec<String> = read(&format!("{res}/../hprc/samples_check30.txt")).split_whitespace().map(String::from).collect();
+    let tm = trows(&format!("{res}/tool_comparison_2026_12/times_intern.tsv"));
+    let mut out = vec![];
+    for tool in ["hla-wgs", "t1k", "optitype", "hisatgenotype", "kourami"] {
+        for s in &samples[14..20] {
+            let rs: Vec<_> = tm.iter().filter(|r| &r["sample"] == s && r["tool"] == tool && r["exit"] == "0").collect();
+            if rs.is_empty() {
+                continue;
+            }
+            let wall = rs.iter().map(|r| r["wall_s"].parse::<f64>().unwrap()).sum();
+            let rss = rs.iter().map(|r| r["max_rss_bytes"].parse::<f64>().unwrap()).fold(0.0, f64::max);
+            out.push((tool.to_string(), wall, rss));
+        }
+    }
+    out
+}
+
+// ------------------------------------------------------------------ figure: wall time per sample
+fn fig_runtime(res: &str) -> String {
+    let tm = tc_times(res);
+    let tools = [("hla-wgs", "hla-wgs"), ("t1k", "T1K 1.0.10"), ("optitype", "OptiType 1.5.0"), ("hisatgenotype", "HISAT-genotype 1.3.3"), ("kourami", "Kourami 0.9.6")];
+    let mut b = vec![text(8.0, 14.0, "Wall time per sample, internal disk, 8 threads (s, logarithmic axis)", N::F(8.5), &T { mono: true, weight: 500, ..T0 })];
+    let (x0, x1, top, rh) = (140.0f64, 660.0f64, 28.0f64, 26.0f64);
+    let xs = |v: f64| x0 + (x1 - x0) * v.log10() / 3.0;
+    let bottom = top + rh * tools.len() as f64 + 4.0;
+    let tick = T { anchor: "middle", fill: SUB, mono: true, weight: 400 };
+    for e in 0..4 {
+        let x = xs(10f64.powi(e));
+        b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{LINE}" stroke-width="0.6"/>"#, f1(x), f1(top), f1(x), f1(bottom)));
+        b.push(text(x, bottom + 11.0, &10i64.pow(e as u32).to_string(), N::I(7), &tick));
+    }
+    for e in 0..3 {
+        for m in 2..10 {
+            let x = xs(m as f64 * 10f64.powi(e));
+            b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{LINE}" stroke-width="0.6"/>"#, f1(x), f1(bottom), f1(x), f1(bottom + 3.0)));
+        }
+    }
+    b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{LINE}" stroke-width="0.6"/>"#, f1(x0), f1(bottom), f1(x1), f1(bottom)));
+    for (i, (tool, label)) in tools.iter().enumerate() {
+        let v: Vec<f64> = tm.iter().filter(|r| r.0 == *tool).map(|r| r.1).collect();
+        let (q1, md, q3, wl, wh) = box_stats(&v);
+        let ours = *tool == "hla-wgs";
+        let (fill, stroke, mline) = if ours { (BLUE, BLUE, "#FFFFFF") } else { ("#FFFFFF", SUB, INK) };
+        let c = top + rh * i as f64 + 9.0;
+        b.push(text(x0 - 10.0, c + 2.5, label, N::F(7.4), &T { anchor: "end", mono: true, ..T0 }));
+        b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{SUB}" stroke-width="0.8"/>"#, f1(xs(wl)), f1(c), f1(xs(q1)), f1(c)));
+        b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{SUB}" stroke-width="0.8"/>"#, f1(xs(q3)), f1(c), f1(xs(wh)), f1(c)));
+        for w in [wl, wh] {
+            b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{SUB}" stroke-width="0.8"/>"#, f1(xs(w)), f1(c - 3.5), f1(xs(w)), f1(c + 3.5)));
+        }
+        b.push(format!(r#"<rect x="{}" y="{}" width="{}" height="10" fill="{fill}" stroke="{stroke}" stroke-width="0.9"/>"#, f1(xs(q1)), f1(c - 5.0), f1(xs(q3) - xs(q1))));
+        b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{mline}" stroke-width="1.4"/>"#, f1(xs(md)), f1(c - 5.0), f1(xs(md)), f1(c + 5.0)));
+        for x in &v {
+            let (pf, ps) = if ours { (BLUE, BLUE) } else { ("#FFFFFF", SUB) };
+            b.push(format!(r#"<circle cx="{}" cy="{}" r="1.8" fill="{pf}" stroke="{ps}" stroke-width="0.7"/>"#, f1(xs(*x)), f1(c + 10.0)));
+        }
+        b.push(text(x1 + 10.0, c + 2.5, &format!("{md:.1} s"), N::I(7), &T { fill: SUB, mono: true, ..T0 }));
+    }
+    svg(720, (bottom + 18.0) as i64, &b)
+}
+
 /// tool comparison on 20 check samples (validation/results/tool_comparison_2026_12): table and values
 fn tool_comparison(res: &str, v: &mut HashMap<&'static str, String>) {
     let dir = format!("{res}/tool_comparison_2026_12");
@@ -533,25 +622,11 @@ fn tool_comparison(res: &str, v: &mut HashMap<&'static str, String>) {
         sc.iter().filter(|r| r["variant"] == var && r["level"] == lev).fold((0, 0, 0), |a, r| (a.0 + iv(r, "right"), a.1 + iv(r, "scored"), a.2 + r["released_or_unjudged"].parse::<i64>().unwrap_or(0)))
     };
     // median wall time and peak memory per tool, internal disk, samples 15 to 20 of the list
-    let samples: Vec<String> = read(&format!("{res}/../hprc/samples_check30.txt")).split_whitespace().map(String::from).collect();
-    let block: Vec<&String> = samples[14..20].iter().collect();
-    let tm = trows(&format!("{dir}/times_intern.tsv"));
-    let med = |mut x: Vec<f64>| -> f64 {
-        x.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        let m = x.len();
-        if m % 2 == 1 { x[m / 2] } else { (x[m / 2 - 1] + x[m / 2]) / 2.0 }
-    };
+    let tm = tc_times(res);
     let time = |tool: &str| -> (f64, f64, usize) {
-        let mut wall: Vec<f64> = vec![];
-        let mut rss: Vec<f64> = vec![];
-        for s in &block {
-            let rs: Vec<_> = tm.iter().filter(|r| &&r["sample"] == s && r["tool"] == tool && r["exit"] == "0").collect();
-            if rs.is_empty() { continue; }
-            wall.push(rs.iter().map(|r| r["wall_s"].parse::<f64>().unwrap()).sum());
-            rss.push(rs.iter().map(|r| r["max_rss_bytes"].parse::<f64>().unwrap()).fold(0.0, f64::max));
-        }
+        let (wall, rss): (Vec<f64>, Vec<f64>) = tm.iter().filter(|r| r.0 == tool).map(|r| (r.1, r.2)).unzip();
         let n = wall.len();
-        (med(wall), med(rss) / 1e9, n)
+        (median(wall), median(rss) / 1e9, n)
     };
     let fr = |t: (i64, i64, i64)| if t.1 == 0 { "–".to_string() } else { format!("{} / {}", t.0, t.1) };
     let head = ["Program", "Two fields", "Three fields", "Four fields", "G group", "Wall time", "Peak memory"];
@@ -911,6 +986,7 @@ pub fn main(a: &[&str]) {
         ("fig2.svg".to_string(), fig_heldout(&d).into_bytes()),
         ("fig3.svg".to_string(), fig_four(&d.dev6, "Four-field statements per gene, 80 HPRC development samples").into_bytes()),
         ("fig4.svg".to_string(), fig_four(&d.un6, "Four-field statements per gene, 59 HGSVC samples").into_bytes()),
+        ("fig_time.svg".to_string(), fig_runtime(&d.res).into_bytes()),
     ];
     let pdf = pdf_bytes(&src, &figs);
     use std::io::Write;
@@ -926,4 +1002,29 @@ fn pdf_bytes(src: &str, figs: &[(String, Vec<u8>)]) -> Vec<u8> {
 fn pdf_bytes(_: &str, _: &[(String, Vec<u8>)]) -> Vec<u8> {
     eprintln!("the report needs the Typst feature: cargo build --release --features paper");
     std::process::exit(2)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn box_stats_quartiles_and_whiskers() {
+        // OptiType, internal disk: the 37.04 s run lies beyond 1.5 interquartile ranges
+        let (q1, md, q3, wl, wh) = box_stats(&[37.04, 18.02, 19.85, 22.98, 24.80, 19.67]);
+        assert!((q1 - 19.715).abs() < 1e-9 && (q3 - 24.345).abs() < 1e-9);
+        assert!((md - 21.415).abs() < 1e-9);
+        assert_eq!((wl, wh), (18.02, 24.80));
+    }
+
+    #[test]
+    fn runtime_medians_match_the_table() {
+        let res = format!("{}/validation/results", env!("CARGO_MANIFEST_DIR"));
+        let tm = tc_times(&res);
+        for (tool, want) in [("hla-wgs", "5.7"), ("t1k", "103.6"), ("optitype", "21.4"), ("hisatgenotype", "489.9"), ("kourami", "26.8")] {
+            let v: Vec<f64> = tm.iter().filter(|r| r.0 == tool).map(|r| r.1).collect();
+            assert_eq!(v.len(), 6, "{tool}");
+            assert_eq!(format!("{:.1}", box_stats(&v).1), want, "{tool}");
+        }
+    }
 }
