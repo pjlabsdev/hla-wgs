@@ -17,7 +17,6 @@ const LINE: &str = "#D8D5CC";
 const OK: &str = "#2A7350";
 const BAD: &str = "#B3261E";
 const GOLD: &str = "#a88600";
-const BLUE: &str = "#2F5D8A";
 const GREY: &str = "#9A978E";
 const MONO: &str = "IBM Plex Mono";
 const SANS: &str = "IBM Plex Mono";
@@ -292,7 +291,7 @@ fn fig_heldout(d: &Data) -> String {
     let val = T { anchor: "middle", fill: INK, mono: true, weight: 400 };
     b.push(text(8.0, 14.0, "A  Two-field errors per gene (150 held-out samples, 2 alleles each)", N::F(8.5), &head));
     let (x0, y0, ph) = (40i64, 196i64, 150i64);
-    let tools = [("hla-wgs", BLUE), ("T1K", GREY)];
+    let tools = [("hla-wgs", GOLD), ("T1K", GREY)];
     let errs: Vec<Vec<(i64, i64)>> = tools
         .iter()
         .map(|(t, _)| genes.iter().map(|g| frac(&d.strata.iter().find(|r| r["group"] == format!("gene {g}") && r["tool"] == *t).unwrap()["two_field"])).collect())
@@ -335,8 +334,11 @@ fn fig_heldout(d: &Data) -> String {
             b.push(text((gx + j * 19 + 9) as f64, y0 as f64 - bh - 3.0, &format!("{:.0}", (100 * k) as f64 / n as f64), N::F(6.8), &val));
         }
         b.push(text(gx as f64 + 18.5, (y0 + 11) as f64, p, N::F(7.2), &val));
+        // the denominator of the share, so that a percentage is never shown without its count
+        let (_, n) = d.st(p, "hla-wgs", "copy_number");
+        b.push(text(gx as f64 + 18.5, (y0 + 20) as f64, &format!("n = {n}"), N::F(6.4), &T { anchor: "middle", fill: SUB, mono: true, weight: 400 }));
     }
-    for (j, (t, col)) in [("hla-wgs", BLUE), ("T1K 1.0.10", GREY)].iter().enumerate() {
+    for (j, (t, col)) in [("hla-wgs", GOLD), ("T1K 1.0.10", GREY)].iter().enumerate() {
         let j = j as i64;
         b.push(format!(r#"<rect x="{}" y="{}" width="9" height="9" fill="{col}"/>"#, x0 + j * 80, y0 + 22));
         b.push(text((x0 + j * 80 + 13) as f64, (y0 + 30) as f64, t, N::F(7.4), &T0));
@@ -594,7 +596,7 @@ fn fig_runtime(res: &str) -> String {
         let v: Vec<f64> = tm.iter().filter(|r| r.0 == *tool).map(|r| r.1).collect();
         let (q1, md, q3, wl, wh) = box_stats(&v);
         let ours = *tool == "hla-wgs";
-        let (fill, stroke, mline) = if ours { (BLUE, BLUE, "#FFFFFF") } else { ("#FFFFFF", SUB, INK) };
+        let (fill, stroke, mline) = if ours { (GOLD, GOLD, "#FFFFFF") } else { ("#FFFFFF", SUB, INK) };
         let c = top + rh * i as f64 + 9.0;
         b.push(text(x0 - 10.0, c + 2.5, label, N::F(7.4), &T { anchor: "end", mono: true, ..T0 }));
         b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{SUB}" stroke-width="0.8"/>"#, f1(xs(wl)), f1(c), f1(xs(q1)), f1(c)));
@@ -605,7 +607,7 @@ fn fig_runtime(res: &str) -> String {
         b.push(format!(r#"<rect x="{}" y="{}" width="{}" height="10" fill="{fill}" stroke="{stroke}" stroke-width="0.9"/>"#, f1(xs(q1)), f1(c - 5.0), f1(xs(q3) - xs(q1))));
         b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{mline}" stroke-width="1.4"/>"#, f1(xs(md)), f1(c - 5.0), f1(xs(md)), f1(c + 5.0)));
         for x in &v {
-            let (pf, ps) = if ours { (BLUE, BLUE) } else { ("#FFFFFF", SUB) };
+            let (pf, ps) = if ours { (GOLD, GOLD) } else { ("#FFFFFF", SUB) };
             b.push(format!(r#"<circle cx="{}" cy="{}" r="1.8" fill="{pf}" stroke="{ps}" stroke-width="0.7"/>"#, f1(xs(*x)), f1(c + 10.0)));
         }
         b.push(text(x1 + 10.0, c + 2.5, &format!("{md:.1} s"), N::I(7), &T { fill: SUB, mono: true, ..T0 }));
