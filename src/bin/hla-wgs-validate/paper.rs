@@ -385,6 +385,58 @@ fn fig_four(e6: &Value, title: &str) -> String {
 }
 
 
+/// figure 5: wall time, CPU time and peak memory of every sample of the run-time comparison as
+/// box plots (validation/results/timing_main.tsv)
+fn fig_time(res: &str) -> String {
+    let raw = std::fs::read_to_string(format!("{res}/timing_main.tsv")).expect("timing_main.tsv");
+    let rows: Vec<Vec<&str>> = raw.lines().skip(1).map(|l| l.split('\t').collect()).filter(|c: &Vec<&str>| c.len() >= 5).collect();
+    let col = |tool: &str, i: usize| -> Vec<f64> {
+        let mut v: Vec<f64> = rows.iter().filter(|c| c[0] == tool).map(|c| c[i].parse().unwrap()).collect();
+        v.sort_by(|a, b| a.total_cmp(b));
+        v
+    };
+    let ln = |x1: f64, y1: f64, x2: f64, y2: f64, c: &str, w: f64| format!(r#"<line x1="{x1:.1}" y1="{y1:.1}" x2="{x2:.1}" y2="{y2:.1}" stroke="{c}" stroke-width="{w}"/>"#);
+    let panels = [("wall time, s", 2usize), ("CPU time, s", 3), ("peak memory, MB", 4)];
+    let (top, ph, x0, pw) = (26.0, 50.0, 110.0, 560.0);
+    let h = top + ph * panels.len() as f64 + 20.0;
+    let mut b = vec![text(8.0, 14.0, "Run time and memory of every sample", N::F(8.5), &T { mono: true, weight: 500, ..T0 })];
+    for (pi, (lab, i)) in panels.iter().enumerate() {
+        let y = top + ph * pi as f64;
+        let (a, t) = (col("hla-wgs", *i), col("T1K", *i));
+        let top_v = a.iter().chain(&t).cloned().fold(0.0, f64::max);
+        let max = top_v * 1.08;
+        let x = |v: f64| x0 + v / max * pw;
+        b.push(text(x0 - 8.0, y + 16.0, lab, N::F(7.4), &T { anchor: "end", mono: true, ..T0 }));
+        for f in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            let v = top_v * f;
+            b.push(ln(x(v), y, x(v), y + 28.0, LINE, 0.6));
+            b.push(text(x(v), y + 38.0, &format!("{v:.0}"), N::I(7), &T { anchor: "middle", fill: SUB, mono: true, ..T0 }));
+        }
+        for (k, (e, c)) in [(&a, GOLD), (&t, GREY)].iter().enumerate() {
+            if e.is_empty() {
+                continue;
+            }
+            let q = |p: f64| e[((e.len() - 1) as f64 * p).round() as usize];
+            let cy = y + 7.0 + k as f64 * 14.0;
+            b.push(ln(x(e[0]), cy, x(e[e.len() - 1]), cy, c, 1.0));
+            b.push(ln(x(e[0]), cy - 3.0, x(e[0]), cy + 3.0, c, 1.0));
+            b.push(ln(x(e[e.len() - 1]), cy - 3.0, x(e[e.len() - 1]), cy + 3.0, c, 1.0));
+            b.push(format!(r#"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="10" fill="{c}" fill-opacity="0.35" stroke="{c}" stroke-width="1"/>"#, x(q(0.25)), cy - 5.0, (x(q(0.75)) - x(q(0.25))).max(1.0)));
+            for v in e.iter() {
+                b.push(format!(r#"<circle cx="{:.1}" cy="{cy:.1}" r="1.3" fill="{c}"/>"#, x(*v)));
+            }
+            b.push(ln(x(q(0.5)), cy - 5.0, x(q(0.5)), cy + 5.0, INK, 1.5));
+        }
+    }
+    let ly = h - 6.0;
+    b.push(format!(r#"<rect x="{:.1}" y="{:.1}" width="9" height="9" fill="{GOLD}"/>"#, x0, ly - 8.0));
+    b.push(text(x0 + 13.0, ly, "hla-wgs", N::F(7.2), &T0));
+    b.push(format!(r#"<rect x="{:.1}" y="{:.1}" width="9" height="9" fill="{GREY}"/>"#, x0 + 70.0, ly - 8.0));
+    b.push(text(x0 + 83.0, ly, "T1K", N::F(7.2), &T0));
+    b.push(text(x0 + 120.0, ly, "box 25-75 %, line median, whiskers lowest to highest sample, dots samples", N::F(7.2), &T { fill: SUB, ..T0 }));
+    svg(720, h as i64, &b)
+}
+
 // ------------------------------------------------------------------ figure 1: how hla-wgs works
 fn fig_workflow() -> String {
     let mut b: Vec<String> = vec![];
@@ -911,6 +963,7 @@ pub fn main(a: &[&str]) {
         ("fig2.svg".to_string(), fig_heldout(&d).into_bytes()),
         ("fig3.svg".to_string(), fig_four(&d.dev6, "Four-field statements per gene, 80 HPRC development samples").into_bytes()),
         ("fig4.svg".to_string(), fig_four(&d.un6, "Four-field statements per gene, 59 HGSVC samples").into_bytes()),
+        ("fig5.svg".to_string(), fig_time(&res).into_bytes()),
     ];
     let pdf = pdf_bytes(&src, &figs);
     use std::io::Write;

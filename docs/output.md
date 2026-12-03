@@ -199,7 +199,7 @@ pharmacogenetic alleles, and the citation with DOI and the link to the research 
 allele the G and P groups, the lead at fields 2 to 4 against its threshold with the nearest competitor,
 the reason why the safe call stops where it does, and every differing site.
 
-The page holds German and English; the buttons at the top switch between them, the choice is kept in
+The page holds German and English; the switch at the top changes between them (it and the tabs work without a script), the choice is kept in
 the browser, and printing uses the chosen language with all details opened. It opens in German when
 `HLA_WGS_LANG=de` is set or `LANG` starts with `de`, otherwise in English. It loads nothing from the
 network.

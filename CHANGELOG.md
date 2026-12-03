@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Result page: language and tab switch without a script (radio buttons and CSS), so the page also works where scripts are blocked; the script only remembers the language and copies the GL string. The result files are unchanged.
+- Software report: figure 5, box plots of wall time, CPU time and peak memory of every sample for hla-wgs and T1K (validation/results/timing_main.tsv). No number changes.
+
 ## 1.3.0 (2026-12-03)
 
 - Measured error with every call. Each released call carries how often calls of the same gene, released to the same number of fields, were wrong in 169 genomes with assembly truth (`measured_error` in `PREFIX.json`, a line in the allele box of `PREFIX.html`; 95 % Wilson interval). Pooled: two fields 1 of 4980, three fields 9 of 4719, four fields 40 of 3841 (1.04 %); four fields per gene from 0 of 317 (HLA-A) to 8 of 53 (DRB1). The development rate did not understate the held-out rate in any of 52 gene and field rows. Above a lead of about 10 the four-field error does not fall further: the remaining errors are systematic. New `hla-wgs-validate calib`, `HLA_OBS` for `eval23`; see `validation/results/calibration`.
