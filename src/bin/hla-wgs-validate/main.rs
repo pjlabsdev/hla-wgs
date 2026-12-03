@@ -28,6 +28,7 @@ mod runlog;
 
 mod bench;
 mod calib;
+mod four;
 mod newal;
 mod expression;
 mod ligands;
@@ -58,6 +59,9 @@ evaluation (run in the work folder with db/, truth/ and the result folders):
                                   kir-ligands from the calls of hla-wgs and kir-wgs against both assembly truths
   ligand-rules DBDIR PROTDIR OUTDIR  KIR ligand and HLA-B -21 rules (src/groups.rs) against the IPD-IMGT/HLA
                                   translation, the WMDA serology with the Bw4/Bw6 antigen list, and per HLA-B group
+  fourfield OUTDIR SET=SAMPLES.txt:TRUTH4.tsv:CALLDIR[:READDIR[:ASMDIR]]...  four-field calls of GENES (default
+                                  DRB1,DQA1): best candidate and released calls apart, haplotypes without a database
+                                  allele apart, and every wrong case diagnosed against the assembly and the reads
   new-alleles DBDIR SET=SAMPLES.txt:TRUTH4.tsv...  full-length genes of the assemblies that no database allele has,
                                   by kind (first full gene of an exon-only allele, new non-coding, new coding)
   eval6 DIR [v]                   exact evaluation of the 18 genes against both haplotypes
@@ -97,6 +101,7 @@ fn main() {
             };
             bench::run(r[1], &genes)
         }
+        Some("fourfield") if r.len() >= 3 => four::run(r[1], &r[2..]),
         Some("new-alleles") if r.len() >= 3 => newal::run(r[1], &r[2..]),
         Some("kir-ligands-check") if r.len() >= 6 => kirligcheck::run(r[1], r[2], r[3], r[4], &r[5..]),
         Some("ligand-rules") if r.len() >= 4 => ligands::run(r[1], r[2], r[3]),

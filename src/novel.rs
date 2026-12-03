@@ -409,14 +409,17 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             }
         }
         // long repeat whose length too few reads confirm: its length is not verified, so neither is the fourth field
-        if let Ok(x) = std::env::var("HLA_REPV") {
-            let (minlen, frac): (usize, f64) = { let mut it = x.split(':'); (it.next().and_then(|v| v.parse().ok()).unwrap_or(15), it.next().and_then(|v| v.parse().ok()).unwrap_or(0.35)) };
-            for (ri, &(rs, re)) in reps[k].iter().enumerate() {
+        if let Some(x) = std::env::var("HLA_REPV").ok().or_else(|| Some("20:0:1:DRB1".to_string())).filter(|x| x != "0" && x != "off") {
+            // MINLEN:FRAC[:MINSPAN[:GENES]]; MINSPAN (default 3) reads must show the allele's length; GENES comma list (default all)
+            let (minlen, frac, minspan): (usize, f64, u32) = { let mut it = x.split(':'); (it.next().and_then(|v| v.parse().ok()).unwrap_or(15), it.next().and_then(|v| v.parse().ok()).unwrap_or(0.35), it.next().and_then(|v| v.parse().ok()).unwrap_or(3)) };
+            let genes = x.split(':').nth(3).unwrap_or("");
+            let gene_ok = genes.is_empty() || genes.split(',').any(|q| q == g);
+            for (ri, &(rs, re)) in reps[k].iter().enumerate().filter(|_| gene_ok) {
                 if re - rs < minlen || rs < own_s + 10 || re + 10 > own_e { continue; }
                 if v.iter().any(|s| s.pos + 1 >= rs && s.pos <= re) { continue; }
                 let (a0, b0) = replen[k][ri].get(&0).copied().unwrap_or((0, 0));
                 let span = a0 + b0;
-                if (span as f64) < frac * med as f64 || span < 3 {
+                if (span as f64) < frac * med as f64 || span < minspan {
                     v.push(Site { pos: rs, what: format!("repunverified{}bp", re - rs), alt: span as usize, depth: med as usize, exon: false, either: false });
                 }
             }

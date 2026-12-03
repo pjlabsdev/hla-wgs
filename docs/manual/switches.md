@@ -36,7 +36,7 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `HLA_UNPH` | also cut the fourth field when a sibling allele differs only at positions without phase information (fewer wrong, clearly fewer certain calls) |
 | `HLA_UNSTHIN=0` | old rule for unsupported database bases: also in stretches with fewer than half the usual reads |
 | `HLA_PHASE`, `HLA_BREAK` | experimental phase and break-point rules, off by default |
-| `HLA_REPV` | experimental: `MINLEN:FRAC` marks long repeats whose length too few reads confirm as unverified |
+| `HLA_REPV` | `MINLEN:FRAC[:MINSPAN[:GENES]]` marks long repeats whose length too few reads confirm as unverified (caps the call at 3 fields); default `20:0:1:DRB1`, `0` = off (old behaviour) |
 | `HLA_FULLKMERS` | use all panel 21-mers in the FASTQ prefilter, also those inside the repeat mask (slower, the behaviour before 1.1) |
 | `HLA_MASK` | repeat mask file instead of `panel.fa.mask.bed` |
 | `HLA_DECOYS` | repeat element file instead of `repeat_decoys.fa` |
