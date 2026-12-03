@@ -28,23 +28,39 @@ Installation and every deviation from the tool manuals: `protokoll/INSTALL_*.md`
 - A field level counts only where the truth is defined at that level ("not scorable" otherwise).
 - 95 % intervals are Wilson intervals.
 - Scripts: `conv.py`, `score.py`, `final20.py`. Full listing including every wrong call:
-  `score_final_20.txt`, table: `score_final_20.tsv`.
+  `score_final_20.txt` and `score_final_20_exact4.txt`, tables: `score_final_20.tsv` and
+  `score_final_20_exact4.tsv`.
 
 ## Accuracy (20 samples, 320 copies)
 
-| Tool | 2 fields | 3 fields | 4 fields | G group |
-|---|---|---|---|---|
-| hla-wgs, released calls | 320/320 (100 %, 98.8–100) | 315/316 (99.7 %) | 258/258 (100 %, 98.5–100), release rate 80.6 % | 316/317 (99.7 %) |
-| hla-wgs, best candidate | 320/320 | 317/318 | 299/314 (95.2 %, 92.3–97.1) | 318/319 |
-| T1K | 319/320 (99.7 %) | 316/317 (99.7 %) | not reported | 319/319 (100 %) |
-| OptiType (A, B, C) | 117/120 (97.5 %) | not reported | not reported | 53/53 |
-| HISAT-genotype | 312/320 (97.5 %) | 282/286 (98.6 %) | 116/179 (64.8 %, 57.6–71.4) | 306/313 (97.8 %) |
-| Kourami (as names) | 221/240 (92.1 %) | 205/233 (88.0 %) | not reported | 237/238 (99.6 %) |
+Four fields are scored with two criteria:
+
+- **exact** (`EXACT4=1 final20.py`, `score_final_20_exact4.*`): a four-field name is right only if the
+  assembled haplotype is identical to that database allele (column 4 of the truth is 0). This is the
+  criterion of the software report and of the other validation sets. A four-field name on a haplotype
+  that differs from every database allele counts as wrong.
+- **nearest name** (`score_final_20.*`): the name equals the nearest database allele of the haplotype,
+  even if the haplotype differs from it.
+
+Two and three fields and G groups are the same under both criteria.
+
+| Tool | 2 fields | 3 fields | 4 fields, exact | 4 fields, nearest name | G group |
+|---|---|---|---|---|---|
+| hla-wgs, released calls | 320/320 (100 %, 98.8–100) | 315/316 (99.7 %) | 254/258 (98.4 %, 96.1–99.4), release rate 80.6 % | 258/258 | 316/317 (99.7 %) |
+| hla-wgs, best candidate | 320/320 | 317/318 | 275/314 (87.6 %, 83.5–90.8) | 299/314 (95.2 %) | 318/319 |
+| T1K | 319/320 (99.7 %) | 316/317 (99.7 %) | not reported | not reported | 319/319 (100 %) |
+| OptiType (A, B, C) | 117/120 (97.5 %) | not reported | not reported | not reported | 53/53 |
+| HISAT-genotype | 312/320 (97.5 %) | 282/286 (98.6 %) | 112/179 (62.6 %, 55.3–69.3) | 116/179 (64.8 %) | 306/313 (97.8 %) |
+| Kourami (as names) | 221/240 (92.1 %) | 205/233 (88.0 %) | not reported | not reported | 237/238 (99.6 %) |
 
 hla-wgs release rate at 4 fields by gene (of 40 copies): A, B, C 38 each, DQB1 37, DPB1 37,
-DPA1 35, DQA1 25, DRB1 10. All 15 best-candidate errors at 4 fields were not released
-(resolution 3); 13 of them are DRB1 or DQA1 (`drb1_dqa1_4f_fehler.tsv`, plan in
-`PLAN_DRB1_DQA1_4F.md`).
+DPA1 35, DQA1 25, DRB1 10. The four released four-field names that are wrong under the exact criterion
+(HG02392 DRB1, NA18570 DPB1, HG00706 C, HG03270 DQA1) all lie on haplotypes that differ from the named
+allele at 1 to 4 positions. None of the 15 best-candidate errors by nearest name was released
+(resolution 3); 13 of them are DRB1 or DQA1 (`drb1_dqa1_4f_fehler.tsv`, plan in `PLAN_DRB1_DQA1_4F.md`).
+
+The truth rebuilt from the HPRC release 2 v1.0.1 assemblies gives identical scores for these 20 samples
+under both criteria.
 
 ## Run time and memory
 

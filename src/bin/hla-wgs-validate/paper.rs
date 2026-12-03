@@ -527,7 +527,7 @@ fn depth_table(d: &Data) -> String {
 /// tool comparison on 20 check samples (validation/results/tool_comparison_2026_12): table and values
 fn tool_comparison(res: &str, v: &mut HashMap<&'static str, String>) {
     let dir = format!("{res}/tool_comparison_2026_12");
-    let sc = trows(&format!("{dir}/score_final_20.tsv"));
+    let sc = trows(&format!("{dir}/score_final_20_exact4.tsv"));
     // (variant, level) -> (right, scored, withheld or not judged)
     let tot = |var: &str, lev: &str| -> (i64, i64, i64) {
         sc.iter().filter(|r| r["variant"] == var && r["level"] == lev).fold((0, 0, 0), |a, r| (a.0 + iv(r, "right"), a.1 + iv(r, "scored"), a.2 + r["released_or_unjudged"].parse::<i64>().unwrap_or(0)))

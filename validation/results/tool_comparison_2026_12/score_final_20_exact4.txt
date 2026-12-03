@@ -1,0 +1,241 @@
+# Endauswertung 20 Proben, Vier-Felder-Wertung exakt (EXACT4=1): ein 4-Feld-Name zählt nur als richtig, wenn der Haplotyp mit diesem DB-Allel identisch ist (Spalte 4 der Wahrheit = 0)
+
+## hla-wgs (bester Kandidat)
+erwartet 320, nicht abgedeckt 0
+  1 Felder: 320/320 = 100.0 % [98.8–100.0], falsch 0, nicht bewertbar 0
+  2 Felder: 320/320 = 100.0 % [98.8–100.0], falsch 0, nicht bewertbar 0
+  3 Felder: 317/318 = 99.7 % [98.2–99.9], falsch 1, nicht bewertbar 2
+  4 Felder: 275/314 = 87.6 % [83.5–90.8], falsch 39, nicht bewertbar 6
+  G Felder: 318/319 = 99.7 % [98.2–99.9], falsch 1, nicht bewertbar 1
+  # falsch 4 HG01960 DRB1 Ruf DRB1*13:01:01:01 Wahrheit ['DRB1*13:01:01:10', 'DRB1*13:01:01:18', 'd=57']
+  # falsch 4 HG01960 DRB1 Ruf DRB1*07:01:01:04 Wahrheit ['DRB1*07:01:01:04', 'd=1']
+  # falsch 4 HG01960 DPB1 Ruf DPB1*104:01:01:02 Wahrheit ['DPB1*104:01:01:02', 'd=1']
+  # falsch 4 HG01884 C Ruf C*07:18:01:01 Wahrheit ['C*07:18:04', 'C*07:18:15', 'C*07:18:14', 'd=1']
+  # falsch 4 HG01884 DRB1 Ruf DRB1*13:01:01:01 Wahrheit ['DRB1*13:01:01:10', 'DRB1*13:01:01:18', 'd=55']
+  # falsch 4 HG01884 DQA1 Ruf DQA1*05:05:01:53 Wahrheit ['DQA1*05:05:01:53', 'd=2']
+  # falsch 4 HG01884 DPB1 Ruf DPB1*104:01:01:02 Wahrheit ['DPB1*104:01:01:02', 'd=1']
+  # falsch 4 HG01884 DPB1 Ruf DPB1*02:01:02:26 Wahrheit ['DPB1*02:01:02:26', 'd=1']
+  # falsch 4 NA19909 DRB1 Ruf DRB1*03:02:01:01 Wahrheit ['DRB1*03:02:01:01', 'd=1']
+  # falsch 4 NA19909 DRB1 Ruf DRB1*03:02:01:01 Wahrheit ['DRB1*03:02:01:01', 'd=1']
+  # falsch 4 NA19700 DRB1 Ruf DRB1*09:01:02:07 Wahrheit ['DRB1*09:01:02:07', 'd=4']
+  # falsch 4 HG04160 DQA1 Ruf DQA1*01:02:01:03 Wahrheit ['DQA1*01:02:01:03', 'd=1']
+  # falsch 4 HG04160 DPA1 Ruf DPA1*02:07:01:04 Wahrheit ['DPA1*02:07:01:04', 'DPA1*02:07:02', 'DPA1*02:07:03', 'd=1']
+  # falsch 4 HG04187 DRB1 Ruf DRB1*11:01:01:10 Wahrheit ['DRB1*11:01:01:10', 'd=5']
+  # falsch 4 HG04187 DQA1 Ruf DQA1*05:09:01:02 Wahrheit ['DQA1*05:09:01:03', 'd=0']
+  # falsch 4 HG04187 DQA1 Ruf DQA1*05:01:01:03 Wahrheit ['DQA1*05:01:01:01', 'DQA1*05:01:01:02', 'DQA1*05:01:01:03', 'd=1']
+  # falsch 4 HG02392 DRB1 Ruf DRB1*15:02:01:05 Wahrheit ['DRB1*15:02:01:05', 'd=1']
+  # falsch 3 HG02392 DQB1 Ruf DQB1*05:02:02 Wahrheit ['DQB1*05:02:01:01']
+  # falsch G HG02392 DQB1 Ruf DQB1*05:02:02 Wahrheit ['DQB1*05:02:01:01']
+  # falsch 4 NA18570 DRB1 Ruf DRB1*11:01:01:10 Wahrheit ['DRB1*11:01:01:10', 'd=2']
+  # falsch 4 NA18570 DRB1 Ruf DRB1*04:04:01:05 Wahrheit ['DRB1*04:04:01:04', 'd=4']
+  # falsch 4 NA18570 DQA1 Ruf DQA1*05:05:01:01 Wahrheit ['DQA1*05:05:01:02', 'd=0']
+  # falsch 4 NA18570 DPB1 Ruf DPB1*02:01:02:29 Wahrheit ['DPB1*02:01:02:29', 'DPB1*02:01:02:30', 'd=4']
+  # falsch 4 NA18565 DRB1 Ruf DRB1*09:01:02:04 Wahrheit ['DRB1*09:01:02:04', 'DRB1*09:01:02:10', 'd=1']
+  # falsch 4 NA18565 DRB1 Ruf DRB1*12:02:01:03 Wahrheit ['DRB1*12:02:01:05', 'd=3']
+  # falsch 4 HG00706 C Ruf C*08:01:01:01 Wahrheit ['C*08:01:01:01', 'C*08:01:01:02', 'C*08:01:36', 'd=1']
+  # falsch 4 HG00706 C Ruf C*03:04:01:12 Wahrheit ['C*03:04:01:02', 'd=0']
+  # falsch 4 HG00706 DRB1 Ruf DRB1*15:01:01:03 Wahrheit ['DRB1*15:01:01:03', 'd=1']
+  # falsch 4 HG00706 DRB1 Ruf DRB1*15:01:01:04 Wahrheit ['DRB1*15:01:01:04', 'd=1']
+  # falsch 4 HG00408 DRB1 Ruf DRB1*14:54:01:10 Wahrheit ['DRB1*14:54:01:11', 'd=1']
+  # falsch 4 HG01496 DRB1 Ruf DRB1*04:03:01:01 Wahrheit ['DRB1*04:03:01:03', 'd=3']
+  # falsch 4 HG01261 DQA1 Ruf DQA1*04:01:01:02 Wahrheit ['DQA1*04:01:01:09', 'd=0']
+  # falsch 4 HG03270 DRB1 Ruf DRB1*11:01:02:03 Wahrheit ['DRB1*11:01:02:03', 'd=4']
+  # falsch 4 HG03270 DQA1 Ruf DQA1*01:02:01:02 Wahrheit ['DQA1*01:02:01:02', 'd=1']
+  # falsch 4 HG02922 B Ruf B*18:01:01:52 Wahrheit ['B*18:01:01:52', 'B*18:01:35', 'B*18:01:01:89', 'd=1']
+  # falsch 4 HG02922 DQA1 Ruf DQA1*04:01:02:01 Wahrheit ['DQA1*04:01:02:02', 'd=0']
+  # falsch 4 HG00344 DPA1 Ruf DPA1*01:03:01:04 Wahrheit ['DPA1*01:03:01:04', 'd=1']
+  # falsch 4 HG00321 DRB1 Ruf DRB1*08:01:01:01 Wahrheit ['DRB1*08:01:01:01', 'd=2']
+  # falsch 4 HG00128 DRB1 Ruf DRB1*12:01:01:04 Wahrheit ['DRB1*12:01:01:14', 'd=2']
+  # falsch 4 HG00128 DQA1 Ruf DQA1*05:05:01:03 Wahrheit ['DQA1*05:05:01:15', 'd=0']
+  # falsch 4 HG00099 DQA1 Ruf DQA1*05:05:01:01 Wahrheit ['DQA1*05:05:01:02', 'd=0']
+
+## hla-wgs (nur freigegeben)
+erwartet 320, nicht abgedeckt 0
+  1 Felder: 320/320 = 100.0 % [98.8–100.0], falsch 0, nicht bewertbar 0, nicht freigegeben 0 (Freigaberate 100.0 %)
+  2 Felder: 320/320 = 100.0 % [98.8–100.0], falsch 0, nicht bewertbar 0, nicht freigegeben 0 (Freigaberate 100.0 %)
+  3 Felder: 315/316 = 99.7 % [98.2–99.9], falsch 1, nicht bewertbar 0, nicht freigegeben 4 (Freigaberate 98.8 %)
+  4 Felder: 254/258 = 98.4 % [96.1–99.4], falsch 4, nicht bewertbar 0, nicht freigegeben 62 (Freigaberate 80.6 %)
+  G Felder: 316/317 = 99.7 % [98.2–99.9], falsch 1, nicht bewertbar 3, nicht freigegeben 0 (Freigaberate 100.0 %)
+  # falsch 4 HG02392 DRB1 Ruf DRB1*15:02:01:05 Wahrheit ['DRB1*15:02:01:05', 'd=1']
+  # falsch 3 HG02392 DQB1 Ruf DQB1*05:02:02 Wahrheit ['DQB1*05:02:01:01']
+  # falsch G HG02392 DQB1 Ruf DQB1*05:02:02 Wahrheit ['DQB1*05:02:01:01']
+  # falsch 4 NA18570 DPB1 Ruf DPB1*02:01:02:29 Wahrheit ['DPB1*02:01:02:29', 'DPB1*02:01:02:30', 'd=4']
+  # falsch 4 HG00706 C Ruf C*08:01:01:01 Wahrheit ['C*08:01:01:01', 'C*08:01:01:02', 'C*08:01:36', 'd=1']
+  # falsch 4 HG03270 DQA1 Ruf DQA1*01:02:01:02 Wahrheit ['DQA1*01:02:01:02', 'd=1']
+
+## T1K
+erwartet 320, nicht abgedeckt 0
+  1 Felder: 320/320 = 100.0 % [98.8–100.0], falsch 0, nicht bewertbar 0
+  2 Felder: 319/320 = 99.7 % [98.3–99.9], falsch 1, nicht bewertbar 0
+  3 Felder: 316/317 = 99.7 % [98.2–99.9], falsch 1, nicht bewertbar 3
+  4 Felder: 0/0 = nan % [nan–nan], falsch 0, nicht bewertbar 320
+  G Felder: 319/319 = 100.0 % [98.8–100.0], falsch 0, nicht bewertbar 1
+  # falsch 3 HG02391 DPB1 Ruf DPB1*02:01:34 Wahrheit ['DPB1*02:01:02:11']
+  # falsch 2 NA18570 B Ruf B*15:542 Wahrheit ['B*15:01:01:01']
+
+## OptiType
+erwartet 320, nicht abgedeckt 200
+  1 Felder: 120/120 = 100.0 % [96.9–100.0], falsch 0, nicht bewertbar 0
+  2 Felder: 117/120 = 97.5 % [92.9–99.1], falsch 3, nicht bewertbar 0
+  3 Felder: 0/0 = nan % [nan–nan], falsch 0, nicht bewertbar 120
+  4 Felder: 0/0 = nan % [nan–nan], falsch 0, nicht bewertbar 120
+  G Felder: 53/53 = 100.0 % [93.2–100.0], falsch 0, nicht bewertbar 67
+  # falsch 2 HG01884 C Ruf C*07:01 Wahrheit ['C*18:02:01:01']
+  # falsch 2 HG01884 C Ruf C*18:01 Wahrheit ['C*07:18:04', 'C*07:18:15', 'C*07:18:14']
+  # falsch 2 HG01261 B Ruf B*51:01 Wahrheit ['B*51:193:01']
+
+## HISAT-genotype
+erwartet 320, nicht abgedeckt 0
+  1 Felder: 315/320 = 98.4 % [96.4–99.3], falsch 5, nicht bewertbar 0
+  2 Felder: 312/320 = 97.5 % [95.1–98.7], falsch 8, nicht bewertbar 0
+  3 Felder: 282/286 = 98.6 % [96.5–99.5], falsch 4, nicht bewertbar 34
+  4 Felder: 112/179 = 62.6 % [55.3–69.3], falsch 67, nicht bewertbar 141
+  G Felder: 306/313 = 97.8 % [95.5–98.9], falsch 7, nicht bewertbar 7
+  # falsch 4 HG01960 B Ruf B*35:01:01:02 Wahrheit ['B*35:01:01:61', 'd=0']
+  # falsch 4 HG01960 B Ruf B*35:01:01:02 Wahrheit ['B*35:01:01:06', 'd=0']
+  # falsch 4 HG01960 C Ruf C*04:01:01:01 Wahrheit ['C*04:01:01:14', 'd=0']
+  # falsch 4 HG01960 C Ruf C*04:01:01:01 Wahrheit ['C*04:01:01:14', 'd=0']
+  # falsch 4 HG01960 DRB1 Ruf DRB1*13:01:01:01 Wahrheit ['DRB1*13:01:01:10', 'DRB1*13:01:01:18', 'd=57']
+  # falsch 4 HG01960 DRB1 Ruf DRB1*07:01:01:01 Wahrheit ['DRB1*07:01:01:04', 'd=1']
+  # falsch 4 HG01960 DQA1 Ruf DQA1*01:02:01:04 Wahrheit ['DQA1*01:02:01:14', 'd=0']
+  # falsch 4 HG01960 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*01:03:01:34', 'd=0']
+  # falsch 4 HG01884 B Ruf B*57:03:01:01 Wahrheit ['B*57:03:01:05', 'd=0']
+  # falsch 4 HG01884 B Ruf B*35:01:01:01 Wahrheit ['B*35:01:01:06', 'd=0']
+  # falsch 4 HG01884 DRB1 Ruf DRB1*13:01:01:01 Wahrheit ['DRB1*13:01:01:10', 'DRB1*13:01:01:18', 'd=55']
+  # falsch 4 HG01884 DQA1 Ruf DQA1*01:02:01:04 Wahrheit ['DQA1*01:02:01:14', 'd=0']
+  # falsch 4 HG01884 DQA1 Ruf DQA1*05:05:01:01 Wahrheit ['DQA1*05:05:01:53', 'd=2']
+  # falsch 4 HG01884 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*01:03:01:34', 'd=0']
+  # falsch 4 HG01884 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*01:03:01:35', 'd=0']
+  # falsch 1 HG01884 DPB1 Ruf DPB1*124:01 Wahrheit ['DPB1*02:01:02:26']
+  # falsch 2 HG01884 DPB1 Ruf DPB1*124:01 Wahrheit ['DPB1*02:01:02:26']
+  # falsch G HG01884 DPB1 Ruf DPB1*104:01 Wahrheit ['DPB1*02:01:02:26']
+  # falsch 2 NA19909 DRB1 Ruf DRB1*03:74 Wahrheit ['DRB1*03:02:01:01']
+  # falsch 3 NA19700 DRB1 Ruf DRB1*11:04:01 Wahrheit ['DRB1*11:04:02']
+  # falsch G NA19700 DRB1 Ruf DRB1*11:04:01 Wahrheit ['DRB1*11:04:02']
+  # falsch 4 NA19700 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*01:03:01:34', 'd=0']
+  # falsch 4 NA19700 DPA1 Ruf DPA1*01:03:01:04 Wahrheit ['DPA1*01:03:01:24', 'd=0']
+  # falsch 1 NA19700 DPB1 Ruf DPB1*124:01 Wahrheit ['DPB1*835:01:01:03']
+  # falsch 2 NA19700 DPB1 Ruf DPB1*124:01 Wahrheit ['DPB1*835:01:01:03']
+  # falsch G NA19700 DPB1 Ruf DPB1*104:01 Wahrheit ['DPB1*835:01:01:03']
+  # falsch 4 HG04160 DRB1 Ruf DRB1*10:01:01:01 Wahrheit ['DRB1*10:01:01:03', 'd=0']
+  # falsch 4 HG04160 DQA1 Ruf DQA1*01:02:01:03 Wahrheit ['DQA1*01:02:01:03', 'd=1']
+  # falsch 4 HG04160 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*01:03:01:03', 'd=0']
+  # falsch 1 HG04160 DPB1 Ruf DPB1*350:01 Wahrheit ['DPB1*03:01:01:01']
+  # falsch 2 HG04160 DPB1 Ruf DPB1*350:01 Wahrheit ['DPB1*03:01:01:01']
+  # falsch 4 HG04160 DPB1 Ruf DPB1*04:01:01:01 Wahrheit ['DPB1*03:01:01:01', 'd=0']
+  # falsch G HG04160 DPB1 Ruf DPB1*04:01:01:01 Wahrheit ['DPB1*03:01:01:01']
+  # falsch 4 HG04187 C Ruf C*04:01:01:01 Wahrheit ['C*04:01:01:178', 'd=0']
+  # falsch 4 HG04187 DRB1 Ruf DRB1*11:01:01:01 Wahrheit ['DRB1*11:01:01:10', 'd=5']
+  # falsch 4 HG04187 DRB1 Ruf DRB1*03:01:01:02 Wahrheit ['DRB1*03:01:01:03', 'd=0']
+  # falsch 4 HG04187 DQA1 Ruf DQA1*05:01:01:02 Wahrheit ['DQA1*05:01:01:01', 'DQA1*05:01:01:02', 'DQA1*05:01:01:03', 'd=1']
+  # falsch 2 HG04187 DQB1 Ruf DQB1*02:01:01 Wahrheit ['DQB1*02:07:01']
+  # falsch 3 HG04187 DQB1 Ruf DQB1*02:01:01 Wahrheit ['DQB1*02:07:01']
+  # falsch G HG04187 DQB1 Ruf DQB1*02:01:01 Wahrheit ['DQB1*02:07:01']
+  # falsch 4 HG04187 DPA1 Ruf DPA1*02:01:01:01 Wahrheit ['DPA1*02:01:01:03', 'd=0']
+  # falsch 4 HG02391 DRB1 Ruf DRB1*15:01:01:02 Wahrheit ['DRB1*16:02:01:05', 'd=0']
+  # falsch 4 HG02391 DRB1 Ruf DRB1*16:02:01:02 Wahrheit ['DRB1*15:01:01:03', 'd=0']
+  # falsch 4 HG02392 C Ruf C*04:01:01:01 Wahrheit ['C*04:01:01:14', 'd=0']
+  # falsch 4 HG02392 DRB1 Ruf DRB1*15:02:01:01 Wahrheit ['DRB1*15:02:01:05', 'd=1']
+  # falsch 4 HG02392 DRB1 Ruf DRB1*15:01:01:02 Wahrheit ['DRB1*15:01:01:03', 'd=0']
+  # falsch G HG02392 DRB1 Ruf DRB1*15:02:01:01 Wahrheit ['DRB1*15:02:01:05']
+  # falsch 2 HG02392 DQA1 Ruf DQA1*01:02:02 Wahrheit ['DQA1*01:01:01:07']
+  # falsch 3 HG02392 DQA1 Ruf DQA1*01:02:01:03 Wahrheit ['DQA1*01:01:01:07']
+  # falsch 4 HG02392 DQA1 Ruf DQA1*01:02:01:03 Wahrheit ['DQA1*01:02:02:01', 'd=0']
+  # falsch G HG02392 DQA1 Ruf DQA1*01:02:02 Wahrheit ['DQA1*01:01:01:07']
+  # falsch 3 HG02392 DQB1 Ruf DQB1*05:01:01:03 Wahrheit ['DQB1*05:01:24:01']
+  # falsch 4 HG02392 DQB1 Ruf DQB1*05:01:01:03 Wahrheit ['DQB1*05:01:24:01', 'd=0']
+  # falsch 1 HG02392 DPB1 Ruf DPB1*135:01 Wahrheit ['DPB1*13:01:01:06']
+  # falsch 1 HG02392 DPB1 Ruf DPB1*519:01 Wahrheit ['DPB1*05:01:01:01']
+  # falsch 2 HG02392 DPB1 Ruf DPB1*135:01 Wahrheit ['DPB1*13:01:01:06']
+  # falsch 2 HG02392 DPB1 Ruf DPB1*519:01 Wahrheit ['DPB1*05:01:01:01']
+  # falsch 4 NA18570 DRB1 Ruf DRB1*11:01:01:01 Wahrheit ['DRB1*11:01:01:10', 'd=2']
+  # falsch 4 NA18570 DQA1 Ruf DQA1*05:05:01:01 Wahrheit ['DQA1*03:01:01:01', 'DQA1*03:100N', 'd=0']
+  # falsch 4 NA18570 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*02:02:02:01', 'd=0']
+  # falsch 4 NA18565 DQB1 Ruf DQB1*03:01:01:03 Wahrheit ['DQB1*03:01:01:71', 'd=0']
+  # falsch 4 NA18565 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*01:03:01:83', 'd=0']
+  # falsch 4 HG00706 C Ruf C*03:04:01:01 Wahrheit ['C*03:04:01:02', 'd=0']
+  # falsch 4 HG00706 DRB1 Ruf DRB1*15:01:01:02 Wahrheit ['DRB1*15:01:01:03', 'd=1']
+  # falsch 4 HG00706 DRB1 Ruf DRB1*15:01:01:04 Wahrheit ['DRB1*15:01:01:04', 'd=1']
+  # falsch 4 HG00408 DRB1 Ruf DRB1*15:01:01:02 Wahrheit ['DRB1*14:54:01:11', 'd=1']
+  # falsch 4 HG01496 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*01:03:01:15', 'd=0']
+  # falsch 4 HG01261 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*01:03:01:15', 'd=0']
+  # falsch 4 HG01261 DPA1 Ruf DPA1*01:03:01:05 Wahrheit ['DPA1*01:03:01:15', 'd=0']
+  # falsch 4 HG03270 C Ruf C*04:01:01:01 Wahrheit ['C*07:02:01:193', 'd=0']
+  # falsch 4 HG03270 C Ruf C*07:02:01:01 Wahrheit ['C*04:01:01:75', 'd=0']
+  # falsch 4 HG03270 DQA1 Ruf DQA1*01:02:01:02 Wahrheit ['DQA1*01:02:01:02', 'd=1']
+  # falsch 4 HG03270 DQB1 Ruf DQB1*06:02:01:01 Wahrheit ['DQB1*06:02:01:04', 'd=0']
+  # falsch 4 HG02922 B Ruf B*18:01:01:02 Wahrheit ['B*15:10:01:01', 'd=0']
+  # falsch 4 HG02922 DQA1 Ruf DQA1*04:01:02:01 Wahrheit ['DQA1*04:01:02:02', 'd=0']
+  # falsch 4 HG02922 DQB1 Ruf DQB1*06:02:01:01 Wahrheit ['DQB1*06:02:01:06', 'd=0']
+  # falsch 4 HG00344 C Ruf C*07:02:01:09 Wahrheit ['C*07:02:01:186', 'd=0']
+  # falsch 4 HG00344 DRB1 Ruf DRB1*15:01:01:02 Wahrheit ['DRB1*15:01:01:07', 'd=0']
+  # falsch 4 HG00344 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*02:06:01:01', 'd=0']
+  # falsch 4 HG00344 DPB1 Ruf DPB1*04:01:01:02 Wahrheit ['DPB1*04:01:01:03', 'd=0']
+  # falsch 4 HG00321 DRB1 Ruf DRB1*15:01:01:02 Wahrheit ['DRB1*08:01:01:01', 'd=2']
+  # falsch 4 HG00321 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*01:03:01:02', 'd=0']
+  # falsch 4 HG00321 DPA1 Ruf DPA1*01:03:01:05 Wahrheit ['DPA1*01:03:01:02', 'd=0']
+  # falsch 4 HG00128 DRB1 Ruf DRB1*12:01:01:03 Wahrheit ['DRB1*12:01:01:14', 'd=2']
+  # falsch 4 HG00128 DQA1 Ruf DQA1*05:05:01:06 Wahrheit ['DQA1*01:01:01:01', 'd=0']
+  # falsch 4 HG00128 DQA1 Ruf DQA1*01:01:01:03 Wahrheit ['DQA1*05:05:01:15', 'd=0']
+  # falsch 4 HG00128 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*01:03:01:02', 'd=0']
+  # falsch 4 HG00099 C Ruf C*07:04:01:01 Wahrheit ['C*07:04:01:03', 'd=0']
+  # falsch 4 HG00099 DRB1 Ruf DRB1*11:01:01:01 Wahrheit ['DRB1*11:01:01:03', 'd=0']
+  # falsch 4 HG00099 DQA1 Ruf DQA1*05:05:01:01 Wahrheit ['DQA1*05:05:01:02', 'd=0']
+  # falsch 4 HG00099 DPA1 Ruf DPA1*01:03:01:01 Wahrheit ['DPA1*02:01:02:02', 'd=0']
+
+## Kourami
+erwartet 320, nicht abgedeckt 80
+  1 Felder: 240/240 = 100.0 % [98.4–100.0], falsch 0, nicht bewertbar 0
+  2 Felder: 221/240 = 92.1 % [88.0–94.9], falsch 19, nicht bewertbar 0
+  3 Felder: 205/233 = 88.0 % [83.2–91.6], falsch 28, nicht bewertbar 7
+  4 Felder: 0/0 = nan % [nan–nan], falsch 0, nicht bewertbar 240
+  G Felder: 237/238 = 99.6 % [97.7–99.9], falsch 1, nicht bewertbar 2
+  # falsch 2 HG01960 A Ruf A*34:08 Wahrheit ['A*34:02:01:01']
+  # falsch 2 HG01960 DQB1 Ruf DQB1*02:01:01G Wahrheit ['DQB1*02:02:01:01']
+  # falsch 3 HG01960 DQB1 Ruf DQB1*02:01:01G Wahrheit ['DQB1*02:02:01:01']
+  # falsch 2 HG01884 C Ruf C*07:01:01G Wahrheit ['C*18:02:01:01']
+  # falsch 2 HG01884 C Ruf C*18:01:01G Wahrheit ['C*07:18:04', 'C*07:18:15', 'C*07:18:14']
+  # falsch 3 HG01884 C Ruf C*07:01:01G Wahrheit ['C*18:02:01:01']
+  # falsch 3 HG01884 C Ruf C*18:01:01G Wahrheit ['C*07:18:04', 'C*07:18:15', 'C*07:18:14']
+  # falsch 2 HG01884 DQA1 Ruf DQA1*05:01:01G Wahrheit ['DQA1*05:05:01:53']
+  # falsch 3 HG01884 DQA1 Ruf DQA1*05:01:01G Wahrheit ['DQA1*05:05:01:53']
+  # falsch 2 HG01884 DQB1 Ruf DQB1*03:01:01G Wahrheit ['DQB1*03:19:01:01']
+  # falsch 3 HG01884 DQB1 Ruf DQB1*03:01:01G Wahrheit ['DQB1*03:19:01:01']
+  # falsch 2 NA19700 DQA1 Ruf DQA1*03:01:01G Wahrheit ['DQA1*03:03:01:01']
+  # falsch 3 NA19700 DQA1 Ruf DQA1*01:02:01G Wahrheit ['DQA1*01:02:02:02']
+  # falsch 3 NA19700 DQA1 Ruf DQA1*03:01:01G Wahrheit ['DQA1*03:03:01:01']
+  # falsch 2 NA19700 DQB1 Ruf DQB1*02:01:01G Wahrheit ['DQB1*02:02:01:02']
+  # falsch 3 NA19700 DQB1 Ruf DQB1*02:01:01G Wahrheit ['DQB1*02:02:01:02']
+  # falsch 3 HG04160 C Ruf C*15:05:01G Wahrheit ['C*15:05:02:01']
+  # falsch 2 HG04160 DQA1 Ruf DQA1*01:01:01G Wahrheit ['DQA1*01:05:01:01']
+  # falsch 3 HG04160 DQA1 Ruf DQA1*01:01:01G Wahrheit ['DQA1*01:05:01:01']
+  # falsch 2 HG04187 DQA1 Ruf DQA1*05:01:01G Wahrheit ['DQA1*05:09:01:03']
+  # falsch 3 HG04187 DQA1 Ruf DQA1*05:01:01G Wahrheit ['DQA1*05:09:01:03']
+  # falsch 3 HG02391 B Ruf B*40:01:01G Wahrheit ['B*40:01:02:04']
+  # falsch 3 HG02391 DQA1 Ruf DQA1*01:02:01G Wahrheit ['DQA1*01:02:02:01']
+  # falsch 3 HG02392 B Ruf B*40:01:01G Wahrheit ['B*40:01:02:04']
+  # falsch 3 HG02392 DQA1 Ruf DQA1*01:02:01G Wahrheit ['DQA1*01:02:02:01']
+  # falsch 3 HG02392 DQB1 Ruf DQB1*05:01:01G Wahrheit ['DQB1*05:01:24:01']
+  # falsch 3 HG02392 DQB1 Ruf DQB1*05:02:02 Wahrheit ['DQB1*05:02:01:01']
+  # falsch G HG02392 DQB1 Ruf DQB1*05:02:02 Wahrheit ['DQB1*05:02:01:01']
+  # falsch 2 NA18570 DQA1 Ruf DQA1*05:01:01G Wahrheit ['DQA1*05:05:01:02']
+  # falsch 3 NA18570 DQA1 Ruf DQA1*05:01:01G Wahrheit ['DQA1*05:05:01:02']
+  # falsch 2 NA18565 DQA1 Ruf DQA1*03:01:01G Wahrheit ['DQA1*03:02:01:01']
+  # falsch 3 NA18565 DQA1 Ruf DQA1*03:01:01G Wahrheit ['DQA1*03:02:01:01']
+  # falsch 2 HG00408 DRB1 Ruf DRB1*14:01:01G Wahrheit ['DRB1*14:54:01:11']
+  # falsch 3 HG00408 DRB1 Ruf DRB1*14:01:01G Wahrheit ['DRB1*14:54:01:11']
+  # falsch 2 HG00408 DQA1 Ruf DQA1*01:01:01G Wahrheit ['DQA1*01:04:01:01']
+  # falsch 3 HG00408 DQA1 Ruf DQA1*01:01:01G Wahrheit ['DQA1*01:04:01:01']
+  # falsch 2 HG01261 B Ruf B*51:01:01G Wahrheit ['B*51:193:01']
+  # falsch 3 HG01261 B Ruf B*51:01:01G Wahrheit ['B*51:193:01']
+  # falsch 2 HG01261 DQA1 Ruf DQA1*03:01:01G Wahrheit ['DQA1*03:02:01:01']
+  # falsch 3 HG01261 DQA1 Ruf DQA1*03:01:01G Wahrheit ['DQA1*03:02:01:01']
+  # falsch 3 HG02922 DQA1 Ruf DQA1*04:01:01G Wahrheit ['DQA1*04:01:02:02']
+  # falsch 2 HG02922 DQB1 Ruf DQB1*03:01:01G Wahrheit ['DQB1*03:19:01:01']
+  # falsch 3 HG02922 DQB1 Ruf DQB1*03:01:01G Wahrheit ['DQB1*03:19:01:01']
+  # falsch 3 HG00321 B Ruf B*40:01:01G Wahrheit ['B*40:01:02:04']
+  # falsch 2 HG00128 DQA1 Ruf DQA1*05:01:01G Wahrheit ['DQA1*05:05:01:15']
+  # falsch 3 HG00128 DQA1 Ruf DQA1*05:01:01G Wahrheit ['DQA1*05:05:01:15']
+  # falsch 2 HG00099 DQA1 Ruf DQA1*05:01:01G Wahrheit ['DQA1*05:05:01:02']
+  # falsch 3 HG00099 DQA1 Ruf DQA1*05:01:01G Wahrheit ['DQA1*05:05:01:02']
+

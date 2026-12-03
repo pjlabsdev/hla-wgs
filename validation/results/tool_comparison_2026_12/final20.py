@@ -21,10 +21,14 @@ def wilson(k, n):
     return (100 * (c - h), 100 * (c + h))
 
 truth = collections.defaultdict(dict)
+dist = {}   # differences between the assembled haplotype and its nearest database allele
+# EXACT4=1: a four-field name is right only if the haplotype is identical to that database allele
+EXACT4 = os.environ.get('EXACT4') == '1'
 for l in open(S + '/data/truth4.tsv'):
     r = l.rstrip('\n').split('\t')
     if len(r) < 5 or r[2] == '_done' or r[3] == '-': continue
     truth[(r[0], r[2])][r[1]] = [x for x in r[4].split(',') if x]
+    dist[(r[0], r[2], r[1])] = int(r[3])
 
 gmap, gnames = {}, set()
 for l in open(S + '/data/hla_nom_g_3.66.txt'):
@@ -74,7 +78,7 @@ def score(tool, getcalls, released=False):
             if not c or any(x in ('-', '') for x in c): e['not_covered'] += len(hh); continue
             if len(c) != len(hh): e['count_mismatch'] += len(hh); continue
             for k in [1, 2, 3, 4, 'G']:
-                def ok(n, h):
+                def ok(n, h, exact=EXACT4):
                     names = th[h]
                     if k == 'G':
                         cg = gof(n); tg = {gof(x) for x in names} - {None}
@@ -88,10 +92,11 @@ def score(tool, getcalls, released=False):
                         return False if k <= 2 else None
                     deep = [x for x in names if nf(x) >= k]
                     if not deep: return None
+                    if exact and k == 4 and dist[(s, g, h)] > 0: return False
                     return any(cut(x, k) == cut(nn, k) for x in deep)
                 best, bs = None, -1
                 for pm in itertools.permutations(range(len(c))):
-                    v = sum(1 for i, h in zip(pm, hh) if ok(c[i], h) is True)
+                    v = sum(1 for i, h in zip(pm, hh) if ok(c[i], h, False) is True)   # pairing by name
                     if v > bs: bs, best = v, pm
                 for i, h in zip(best, hh):
                     o = ok(c[i], h)
@@ -100,7 +105,7 @@ def score(tool, getcalls, released=False):
                     elif o == 'oldG': e['oldG'] += 1
                     else:
                         e[f'n{k}'] += 1; e[f'ok{k}'] += bool(o)
-                        if not o: bad.append((k, s, g, c[i], th[h][:3]))
+                        if not o: bad.append((k, s, g, c[i], th[h][:3] + ([f'd={dist[(s, g, h)]}'] if EXACT4 and k == 4 else [])))
     return st_, bad
 
 def hisat_calls(s):
@@ -161,6 +166,6 @@ def times(path, samples):
     return out
 txt.append('\n## Zeiten intern, Proben 15-20'); txt += times(I + '/times.tsv', set(SAMPLES[14:20])); txt.append('\n## HISAT-genotype HG00408 Versuch 3 (intern)'); txt += times(I + '/times.tsv', {'HG00408'})
 txt.append('\n## Zeiten SSD, Proben 1-14 (USB 2)'); txt += times(S + '/times.tsv', set(SAMPLES[:14]))
-open(I + '/eval/score_final_20.txt', 'w').write('\n'.join(txt) + '\n')
-open(I + '/eval/score_final_20.tsv', 'w').write('\n'.join(tsv) + '\n')
+open(I + '/eval/score_final_20' + ('_exact4' if EXACT4 else '') + '.txt', 'w').write('\n'.join(txt) + '\n')
+open(I + '/eval/score_final_20' + ('_exact4' if EXACT4 else '') + '.tsv', 'w').write('\n'.join(tsv) + '\n')
 print('\n'.join(t for t in txt if not t.startswith('  # falsch')))
