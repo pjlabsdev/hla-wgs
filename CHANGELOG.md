@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Author ORCID (0009-0001-3351-1179) also in the README citation and in the citation line of `PREFIX.html`.
+
 ## 1.3.0 (2026-12-03)
 
 - Measured error with every call. Each released call carries how often calls of the same gene, released to the same number of fields, were wrong in 169 genomes with assembly truth (`measured_error` in `PREFIX.json`, a line in the allele box of `PREFIX.html`; 95 % Wilson interval). Pooled: two fields 1 of 4980, three fields 9 of 4719, four fields 40 of 3841 (1.04 %); four fields per gene from 0 of 317 (HLA-A) to 8 of 53 (DRB1). The development rate did not understate the held-out rate in any of 52 gene and field rows. Above a lead of about 10 the four-field error does not fall further: the remaining errors are systematic. New `hla-wgs-validate calib`, `HLA_OBS` for `eval23`; see `validation/results/calibration`.

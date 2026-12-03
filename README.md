@@ -279,4 +279,6 @@ Jungwirth P. hla-wgs: HLA typing from whole-genome sequencing with a per-allele 
 certain. Version 1.2.0, 2026. https://doi.org/10.5281/zenodo.24509395 (this version; all versions:
 https://doi.org/10.5281/zenodo.24367469; 1.0.0: https://doi.org/10.5281/zenodo.24367470)
 
+Author: Peter Jungwirth, PJ Labs, ORCID [0009-0001-3351-1179](https://orcid.org/0009-0001-3351-1179)
+
 See also [CITATION.cff](CITATION.cff).
