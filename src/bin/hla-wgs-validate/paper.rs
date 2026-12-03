@@ -887,7 +887,7 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
 }
 
 pub fn main(a: &[&str]) {
-    let (mut version, mut date, mut doi, mut typ) = (env!("CARGO_PKG_VERSION").to_string(), "30 November 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None);
+    let (mut version, mut date, mut doi, mut typ) = (env!("CARGO_PKG_VERSION").to_string(), "3 December 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None);
     let mut i = 0;
     while i < a.len() {
         let v = a.get(i + 1).map(|s| s.to_string()).unwrap_or_else(|| panic!("{} needs a value", a[i]));
@@ -919,7 +919,7 @@ pub fn main(a: &[&str]) {
 
 #[cfg(feature = "paper")]
 fn pdf_bytes(src: &str, figs: &[(String, Vec<u8>)]) -> Vec<u8> {
-    crate::typ::pdf(src, figs, (2026, 11, 30))
+    crate::typ::pdf(src, figs, (2026, 12, 3))
 }
 
 #[cfg(not(feature = "paper"))]
