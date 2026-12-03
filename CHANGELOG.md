@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Result page: language and tab switch without a script (radio buttons and CSS), so the page also works where scripts are blocked; the script only remembers the language and copies the GL string. The result files are unchanged.
-- Software report: figure 5, box plots of wall time, CPU time and peak memory of every sample for hla-wgs and T1K (validation/results/timing_main.tsv). No number changes.
+- Software report: figure 5, box plots of wall time, CPU time and peak memory of every sample for hla-wgs and T1K (validation/results/timing_main.tsv). Box 25 % to 75 %, line at the median (quartiles interpolated), whiskers to the furthest sample within 1.5 x the interquartile range, every sample as a dot, round axis values, n in each row. No number changes.
 
 ## 1.3.0 (2026-12-03)
 
