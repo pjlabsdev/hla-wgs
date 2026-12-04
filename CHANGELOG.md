@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Report figures: one size of lettering as in the other PJ Labs reports (at least 6 pt in print, before about 5 pt); figure 2 has axis titles and the 95 % Wilson interval on every share in panel B; the figures of the four-field statements have an x axis in per cent and tell their groups apart by lightness (gold, black, grey, light grey) instead of green against red; both box plot figures are drawn the same way; the run-time figure of hla-wgs and T1K has a logarithmic time axis, and the text beside it now gives the median that the figure shows (hla-wgs 17 s wall and 59 s CPU, T1K 194 s and 613 s; it gave the means, 17 and 57 s, 197 and 629 s). No measured value changes.
 - Result page: the accent colour is the gold of the software report (#a88600; text accent #8a6e00, in the dark scheme #d7af00) instead of terracotta, as in all PJ Labs tools. The result files are unchanged.
 - README brought up to 1.3.0: measured error, expression markers and HLA-KIR pairs, the comparison with four other programs, the tables of 1.3.0, all result files, link to the research page; the laboratory comparison names its 967 samples (it said 1,101, the number typed in all); the citation names 1.3.0 with the DOI of all versions.
 - Result page: language and tab switch without a script (radio buttons and CSS), so the page also works where scripts are blocked; the script only remembers the language and copies the GL string. The result files are unchanged.

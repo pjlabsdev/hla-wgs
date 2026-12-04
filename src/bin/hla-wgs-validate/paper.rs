@@ -14,8 +14,6 @@ use std::collections::HashMap;
 const INK: &str = "#141413";
 const SUB: &str = "#56544C";
 const LINE: &str = "#D8D5CC";
-const OK: &str = "#2A7350";
-const BAD: &str = "#B3261E";
 const GOLD: &str = "#a88600";
 const GREY: &str = "#9A978E";
 const MONO: &str = "IBM Plex Mono";
@@ -35,12 +33,6 @@ enum N {
 }
 
 impl N {
-    fn f(self) -> f64 {
-        match self {
-            N::I(i) => i as f64,
-            N::F(f) => f,
-        }
-    }
     fn s(self) -> String {
         match self {
             N::I(i) => i.to_string(),
@@ -282,120 +274,32 @@ impl Data {
     }
 }
 
-// ------------------------------------------------------------------ figure 2: held-out comparison
-fn fig_heldout(d: &Data) -> String {
-    let mut b: Vec<String> = vec![];
-    let genes = ["A", "B", "C", "DRB1", "DQA1", "DQB1", "DPA1", "DPB1"];
-    let head = T { mono: true, weight: 500, ..T0 };
-    let tick = T { anchor: "end", fill: SUB, mono: true, weight: 400 };
-    let val = T { anchor: "middle", fill: INK, mono: true, weight: 400 };
-    b.push(text(8.0, 14.0, "A  Two-field errors per gene (150 held-out samples, 2 alleles each)", N::F(8.5), &head));
-    let (x0, y0, ph) = (40i64, 196i64, 150i64);
-    let tools = [("hla-wgs", GOLD), ("T1K", GREY)];
-    let errs: Vec<Vec<(i64, i64)>> = tools
-        .iter()
-        .map(|(t, _)| genes.iter().map(|g| frac(&d.strata.iter().find(|r| r["group"] == format!("gene {g}") && r["tool"] == *t).unwrap()["two_field"])).collect())
-        .collect();
-    let mut top = errs.iter().flatten().map(|(k, n)| n - k).max().unwrap();
-    if top == 0 {
-        top = 1;
-    }
-    for v in (0..=top).step_by(2) {
-        let y = y0 as f64 - (ph * v) as f64 / top as f64;
-        b.push(format!(r#"<line x1="{x0}" y1="{}" x2="{}" y2="{}" stroke="{LINE}" stroke-width="0.6"/>"#, f1(y), x0 + 304, f1(y)));
-        b.push(text((x0 - 5) as f64, y + 3.0, &v.to_string(), N::I(7), &tick));
-    }
-    for (i, g) in genes.iter().enumerate() {
-        let gx = x0 + 8 + i as i64 * 37;
-        for (j, (_, col)) in tools.iter().enumerate() {
-            let (k, n) = errs[j][i];
-            let e = n - k;
-            let bh = (ph * e) as f64 / top as f64;
-            let j = j as i64;
-            b.push(format!(r#"<rect x="{}" y="{}" width="12" height="{}" fill="{col}"/>"#, gx + j * 13, f1(y0 as f64 - bh), f1(bh.max(0.6))));
-            b.push(text((gx + j * 13 + 6) as f64, y0 as f64 - bh - 3.0, &e.to_string(), N::F(6.8), &val));
-        }
-        b.push(text(gx as f64 + 12.5, (y0 + 11) as f64, g, N::F(7.2), &val));
-    }
-    b.push(text(380.0, 14.0, "B  DRB3/4/5 copy number correct (%)", N::F(8.5), &head));
-    let x1 = 420i64;
-    for v in [0i64, 25, 50, 75, 100] {
-        let y = y0 as f64 - (ph * v) as f64 / 100.0;
-        b.push(format!(r#"<line x1="{x1}" y1="{}" x2="{}" y2="{}" stroke="{LINE}" stroke-width="0.6"/>"#, f1(y), x1 + 290, f1(y)));
-        b.push(text((x1 - 5) as f64, y + 3.0, &v.to_string(), N::I(7), &tick));
-    }
-    for (i, p) in ["EUR", "AFR", "EAS", "SAS", "AMR"].iter().enumerate() {
-        let gx = x1 + 12 + i as i64 * 56;
-        for (j, (t, col)) in tools.iter().enumerate() {
-            let (k, n) = d.st(p, t, "copy_number");
-            let bh = (ph * k) as f64 / n as f64;
-            let j = j as i64;
-            b.push(format!(r#"<rect x="{}" y="{}" width="18" height="{}" fill="{col}"/>"#, gx + j * 19, f1(y0 as f64 - bh), f1(bh)));
-            b.push(text((gx + j * 19 + 9) as f64, y0 as f64 - bh - 3.0, &format!("{:.0}", (100 * k) as f64 / n as f64), N::F(6.8), &val));
-        }
-        b.push(text(gx as f64 + 18.5, (y0 + 11) as f64, p, N::F(7.2), &val));
-        // the denominator of the share, so that a percentage is never shown without its count
-        let (_, n) = d.st(p, "hla-wgs", "copy_number");
-        b.push(text(gx as f64 + 18.5, (y0 + 20) as f64, &format!("n = {n}"), N::F(6.4), &T { anchor: "middle", fill: SUB, mono: true, weight: 400 }));
-    }
-    for (j, (t, col)) in [("hla-wgs", GOLD), ("T1K 1.0.10", GREY)].iter().enumerate() {
-        let j = j as i64;
-        b.push(format!(r#"<rect x="{}" y="{}" width="9" height="9" fill="{col}"/>"#, x0 + j * 80, y0 + 22));
-        b.push(text((x0 + j * 80 + 13) as f64, (y0 + 30) as f64, t, N::F(7.4), &T0));
-    }
-    svg(720, 232, &b)
+// ------------------------------------------------------------------ data figures: shared parts
+// sizes in units of a 760 wide drawing, the same as in the lpa-wgs and kir-wgs reports
+const W: i64 = 760;
+const S_TITLE: N = N::I(12);
+const S_LAB: N = N::F(10.5);
+const S_TICK: N = N::F(9.5);
+const S_LEG: N = N::I(10);
+const PALE: &str = "#D9D6CC";
+const T_HEAD: T = T { anchor: "start", fill: INK, mono: true, weight: 500 };
+const T_MID: T = T { anchor: "middle", fill: INK, mono: true, weight: 400 };
+const T_END: T = T { anchor: "end", fill: INK, mono: true, weight: 400 };
+const T_TICK: T = T { anchor: "middle", fill: SUB, mono: true, weight: 400 };
+const T_TICKE: T = T { anchor: "end", fill: SUB, mono: true, weight: 400 };
+const T_SUB: T = T { anchor: "start", fill: SUB, mono: true, weight: 400 };
+
+fn ln(x1: f64, y1: f64, x2: f64, y2: f64, c: &str, w: f64) -> String {
+    format!(r#"<line x1="{x1:.1}" y1="{y1:.1}" x2="{x2:.1}" y2="{y2:.1}" stroke="{c}" stroke-width="{w}"/>"#)
 }
 
-// ------------------------------------------------------------------ figure 3: four-field statements
-fn fig_four(e6: &Value, title: &str) -> String {
-    let rh = 13i64;
-    let h = 40 + rh * GENES.len() as i64 + 26;
-    let mut b = vec![text(8.0, 14.0, title, N::F(8.5), &T { mono: true, weight: 500, ..T0 })];
-    let (x0, bw) = (62i64, 520i64);
-    let cols = [
-        ("certain 4F, exact", OK),
-        ("certain 4F, not exact", BAD),
-        ("not certain, exact", "#A9C7B8"),
-        ("not certain, new or different", "#D9D6CC"),
-    ];
-    for (i, g) in GENES.iter().enumerate() {
-        let y = 26 + i as i64 * rh;
-        let n = gi(e6, g, "n");
-        let (s4e, s4, ex) = (gi(e6, g, "safe4_exact"), gi(e6, g, "safe4"), gi(e6, g, "exact"));
-        let mut parts = vec![s4e, s4 - s4e, ex - s4e];
-        parts.push(n - parts.iter().sum::<i64>());
-        b.push(text((x0 - 6) as f64, (y + 9) as f64, g, N::F(7.4), &T { anchor: "end", mono: true, ..T0 }));
-        // x starts as the int x0 and becomes a float; it is printed with .1f only
-        let mut x = x0 as f64;
-        for (v, (_, col)) in parts.iter().zip(cols.iter()) {
-            let ww = if n != 0 { (bw * v) as f64 / n as f64 } else { 0.0 };
-            if ww > 0.0 {
-                b.push(format!(r#"<rect x="{}" y="{y}" width="{}" height="{}" fill="{col}"/>"#, f1(x), f1(ww), rh - 3));
-            }
-            x += ww;
-        }
-        b.push(text((x0 + bw + 8) as f64, (y + 9) as f64, &format!("{s4e}/{s4} of {n}"), N::I(7), &T { fill: SUB, mono: true, ..T0 }));
-    }
-    let y = 26 + GENES.len() as i64 * rh + 12;
-    let mut x = N::I(x0);
-    for (label, col) in cols {
-        b.push(format!(r#"<rect x="{}" y="{}" width="9" height="9" fill="{col}"/>"#, x.s(), y - 8));
-        b.push(text(x.f() + 13.0, y as f64, label, N::F(7.2), &T0));
-        x = N::F(x.f() + (24.0 + 4.4 * label.chars().count() as f64));
-    }
-    svg(720, h, &b)
+fn bar(x: f64, y: f64, w: f64, h: f64, c: &str) -> String {
+    format!(r#"<rect x="{x:.1}" y="{y:.1}" width="{:.1}" height="{:.1}" fill="{c}"/>"#, w.max(0.0), h.max(0.0))
 }
 
-
-/// figure 5: wall time, CPU time and peak memory of every sample of the run-time comparison as
-/// a box plot after Tukey: lower whisker, 25 %, median, 75 %, upper whisker; the whiskers end at
-/// the furthest value within 1.5 x the interquartile range of the box
-fn tukey(v: &[f64]) -> [f64; 5] {
-    let (q1, md, q3) = (quantile(v, 0.25), quantile(v, 0.5), quantile(v, 0.75));
-    let r = 1.5 * (q3 - q1);
-    let lo = v.iter().copied().find(|&x| x >= q1 - r).unwrap_or(q1);
-    let hi = v.iter().rev().copied().find(|&x| x <= q3 + r).unwrap_or(q3);
-    [lo.min(q1), q1, md, q3, hi.max(q3)]
+/// the title of a vertical axis, read from bottom to top
+fn vtext(x: f64, y: f64, s: &str) -> String {
+    format!(r#"<text x="{x:.1}" y="{y:.1}" transform="rotate(-90 {x:.1} {y:.1})" text-anchor="middle" fill="{SUB}" style="font-family:{MONO};font-size:{}px;">{}</text>"#, S_LEG.s(), esc(s))
 }
 
 /// round axis values from 0 to the first one at or above top: steps of 1, 2 or 5 times a power of ten
@@ -407,55 +311,201 @@ fn ticks(top: f64) -> Vec<f64> {
     (0..=n).map(|i| i as f64 * step).collect()
 }
 
-/// box plots (validation/results/timing_main.tsv)
-fn fig_time(res: &str) -> String {
-    let raw = std::fs::read_to_string(format!("{res}/timing_main.tsv")).expect("timing_main.tsv");
-    let rows: Vec<Vec<&str>> = raw.lines().skip(1).map(|l| l.split('\t').collect()).filter(|c: &Vec<&str>| c.len() >= 5).collect();
-    let col = |tool: &str, i: usize| -> Vec<f64> {
-        let mut v: Vec<f64> = rows.iter().filter(|c| c[0] == tool).map(|c| c[i].parse().unwrap()).collect();
-        v.sort_by(|a, b| a.total_cmp(b));
-        v
-    };
-    let ln = |x1: f64, y1: f64, x2: f64, y2: f64, c: &str, w: f64| format!(r#"<line x1="{x1:.1}" y1="{y1:.1}" x2="{x2:.1}" y2="{y2:.1}" stroke="{c}" stroke-width="{w}"/>"#);
-    let panels = [("wall time, s", 2usize), ("CPU time, s", 3), ("peak memory, MB", 4)];
-    let (top, ph, x0, pw) = (26.0, 50.0, 110.0, 560.0);
-    let h = top + ph * panels.len() as f64 + 20.0;
-    let mut b = vec![text(8.0, 14.0, "Run time and memory of every sample", N::F(8.5), &T { mono: true, weight: 500, ..T0 })];
-    for (pi, (lab, i)) in panels.iter().enumerate() {
-        let y = top + ph * pi as f64;
-        let (a, t) = (col("hla-wgs", *i), col("T1K", *i));
-        let tk = ticks(a.iter().chain(&t).cloned().fold(0.0, f64::max));
-        let max = tk[tk.len() - 1] * 1.02;
-        let x = |v: f64| x0 + v / max * pw;
-        b.push(text(x0 - 8.0, y + 12.0, lab, N::F(7.4), &T { anchor: "end", mono: true, ..T0 }));
-        b.push(text(x0 - 8.0, y + 22.0, &format!("n = {} samples each", a.len()), N::I(7), &T { anchor: "end", fill: SUB, mono: true, ..T0 }));
-        for v in tk {
-            b.push(ln(x(v), y, x(v), y + 28.0, LINE, 0.6));
-            b.push(text(x(v), y + 38.0, &format!("{v:.0}"), N::I(7), &T { anchor: "middle", fill: SUB, mono: true, ..T0 }));
-        }
-        for (k, (e, c)) in [(&a, GOLD), (&t, GREY)].iter().enumerate() {
-            if e.is_empty() {
-                continue;
+/// one row of a box plot, drawn the same way in every figure: box 25 % to 75 %, line at the median,
+/// whiskers to the furthest value within 1.5 interquartile ranges, every value as a dot
+fn boxrow(b: &mut Vec<String>, x: &dyn Fn(f64) -> f64, cy: f64, v: &[f64], c: &str) {
+    if v.is_empty() {
+        return;
+    }
+    let (q1, md, q3, w0, w1) = box_stats(v);
+    b.push(ln(x(w0), cy, x(w1), cy, c, 1.2));
+    b.push(ln(x(w0), cy - 4.0, x(w0), cy + 4.0, c, 1.2));
+    b.push(ln(x(w1), cy - 4.0, x(w1), cy + 4.0, c, 1.2));
+    b.push(format!(r#"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="12" fill="{c}" fill-opacity="0.35" stroke="{c}" stroke-width="1.2"/>"#, x(q1), cy - 6.0, (x(q3) - x(q1)).max(1.0)));
+    for a in v {
+        b.push(format!(r#"<circle cx="{:.1}" cy="{cy:.1}" r="1.6" fill="{c}"/>"#, x(*a)));
+    }
+    b.push(ln(x(md), cy - 6.0, x(md), cy + 6.0, INK, 1.8));
+}
+
+/// a logarithmic axis from 10^e0 to 10^e1 below a plot: line, a label at every power of ten, short
+/// marks at 2 to 9 times each, grid lines up to `top`
+fn logaxis(b: &mut Vec<String>, x: &dyn Fn(f64) -> f64, e0: i32, e1: i32, top: f64, bottom: f64) {
+    b.push(ln(x(10f64.powi(e0)), bottom, x(10f64.powi(e1)), bottom, LINE, 1.0));
+    for e in e0..=e1 {
+        let xx = x(10f64.powi(e));
+        b.push(ln(xx, top, xx, bottom + 4.0, LINE, 1.0));
+        b.push(text(xx, bottom + 15.0, &format!("{:.0}", 10f64.powi(e)), S_TICK, &T_TICK));
+        if e < e1 {
+            for m in 2..10 {
+                let xm = x(m as f64 * 10f64.powi(e));
+                b.push(ln(xm, bottom, xm, bottom + 2.5, LINE, 1.0));
             }
-            let [w0, q1, md, q3, w1] = tukey(e);
-            let cy = y + 7.0 + k as f64 * 14.0;
-            b.push(ln(x(w0), cy, x(w1), cy, c, 1.0));
-            b.push(ln(x(w0), cy - 3.0, x(w0), cy + 3.0, c, 1.0));
-            b.push(ln(x(w1), cy - 3.0, x(w1), cy + 3.0, c, 1.0));
-            b.push(format!(r#"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="10" fill="{c}" fill-opacity="0.35" stroke="{c}" stroke-width="1"/>"#, x(q1), cy - 5.0, (x(q3) - x(q1)).max(1.0)));
-            for v in e.iter() {
-                b.push(format!(r#"<circle cx="{:.1}" cy="{cy:.1}" r="1.3" fill="{c}"/>"#, x(*v)));
-            }
-            b.push(ln(x(md), cy - 5.0, x(md), cy + 5.0, INK, 1.5));
         }
     }
+}
+
+fn legend(b: &mut Vec<String>, x: f64, y: f64, items: &[(&str, &str)]) -> f64 {
+    let mut x = x;
+    for (label, col) in items {
+        b.push(bar(x, y - 8.0, 10.0, 8.0, col));
+        b.push(text(x + 15.0, y, label, S_LEG, &T { mono: true, ..T0 }));
+        x += 33.0 + 6.0 * label.chars().count() as f64;
+    }
+    x
+}
+
+// ------------------------------------------------------------------ figure 2: held-out comparison
+fn fig_heldout(d: &Data) -> String {
+    let mut b: Vec<String> = vec![];
+    let genes = ["A", "B", "C", "DRB1", "DQA1", "DQB1", "DPA1", "DPB1"];
+    let tools = [("hla-wgs", GOLD), ("T1K", GREY)];
+    let errs: Vec<Vec<(i64, i64)>> = tools
+        .iter()
+        .map(|(t, _)| genes.iter().map(|g| frac(&d.strata.iter().find(|r| r["group"] == format!("gene {g}") && r["tool"] == *t).unwrap()["two_field"])).collect())
+        .collect();
+    let (y0, ph, pw) = (200.0, 150.0, 300.0);
+    // A: counts
+    let x0 = 52.0;
+    let n_all = errs[0][0].1;
+    let each = if errs.iter().flatten().all(|e| e.1 == n_all) { format!(", {n_all} alleles each") } else { String::new() };
+    b.push(text(0.0, 14.0, &format!("A  Wrong two-field calls per gene{each}"), S_TITLE, &T_HEAD));
+    let tk = ticks(errs.iter().flatten().map(|(k, n)| n - k).max().unwrap().max(1) as f64);
+    let top = tk[tk.len() - 1];
+    for v in &tk {
+        let y = y0 - ph * v / top;
+        b.push(ln(x0 - 4.0, y, x0 + pw, y, LINE, if *v == 0.0 { 1.0 } else { 0.6 }));
+        b.push(text(x0 - 8.0, y + 3.5, &format!("{v:.0}"), S_TICK, &T_TICKE));
+    }
+    b.push(ln(x0, y0 - ph, x0, y0, LINE, 1.0));
+    b.push(vtext(12.0, y0 - ph / 2.0, "wrong two-field calls"));
+    for (i, g) in genes.iter().enumerate() {
+        let gx = x0 + 5.0 + i as f64 * 37.0;
+        for (j, (_, col)) in tools.iter().enumerate() {
+            let e = (errs[j][i].1 - errs[j][i].0) as f64;
+            let bh = ph * e / top;
+            let bx = gx + j as f64 * 14.0;
+            // a count of 0 shows as a short mark
+            b.push(bar(bx, y0 - bh.max(1.5), 13.0, bh.max(1.5), col));
+            b.push(text(bx + 6.5, y0 - bh.max(1.5) - 3.0, &format!("{e:.0}"), S_TICK, &T_MID));
+        }
+        b.push(text(gx + 13.5, y0 + 14.0, g, S_TICK, &T_MID));
+    }
+    // B: shares with their 95 % Wilson interval
+    let x1 = 448.0;
+    b.push(text(x1 - 52.0, 14.0, "B  DRB3/4/5 copy number correct", S_TITLE, &T_HEAD));
+    for v in [0.0, 25.0, 50.0, 75.0, 100.0] {
+        let y = y0 - ph * v / 100.0;
+        b.push(ln(x1 - 4.0, y, x1 + pw, y, LINE, if v == 0.0 { 1.0 } else { 0.6 }));
+        b.push(text(x1 - 8.0, y + 3.5, &format!("{v:.0}"), S_TICK, &T_TICKE));
+    }
+    b.push(ln(x1, y0 - ph, x1, y0, LINE, 1.0));
+    b.push(vtext(x1 - 40.0, y0 - ph / 2.0, "correct copy numbers, %"));
+    for (i, p) in ["EUR", "AFR", "EAS", "SAS", "AMR"].iter().enumerate() {
+        let gx = x1 + 10.0 + i as f64 * 58.0;
+        for (j, (t, col)) in tools.iter().enumerate() {
+            let (k, n) = d.st(p, t, "copy_number");
+            let bx = gx + j as f64 * 21.0;
+            b.push(bar(bx, y0 - ph * k as f64 / n as f64, 20.0, ph * k as f64 / n as f64, col));
+            let (lo, hi) = wilson(k, n);
+            let (ylo, yhi) = (y0 - ph * lo, y0 - ph * hi);
+            b.push(ln(bx + 10.0, ylo, bx + 10.0, yhi, INK, 1.0));
+            b.push(ln(bx + 6.0, ylo, bx + 14.0, ylo, INK, 1.0));
+            b.push(ln(bx + 6.0, yhi, bx + 14.0, yhi, INK, 1.0));
+            b.push(text(bx + 10.0, yhi - 4.0, &format!("{:.0}", (100 * k) as f64 / n as f64), S_TICK, &T_MID));
+        }
+        b.push(text(gx + 20.5, y0 + 14.0, p, S_TICK, &T_MID));
+        // the denominator of the share, so that a percentage is never shown without its count
+        let (_, n) = d.st(p, "hla-wgs", "copy_number");
+        b.push(text(gx + 20.5, y0 + 26.0, &format!("n = {n}"), S_TICK, &T_TICK));
+    }
+    let x = legend(&mut b, x0, y0 + 48.0, &[("hla-wgs", GOLD), ("T1K 1.0.10", GREY)]);
+    b.push(text(x + 10.0, y0 + 48.0, "bar in B: 95 % interval", S_LEG, &T_SUB));
+    svg(W, (y0 + 58.0) as i64, &b)
+}
+
+// ------------------------------------------------------------------ figure 3: four-field statements
+fn fig_four(e6: &Value, title: &str) -> String {
+    let rh = 16.0;
+    let top = 28.0;
+    let yb = top + rh * GENES.len() as f64 + 2.0;
+    let mut b = vec![text(0.0, 14.0, title, S_TITLE, &T_HEAD)];
+    let (x0, bw) = (70.0, 500.0);
+    // told apart by lightness, not by red against green
+    let cols = [("certain 4F, exact", GOLD), ("certain 4F, not exact", INK), ("not certain, exact", GREY), ("not certain, new or different", PALE)];
+    for (i, g) in GENES.iter().enumerate() {
+        let y = top + i as f64 * rh;
+        let n = gi(e6, g, "n");
+        let (s4e, s4, ex) = (gi(e6, g, "safe4_exact"), gi(e6, g, "safe4"), gi(e6, g, "exact"));
+        let mut parts = vec![s4e, s4 - s4e, ex - s4e];
+        parts.push(n - parts.iter().sum::<i64>());
+        b.push(text(x0 - 8.0, y + 11.0, g, S_LAB, &T_END));
+        let mut x = x0;
+        for (v, (_, col)) in parts.iter().zip(cols.iter()) {
+            let ww = if n != 0 { bw * *v as f64 / n as f64 } else { 0.0 };
+            b.push(bar(x, y + 2.0, ww, rh - 4.0, col));
+            x += ww;
+        }
+        b.push(text(x0 + bw + 8.0, y + 11.0, &format!("n = {n}"), S_TICK, &T_SUB));
+    }
+    b.push(ln(x0, top - 2.0, x0, yb, LINE, 1.0));
+    b.push(ln(x0, yb, x0 + bw, yb, LINE, 1.0));
+    for v in [0.0, 25.0, 50.0, 75.0, 100.0] {
+        let xx = x0 + bw * v / 100.0;
+        b.push(ln(xx, yb, xx, yb + 4.0, LINE, 1.0));
+        b.push(text(xx, yb + 15.0, &format!("{v:.0}"), S_TICK, &T_TICK));
+    }
+    b.push(text(x0 + bw / 2.0, yb + 31.0, "share of the assembled copies of the gene, %", S_LEG, &T_TICK));
+    legend(&mut b, x0, yb + 52.0, &cols);
+    svg(W, (yb + 62.0) as i64, &b)
+}
+
+/// run time and memory of hla-wgs and T1K (validation/results/timing_main.tsv): sorted values of a
+/// column (2 wall time, 3 CPU time, 4 peak memory) for one tool
+fn timing_col(res: &str, tool: &str, i: usize) -> Vec<f64> {
+    let raw = std::fs::read_to_string(format!("{res}/timing_main.tsv")).expect("timing_main.tsv");
+    let mut v: Vec<f64> = raw.lines().skip(1).map(|l| l.split('\t').collect::<Vec<_>>()).filter(|c| c.len() >= 5 && c[0] == tool).map(|c| c[i].parse().unwrap()).collect();
+    v.sort_by(|a, b| a.total_cmp(b));
+    v
+}
+
+/// box plots of wall time, CPU time and peak memory of every sample; the times on a logarithmic
+/// axis, because the two programs differ by a factor of ten
+fn fig_time(res: &str) -> String {
+    let panels = [("wall time, s", 2usize, true), ("CPU time, s", 3, true), ("peak memory, MB", 4, false)];
+    let (top, ph, x0, pw) = (30.0, 66.0, 150.0, 580.0);
+    let h = top + ph * panels.len() as f64 + 22.0;
+    let mut b = vec![text(0.0, 14.0, "Run time and memory of every sample", S_TITLE, &T_HEAD)];
+    for (pi, (lab, i, log)) in panels.iter().enumerate() {
+        let y = top + ph * pi as f64;
+        let (a, t) = (timing_col(res, "hla-wgs", *i), timing_col(res, "T1K", *i));
+        b.push(text(x0 - 12.0, y + 12.0, lab, S_LAB, &T_END));
+        b.push(text(x0 - 12.0, y + 24.0, if *log { "logarithmic axis" } else { "linear axis" }, S_TICK, &T_TICKE));
+        b.push(text(x0 - 12.0, y + 36.0, &format!("n = {} samples each", a.len()), S_TICK, &T_TICKE));
+        let (lo, hi) = (a.iter().chain(&t).cloned().fold(f64::MAX, f64::min), a.iter().chain(&t).cloned().fold(0.0, f64::max));
+        let x: Box<dyn Fn(f64) -> f64> = if *log {
+            let (e0, e1) = (lo.log10().floor() as i32, hi.log10().ceil() as i32);
+            let x = move |v: f64| x0 + pw * (v.log10() - e0 as f64) / (e1 - e0) as f64;
+            logaxis(&mut b, &x, e0, e1, y, y + 36.0);
+            Box::new(x)
+        } else {
+            let tk = ticks(hi);
+            let max = tk[tk.len() - 1];
+            let x = move |v: f64| x0 + v / max * pw;
+            b.push(ln(x0, y + 36.0, x0 + pw, y + 36.0, LINE, 1.0));
+            for v in tk {
+                b.push(ln(x(v), y, x(v), y + 40.0, LINE, 1.0));
+                b.push(text(x(v), y + 51.0, &format!("{v:.0}"), S_TICK, &T_TICK));
+            }
+            Box::new(x)
+        };
+        boxrow(&mut b, &*x, y + 9.0, &a, GOLD);
+        boxrow(&mut b, &*x, y + 27.0, &t, GREY);
+    }
     let ly = h - 6.0;
-    b.push(format!(r#"<rect x="{:.1}" y="{:.1}" width="9" height="9" fill="{GOLD}"/>"#, x0, ly - 8.0));
-    b.push(text(x0 + 13.0, ly, "hla-wgs", N::F(7.2), &T0));
-    b.push(format!(r#"<rect x="{:.1}" y="{:.1}" width="9" height="9" fill="{GREY}"/>"#, x0 + 70.0, ly - 8.0));
-    b.push(text(x0 + 83.0, ly, "T1K", N::F(7.2), &T0));
-    b.push(text(x0 + 120.0, ly, "box 25-75 %, line median, whiskers within 1.5 x box, dots samples", N::F(7.2), &T { fill: SUB, ..T0 }));
-    svg(720, h as i64, &b)
+    let x = legend(&mut b, x0, ly, &[("hla-wgs", GOLD), ("T1K", GREY)]);
+    b.push(text(x + 10.0, ly, "box 25-75 %, line median, whiskers within 1.5 x box, dots samples", S_LEG, &T_SUB));
+    svg(W, h as i64, &b)
 }
 
 // ------------------------------------------------------------------ figure 1: how hla-wgs works
@@ -468,9 +518,9 @@ fn fig_workflow() -> String {
         let (bw, bh) = (126, 50);
         let stroke = if gold { GOLD } else { LINE };
         b.push(format!(r##"<rect x="{x}" y="{y}" width="{bw}" height="{bh}" rx="4" fill="#FFFFFF" stroke="{stroke}" stroke-width="{}"/>"##, if gold { 1.4 } else { 0.9 }));
-        b.push(text(x as f64 + bw as f64 / 2.0, (y + 15) as f64, title, N::F(8.0), &title_t));
+        b.push(text(x as f64 + bw as f64 / 2.0, (y + 16) as f64, title, N::I(10), &title_t));
         for (i, line) in sub.iter().enumerate() {
-            b.push(text(x as f64 + bw as f64 / 2.0, (y + 28 + 10 * i as i64) as f64, line, N::F(6.6), &sub_t));
+            b.push(text(x as f64 + bw as f64 / 2.0, (y + 29 + 11 * i as i64) as f64, line, N::F(8.5), &sub_t));
         }
     };
     let arrow = |b: &mut Vec<String>, x1: i64, y1: i64, x2: i64, y2: i64| {
@@ -486,10 +536,10 @@ fn fig_workflow() -> String {
         ));
     };
     // lane 1: once per installation
-    b.push(text(8.0, 14.0, "ONCE  reference from the database release", N::F(7.6), &lane_t));
+    b.push(text(8.0, 14.0, "ONCE  reference from the database release", N::F(9.5), &lane_t));
     let once: [(&str, [&str; 2]); 4] = [
-        ("hla.dat", ["IPD-IMGT/HLA release,", "downloaded by start file"]),
-        ("build-db", ["alleles with exons,", "panel, nearest relatives"]),
+        ("hla.dat", ["IPD-IMGT/HLA release,", "loaded by start file"]),
+        ("build-db", ["alleles with exons,", "panel, near relatives"]),
         ("build-mask", ["21-mers repeated in", "GRCh38 outside the MHC"]),
         ("reference", ["hladb/ in the tool", "folder, never shipped"]),
     ];
@@ -502,7 +552,7 @@ fn fig_workflow() -> String {
         x += 144;
     }
     // lane 2: every sample
-    b.push(text(8.0, 98.0, "EVERY SAMPLE  short reads", N::F(7.6), &lane_t));
+    b.push(text(8.0, 98.0, "EVERY SAMPLE  short reads", N::F(9.5), &lane_t));
     let run: [(&str, [&str; 2]); 5] = [
         ("input", ["FASTQ, BAM or CRAM:", "MHC, ALT, unmapped"]),
         ("own aligner", ["reads to the panel,", "pairs, mate rescue"]),
@@ -522,7 +572,7 @@ fn fig_workflow() -> String {
     b.push(format!(r#"<polyline points="503,73 503,88 215,88" fill="none" stroke="{SUB}" stroke-width="0.9"/>"#));
     arrow(&mut b, 215, 88, 215, 105);
     // output of the short-read path: the certainty step writes all result files
-    b.push(text(8.0, 184.0, "OUTPUT", N::F(7.6), &lane_t));
+    b.push(text(8.0, 184.0, "OUTPUT", N::F(9.5), &lane_t));
     b.push(format!(r#"<polyline points="647,157 647,172 71,172" fill="none" stroke="{SUB}" stroke-width="0.9"/>"#));
     let out: [(&str, [&str; 2]); 4] = [
         ("PREFIX.tsv", ["safe call and", "resolution per allele"]),
@@ -537,7 +587,7 @@ fn fig_workflow() -> String {
         x += 144;
     }
     // lane 3: long reads, a path of its own from its own input to its own output
-    b.push(text(8.0, 266.0, "EVERY SAMPLE  HiFi reads (hla-wgs long)", N::F(7.6), &lane_t));
+    b.push(text(8.0, 266.0, "EVERY SAMPLE  HiFi reads (hla-wgs long)", N::F(9.5), &lane_t));
     let lr: [(&str, [&str; 2]); 5] = [
         ("HiFi input", ["PacBio HiFi reads,", "FASTQ or BAM"]),
         ("haplotypes", ["reads grouped", "per gene copy"]),
@@ -553,7 +603,7 @@ fn fig_workflow() -> String {
         }
         x += 144;
     }
-    b.push(text(8.0, 342.0, "Research use only. A call must be confirmed by an accredited HLA laboratory before any medical use.", N::F(7.0), &T { fill: SUB, mono: true, ..T0 }));
+    b.push(text(8.0, 342.0, "Research use only. A call must be confirmed by an accredited HLA laboratory before any medical use.", N::F(8.5), &T { fill: SUB, mono: true, ..T0 }));
     svg(720, 350, &b)
 }
 
@@ -646,44 +696,20 @@ fn tc_times(res: &str) -> Vec<(String, f64, f64)> {
 fn fig_runtime(res: &str) -> String {
     let tm = tc_times(res);
     let tools = [("hla-wgs", "hla-wgs"), ("t1k", "T1K 1.0.10"), ("optitype", "OptiType 1.5.0"), ("hisatgenotype", "HISAT-genotype 1.3.3"), ("kourami", "Kourami 0.9.6")];
-    let mut b = vec![text(8.0, 14.0, "Wall time per sample, internal disk, 8 threads (s, logarithmic axis)", N::F(8.5), &T { mono: true, weight: 500, ..T0 })];
-    let (x0, x1, top, rh) = (140.0f64, 660.0f64, 28.0f64, 26.0f64);
+    let mut b = vec![text(0.0, 14.0, "Wall time per sample, internal disk, 8 threads", S_TITLE, &T_HEAD)];
+    let (x0, x1, top, rh) = (170.0f64, 730.0f64, 30.0f64, 30.0f64);
     let xs = |v: f64| x0 + (x1 - x0) * v.log10() / 3.0;
-    let bottom = top + rh * tools.len() as f64 + 4.0;
-    let tick = T { anchor: "middle", fill: SUB, mono: true, weight: 400 };
-    for e in 0..4 {
-        let x = xs(10f64.powi(e));
-        b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{LINE}" stroke-width="0.6"/>"#, f1(x), f1(top), f1(x), f1(bottom)));
-        b.push(text(x, bottom + 11.0, &10i64.pow(e as u32).to_string(), N::I(7), &tick));
-    }
-    for e in 0..3 {
-        for m in 2..10 {
-            let x = xs(m as f64 * 10f64.powi(e));
-            b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{LINE}" stroke-width="0.6"/>"#, f1(x), f1(bottom), f1(x), f1(bottom + 3.0)));
-        }
-    }
-    b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{LINE}" stroke-width="0.6"/>"#, f1(x0), f1(bottom), f1(x1), f1(bottom)));
+    let bottom = top + rh * tools.len() as f64;
+    logaxis(&mut b, &xs, 0, 3, top, bottom);
+    b.push(text((x0 + x1) / 2.0, bottom + 31.0, "wall time per sample, s (logarithmic axis)", S_LEG, &T_TICK));
     for (i, (tool, label)) in tools.iter().enumerate() {
         let v: Vec<f64> = tm.iter().filter(|r| r.0 == *tool).map(|r| r.1).collect();
-        let (q1, md, q3, wl, wh) = box_stats(&v);
-        let ours = *tool == "hla-wgs";
-        let (fill, stroke, mline) = if ours { (GOLD, GOLD, "#FFFFFF") } else { ("#FFFFFF", SUB, INK) };
-        let c = top + rh * i as f64 + 9.0;
-        b.push(text(x0 - 10.0, c + 2.5, label, N::F(7.4), &T { anchor: "end", mono: true, ..T0 }));
-        b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{SUB}" stroke-width="0.8"/>"#, f1(xs(wl)), f1(c), f1(xs(q1)), f1(c)));
-        b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{SUB}" stroke-width="0.8"/>"#, f1(xs(q3)), f1(c), f1(xs(wh)), f1(c)));
-        for w in [wl, wh] {
-            b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{SUB}" stroke-width="0.8"/>"#, f1(xs(w)), f1(c - 3.5), f1(xs(w)), f1(c + 3.5)));
-        }
-        b.push(format!(r#"<rect x="{}" y="{}" width="{}" height="10" fill="{fill}" stroke="{stroke}" stroke-width="0.9"/>"#, f1(xs(q1)), f1(c - 5.0), f1(xs(q3) - xs(q1))));
-        b.push(format!(r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{mline}" stroke-width="1.4"/>"#, f1(xs(md)), f1(c - 5.0), f1(xs(md)), f1(c + 5.0)));
-        for x in &v {
-            let (pf, ps) = if ours { (GOLD, GOLD) } else { ("#FFFFFF", SUB) };
-            b.push(format!(r#"<circle cx="{}" cy="{}" r="1.8" fill="{pf}" stroke="{ps}" stroke-width="0.7"/>"#, f1(xs(*x)), f1(c + 10.0)));
-        }
-        b.push(text(x1 + 10.0, c + 2.5, &format!("{md:.1} s"), N::I(7), &T { fill: SUB, mono: true, ..T0 }));
+        let c = top + rh * i as f64 + 15.0;
+        b.push(text(x0 - 12.0, c - 1.0, label, S_LAB, &T_END));
+        b.push(text(x0 - 12.0, c + 11.0, &format!("n = {}", v.len()), S_TICK, &T_TICKE));
+        boxrow(&mut b, &xs, c, &v, if *tool == "hla-wgs" { GOLD } else { GREY });
     }
-    svg(720, (bottom + 18.0) as i64, &b)
+    svg(W, (bottom + 40.0) as i64, &b)
 }
 
 /// tool comparison on 20 check samples (validation/results/tool_comparison_2026_12): table and values
@@ -938,13 +964,13 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
     v.insert("lr_near_ok", lr("near").0.to_string());
     v.insert("lr_near_n", lr("near").1.to_string());
     // run time
-    let tm = &s["timing_main"];
-    let f = |x: &Value| x.as_f64().map(|y| format!("{y:.0}")).unwrap_or_else(|| "?".into());
-    v.insert("t_hla_wall", f(&tm["hla-wgs"]["wall_s"]));
-    v.insert("t_hla_cpu", f(&tm["hla-wgs"]["cpu_s"]));
-    v.insert("t_t1k_wall", f(&tm["T1K_1.0.10"]["wall_s"]));
-    v.insert("t_t1k_cpu", f(&tm["T1K_1.0.10"]["cpu_s"]));
-    v.insert("t_n", tm["samples"].to_string());
+    // the median of the samples, the value that the box plot of the figure shows
+    let tmed = |tool: &str, i: usize| format!("{:.0}", median(timing_col(&d.res, tool, i)));
+    v.insert("t_hla_wall", tmed("hla-wgs", 2));
+    v.insert("t_hla_cpu", tmed("hla-wgs", 3));
+    v.insert("t_t1k_wall", tmed("T1K", 2));
+    v.insert("t_t1k_cpu", tmed("T1K", 3));
+    v.insert("t_n", timing_col(&d.res, "hla-wgs", 2).len().to_string());
     // measured error per call (validation/results/calibration)
     let cal = trows(&format!("{}/calibration/error_by_gene.tsv", d.res));
     let calr = |g: &str, k: &str| cal.iter().find(|r| r["gene"] == g && r["fields"] == k).unwrap_or_else(|| panic!("calibration {g} {k}"));
