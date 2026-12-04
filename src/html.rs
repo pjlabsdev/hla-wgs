@@ -5,6 +5,7 @@ use serde_json::Value;
 pub const DOI: &str = "10.5281/zenodo.24367469";
 pub const ARTICLE: &str = "https://pjlabs.dev/forschung/hla-wgs";
 pub const SOURCE: &str = "https://github.com/pjlabsdev/hla-wgs";
+pub const ORCID: &str = "0009-0001-3351-1179";
 
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
@@ -990,7 +991,7 @@ fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>) -> Strin
     ));
     let rel = rep["database_release"].as_str().map(|r| format!(" {} {}.", t("Datenbank: IPD-IMGT/HLA", "Database: IPD-IMGT/HLA"), esc(r))).unwrap_or_default();
     h.push_str(&format!(
-        "<footer>\n<p class=\"cite\">{}: Jungwirth P. hla-wgs: HLA typing from whole-genome sequencing with a per-allele statement of what is certain. Zenodo. <a href=\"https://doi.org/{DOI}\">https://doi.org/{DOI}</a></p>\n<p>{}: <a href=\"{ARTICLE}\">{ARTICLE}</a> · {}: <a href=\"{SOURCE}\">{SOURCE}</a></p>\n<p>{}{rel}</p>\n<p>{}</p>\n</footer>\n",
+        "<footer>\n<p class=\"cite\">{}: Jungwirth P. hla-wgs: HLA typing from whole-genome sequencing with a per-allele statement of what is certain. Zenodo. <a href=\"https://doi.org/{DOI}\">https://doi.org/{DOI}</a> · ORCID <a href=\"https://orcid.org/{ORCID}\">{ORCID}</a></p>\n<p>{}: <a href=\"{ARTICLE}\">{ARTICLE}</a> · {}: <a href=\"{SOURCE}\">{SOURCE}</a></p>\n<p>{}{rel}</p>\n<p>{}</p>\n</footer>\n",
         t("Zitieren", "Cite"),
         t("Forschungsbeitrag mit Methode und Prüfung", "Research article with method and validation"),
         t("Quelltext", "Source code"),
