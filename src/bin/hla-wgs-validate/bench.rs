@@ -31,6 +31,8 @@ pub struct CallRow {
     pub res: usize,
     /// lead of the call at fields 2, 3 and 4 (NaN when the file has none)
     pub margin: [f64; 3],
+    /// second-best allele at four fields (`alt4`; empty when the file has none)
+    pub alt4: String,
 }
 
 /// one judged candidate copy: was the candidate right to k fields, and its lead at k
@@ -89,7 +91,7 @@ pub fn parse_conf(text: &str) -> OMap<String, Vec<CallRow>> {
             continue;
         }
         let m = |i: usize| r.get(i).and_then(|x| x.parse::<f64>().ok()).unwrap_or(f64::NAN);
-        v.push(CallRow { allele: r[2].to_string(), safe: r[3].to_string(), res: r[4].parse().unwrap_or(0), margin: [m(5), m(6), m(7)] });
+        v.push(CallRow { allele: r[2].to_string(), safe: r[3].to_string(), res: r[4].parse().unwrap_or(0), margin: [m(5), m(6), m(7)], alt4: r.get(10).filter(|x| **x != "-").unwrap_or(&"").to_string() });
     }
     m
 }
@@ -119,7 +121,7 @@ pub fn ref_at(d: i64, names: &[String], k: usize) -> At {
 }
 
 /// the name is right to k fields (it must itself have k fields)
-fn right(name: &str, k: usize, r: &At) -> bool {
+pub fn right(name: &str, k: usize, r: &At) -> bool {
     match r {
         At::Name(x) => nfields(name.split('*').nth(1).unwrap_or("")) >= k && cut(name, k) == *x,
         _ => false,
@@ -141,6 +143,32 @@ impl Bench {
     fn add(&mut self, g: &str, k: &str, v: i64) {
         self.st.entry(g.to_string()).add(k, v);
     }
+}
+
+/// pairs calls with expected copies: entry i of the result is the copy of call i (indices past
+/// the end are missing calls or copies); most right candidate fields over all levels first
+pub fn pair(c: &[CallRow], exp: &[(String, Option<(i64, Vec<String>)>)]) -> Vec<usize> {
+    let n = c.len().max(exp.len());
+    let mut best: Vec<usize> = (0..n).collect();
+    let mut bs = -1i64;
+    for pm in perms(n) {
+        let mut v = 0i64;
+        for (ci, ei) in pm.iter().enumerate() {
+            if let (Some(cr), Some((_, Some((d, names))))) = (c.get(ci), exp.get(*ei)) {
+                // right candidate fields first; among equal pairings the one with more
+                // right released fields, so that haplotype order cannot decide precision
+                for k in LEVELS {
+                    let ok = right(&cr.allele, k, &ref_at(*d, names, k)) as i64;
+                    v += 100 * ok + ok * (cr.res >= k) as i64;
+                }
+            }
+        }
+        if v > bs {
+            bs = v;
+            best = pm;
+        }
+    }
+    best
 }
 
 /// evaluates the calls of the given samples; `calls(sample)` is None when the result file is missing
@@ -196,27 +224,7 @@ pub fn evaluate(truth: &Truth, samples: &[String], genes: &[&str], calls: &dyn F
             if c.is_empty() && conf.is_some() && !exp.is_empty() {
                 b.add(g, "gene_no_call", 1);
             }
-            // pair calls with haplotypes: most right fields of the candidates over all levels
-            let n = c.len().max(exp.len());
-            let mut best: Vec<usize> = (0..n).collect();
-            let mut bs = -1i64;
-            for pm in perms(n) {
-                let mut v = 0i64;
-                for (ci, ei) in pm.iter().enumerate() {
-                    if let (Some(cr), Some((_, Some((d, names))))) = (c.get(ci), exp.get(*ei)) {
-                        // right candidate fields first; among equal pairings the one with more
-                        // right released fields, so that haplotype order cannot decide precision
-                        for k in LEVELS {
-                            let ok = right(&cr.allele, k, &ref_at(*d, names, k)) as i64;
-                            v += 100 * ok + ok * (cr.res >= k) as i64;
-                        }
-                    }
-                }
-                if v > bs {
-                    bs = v;
-                    best = pm;
-                }
-            }
+            let best = pair(c, &exp);
             for (ci, ei) in best.iter().enumerate() {
                 let cr = c.get(ci);
                 let e = exp.get(*ei);
@@ -381,7 +389,7 @@ mod tests {
         for (g, a, s, r) in rows {
             let v = m.entry(g.to_string());
             if *a != "-" {
-                v.push(CallRow { allele: a.to_string(), safe: s.to_string(), res: *r, margin: [f64::NAN; 3] });
+                v.push(CallRow { allele: a.to_string(), safe: s.to_string(), res: *r, margin: [f64::NAN; 3], alt4: String::new() });
             }
         }
         m

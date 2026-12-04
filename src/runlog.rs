@@ -228,7 +228,7 @@ pub const KNOBS: &[(&str, &str)] = &[
     ("HLA_UNSTHIN", "on"),
     ("HLA_PHASE", "off"),
     ("HLA_BREAK", "off"),
-    ("HLA_REPV", "off"),
+    ("HLA_REPV", "20:0:1:DRB1"),
     ("HLA_FULLKMERS", "off"),
     ("HLA_MASK", "DBDIR/panel.fa.mask.bed"),
     ("HLA_DECOYS", "DBDIR/repeat_decoys.fa"),
