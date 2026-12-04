@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- README brought up to 1.3.0: measured error, expression markers and HLA-KIR pairs, the comparison with four other programs, the tables of 1.3.0, all result files, link to the research page; the laboratory comparison names its 967 samples (it said 1,101, the number typed in all); the citation names 1.3.0 with the DOI of all versions.
 - Result page: language and tab switch without a script (radio buttons and CSS), so the page also works where scripts are blocked; the script only remembers the language and copies the GL string. The result files are unchanged.
 - Software report: two box plot figures of the run time: figure 3, wall time per sample of the five programs of the tool comparison (validation/results/tool_comparison_2026_12/times_intern.tsv, medians as in table 1), and figure 6, wall time, CPU time and peak memory of every sample for hla-wgs and T1K (validation/results/timing_main.tsv). hla-wgs is gold in every figure, and figure 2B gives n under each group. Box 25 % to 75 %, line at the median (quartiles interpolated), whiskers to the furthest sample within 1.5 x the interquartile range, every sample as a dot, round axis values, n in each row. No number changes.
 - Author ORCID (0009-0001-3351-1179) also in the README citation and in the citation line of `PREFIX.html`.
