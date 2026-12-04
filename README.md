@@ -12,6 +12,11 @@ of its nearest neighbour.
 > **Research use only (RUO).** Results must not be used for transplantation, pharmacogenetic or any
 > other medical decision without confirmation by an accredited HLA laboratory.
 
+Current release: 1.3.0 (3 December 2026). Software report:
+[`docs/paper/hla-wgs-report.pdf`](docs/paper/hla-wgs-report.pdf). Research page with the report as
+full text (German and English): [pjlabs.dev/forschung/hla-wgs](https://pjlabs.dev/forschung/hla-wgs).
+What changed since the release is in the section "Unreleased" of [CHANGELOG.md](CHANGELOG.md).
+
 ## What is different
 
 Most typers print one four-field name per haplotype. In 80 haplotype-resolved HPRC genomes, 17 % of
@@ -25,6 +30,13 @@ things per allele:
    from the named allele, or when part of the allele is not covered.
 3. `new_sites`: the positions and changes that the reads show against the named allele. If the
    named allele plus these changes equals another database allele, the call is renamed to it.
+
+Since 1.3.0 every released call also carries its measured error (`measured_error`): how often calls
+of the same gene, released to the same number of fields, were wrong in 169 genomes with assembly
+truth, with a 95 % Wilson interval. The result also gives the expression markers of HLA-C and
+HLA-DPB1 per allele and the leader residue -21 of HLA-B, and `hla-wgs kir-ligands` joins it with a
+[kir-wgs](https://github.com/pjlabsdev/kir-wgs) result of the same genome into the HLA-KIR
+receptor-ligand pairs.
 
 ## Comparison with T1K
 
@@ -54,6 +66,20 @@ Run times, call rates and precision per gene and field, with the commands and th
 number, are in [`validation/results/short_read_2026_11`](validation/results/short_read_2026_11/README.md).
 The earlier figures of about 40 s and 150 s came from the prototype before 1.0.0 and are explained there.
 
+## Comparison with four other programs
+
+20 held-out HPRC samples, eight classical genes, the same extracted reads and assembly truth, one
+computer (release 1.3.0; raw output, protocol and scripts in
+[`validation/results/tool_comparison_2026_12`](validation/results/tool_comparison_2026_12/README.md)).
+
+| | hla-wgs | T1K 1.0.10 | HISAT-genotype 1.3.3 | Kourami 0.9.6 | OptiType 1.5.0 |
+|---|---|---|---|---|---|
+| Two fields right | **320 / 320** | 319 / 320 | 312 / 320 | 221 / 240 | 117 / 120 (class I only) |
+| Four fields identical to the assembled allele | **254 / 258** (calls reported as certain) | no four fields | 112 / 179 | no four fields | no four fields |
+| Median wall time per sample | **5.7 s** | 103.6 s | 489.9 s | 26.8 s | 21.4 s |
+
+The 4 wrong four-field calls of hla-wgs lie on haplotypes that differ from every database allele.
+
 ## Validation in short
 
 All scripts and result tables are in [`validation/`](validation/).
@@ -67,7 +93,16 @@ All scripts and result tables are in [`validation/`](validation/).
 | 45 further 1000 Genomes samples with laboratory typing (A, B, C, DRB1, DQB1) | 438 / 450 at two fields; of 12 differences 5 are resolution limits of the laboratory method, 3 are probable laboratory errors (B\*27:05 against 27:03), 4 are open |
 | GIAB trios (Ashkenazi, Han Chinese), 60x to 100x | no Mendelian conflict at two or three fields in any gene; none at four fields among calls reported as certain |
 
-With version 1.2.0 (tables in `validation/results/dev80_main`, `hgsvc59_main`, `depth_lead4`, `lab1000g`, `long26_main`):
+With version 1.3.0 (tables in `validation/results/calibration`, `ho30_tools`, `expression`, `kir_ligands`, `new_alleles`):
+
+| Test | Result |
+|---|---|
+| Measured error of released calls, 169 genomes with assembly truth (80 HPRC, 30 held-out HPRC, 59 HGSVC3) | wrong at two fields 1 of 4,980, three fields 9 of 4,719, four fields 40 of 3,841 (1.04 %); four fields per gene from 0 of 317 (HLA-A) to 8 of 53 (DRB1) |
+| 30 held-out HPRC samples, eight classical genes, two fields, against T1K 1.0.10 and SpecHLA 1.0.12 | hla-wgs 476 / 476 right and 0 wrong, T1K 473 and 3, SpecHLA 451 and 25 |
+| Expression markers of HLA-C and HLA-DPB1 (rs9277534, rs67384697, rs2395471), 338 assembled haplotypes | 482 genotypes from the calls, 0 wrong |
+| Haplotype genes that no database allele matches at full length, 169 genomes | 824 of 5,262: 150 distinct new non-coding variants of known alleles (538 haplotypes), 21 with new coding sequences (284), 2 first full genes of alleles known from their exons |
+
+With version 1.2.0, computed again with the 1.3.0 program (tables in `validation/results/dev80_main`, `hgsvc59_main`, `depth_lead4`, `lab1000g`, `long26_main`):
 
 | Test | Result |
 |---|---|
@@ -76,11 +111,11 @@ With version 1.2.0 (tables in `validation/results/dev80_main`, `hgsvc59_main`, `
 | Eight added genes (DMA, DMB, DOA, DOB, MICA, MICB, TAP1, TAP2), 80 HPRC samples | calls certain to three fields or more with every exon equal to the assembly: 988 / 999; fourth field DMA 153 / 153, DOA 112 / 115, DOB 134 / 136, TAP1 40 / 41; DMB and TAP2 are reported to three fields at most, MICA and MICB do not reach four |
 | Same 80 samples thinned to 20x, 15x, 10x | two fields 2,485 / 2,481 / 2,476 of 2,489; certain at four fields 1,660 / 1,539 / 1,082, of these exact 98.8 / 98.6 / 97.9 % (`validation/results/depth`) |
 | Same 80 samples at 30x, 15x, 10x, calls certain to two / three fields | right 2,353 / 2,262, 2,306 / 2,206, 2,218 / 2,073; wrong 6 / 17, 4 / 16, 4 / 15 (`validation/results/depth_lead4`) |
-| 1,101 laboratory-typed 1000 Genomes samples (2018 set, A, B, C, DQB1, DRB1) | 9,051 / 9,090 at the typed resolution; of the differences 23 are identical in the typed exons, 13 real; on the 776 alleles also typed by T1K 774 against 764 (`validation/results/lab1000g`) |
+| 967 laboratory-typed 1000 Genomes samples (2018 typing, A, B, C, DQB1, DRB1; 1,101 samples were typed in all) | 9,051 / 9,090 at the typed resolution; of the differences 23 are identical in the typed exons, 13 real; on the 776 alleles also typed by T1K 774 against 764 (`validation/results/lab1000g`) |
 | PacBio HiFi, 26 HPRC samples (`hla-wgs long`) | consensus equal to the assembled haplotype 1,434 / 1,519; exact four-field calls 607 / 609; nearest-allele calls right at two fields 129 / 131 (`validation/results/long26_main`) |
 | Second assembly truth (Lai et al. 2024), 40 shared samples, 11 genes | two fields equal in 489 / 492 allele calls of the two truths; no difference traced to an error of ours (`validation/results/lai2024`) |
 
-The figures below belong to release 1.0.0. The 22 certain four-field calls that are not exact: 9 differ only in the length of a homopolymer or
+The rest of this section belongs to release 1.0.0 (first table). The 22 certain four-field calls that are not exact: 9 differ only in the length of a homopolymer or
 short tandem repeat, 4 are phase swaps at the 3' end of HLA-B that short reads cannot resolve, 9
 are single missed variants in other genes.
 
@@ -212,7 +247,7 @@ From BAM/CRAM the program reads the MHC region (GRCh38 chr6:28,510,120-33,480,57
 6:28,477,797-33,448,354), all ALT and HLA contigs, and the unmapped reads. The last argument is the
 number of threads.
 
-### Long reads (experimental, 1.1)
+### Long reads (experimental, since 1.1)
 
 ```bash
 hla-wgs long hladb sample.hifi.bam out/sample 4      # indexed BAM: the MHC region is read
@@ -229,7 +264,11 @@ length of the longest repeats stays the weak point (marked as unsure sites). Out
 ## Output
 
 `PREFIX.tsv` (one line per gene), `PREFIX.conf.tsv` (one line per allele with certainty) and
-`PREFIX.json` (schema `genome.hla.v1`). Details: [`docs/output.md`](docs/output.md).
+`PREFIX.json` (schema `genome.hla.v1`, with the measured error and the expression markers per
+allele); `PREFIX.novel.tsv` and `PREFIX.novel.fa` (candidate new alleles); the result page
+`PREFIX.html` in German and English, whose language and tab switches work without a script; the
+report part `PREFIX.report.json` for Genome; the run log `PREFIX.log.txt` and `PREFIX.log.jsonl`.
+Details: [`docs/output.md`](docs/output.md).
 
 ```
 gene  slot  allele            safe_call         resolution  margin2  margin3  margin4  alt4              new_sites  new_detail
@@ -276,8 +315,8 @@ CC BY-ND 3.0; this repository contains no sequences from it, only allele names i
 ## Citation
 
 Jungwirth P. hla-wgs: HLA typing from whole-genome sequencing with a per-allele statement of what is
-certain. Version 1.2.0, 2026. https://doi.org/10.5281/zenodo.24509395 (this version; all versions:
-https://doi.org/10.5281/zenodo.24367469; 1.0.0: https://doi.org/10.5281/zenodo.24367470)
+certain. Version 1.3.0, 2026. https://doi.org/10.5281/zenodo.24367469 (all versions; it always
+points to the newest one)
 
 Author: Peter Jungwirth, PJ Labs, ORCID [0009-0001-3351-1179](https://orcid.org/0009-0001-3351-1179)
 
