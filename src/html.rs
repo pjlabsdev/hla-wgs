@@ -41,11 +41,11 @@ body{margin:0;background:var(--bg);color:var(--fg);font:400 14px/1.6 'IBM Plex M
 .bar-in{max-width:1000px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{font-weight:500;letter-spacing:.02em;font-size:13px}.brand i{font-style:normal;color:var(--acc-t)}
 .seg{display:inline-flex;background:var(--soft);border:1px solid var(--hair);border-radius:999px;padding:3px;gap:2px}
-.seg button{font:inherit;font-size:12px;font-weight:500;background:none;border:0;border-radius:999px;color:var(--soft-fg);padding:5px 14px;cursor:pointer;transition:background 140ms var(--ease),color 140ms var(--ease)}
-.seg button:hover{color:var(--fg)}
-body[data-lang=de] nav.lang button[data-set=de],body[data-lang=en] nav.lang button[data-set=en],body[data-tab=r] nav.tabs button[data-tab=r],body[data-tab=d] nav.tabs button[data-tab=d]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(20,20,19,.12)}
+.seg button,.seg label{font:inherit;font-size:12px;font-weight:500;background:none;border:0;border-radius:999px;color:var(--soft-fg);padding:5px 14px;cursor:pointer;transition:background 140ms var(--ease),color 140ms var(--ease)}
+.seg button:hover,.seg label:hover{color:var(--fg)}
+body:has(#L-de:checked) nav.lang label[for=L-de],body:has(#L-en:checked) nav.lang label[for=L-en],body:has(#T-r:checked) nav.tabs label[for=T-r],body:has(#T-d:checked) nav.tabs label[for=T-d]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(20,20,19,.12)}
 main{max-width:1000px;margin:0 auto;padding:40px 24px 64px}
-body[data-lang=de] main.l-en,body[data-lang=en] main.l-de{display:none}
+input.sw{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}body:has(#L-de:checked) main.l-en,body:has(#L-en:checked) main.l-de{display:none}body:has(input.sw:focus-visible) .seg{outline:2px solid var(--acc);outline-offset:2px}
 .eyebrow{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--acc-t);margin-bottom:8px}
 h1{font-size:30px;line-height:1.2;font-weight:500;margin:0;letter-spacing:-.01em}
 h2{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--soft-fg);margin:40px 0 12px}
@@ -101,7 +101,7 @@ svg.fdia .lb{font:400 12px 'IBM Plex Mono',ui-monospace,monospace;fill:var(--mut
 .legend{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 20px 6px;margin:0 0 14px;overflow-x:auto}.legend .note{margin:2px 0 10px}h4.ah{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--acc-t);margin:18px 0 2px;padding-top:12px;border-top:1px solid var(--hair)}details h4.ah:first-of-type{border-top:0;padding-top:0}.legend h3{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--soft-fg);margin:0 0 6px}
 .alert{margin:22px 0 0;padding:12px 16px;border-radius:var(--r);background:color-mix(in srgb,var(--acc) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);font-size:12px;line-height:1.55}.alert.soft{background:var(--surface);border-color:var(--hair)}
 @media print{.bar,nav.tabs{display:none}summary:after{display:none}}
-body[data-tab=r] section.tab-d,body[data-tab=d] section.tab-r{display:none}
+body:has(#T-r:checked) section.tab-d,body:has(#T-d:checked) section.tab-r{display:none}
 .ruo{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-t);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;display:inline-block;padding:3px 12px;margin:0 0 22px}
 .head{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:22px;background:var(--surface);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .head div{padding:12px 16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);min-width:0}.head div:nth-child(4n){border-right:0}.head div:nth-last-child(-n+4){border-bottom:0}
@@ -605,8 +605,10 @@ pub fn render_with(rep: &Value, sample: &str, kir: Option<&Value>) -> String {
     let de = german();
     let first = if de { "de" } else { "en" };
     format!(
-        "<!DOCTYPE html>\n<html lang=\"{first}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>hla-wgs · {}</title>\n<style>{css}</style></head><body data-lang=\"{first}\" data-tab=\"r\">\n<header class=\"bar\"><div class=\"bar-in\"><div class=\"brand\">PJ Labs <i>·</i> hla-wgs</div><nav class=\"lang seg\"><button type=\"button\" data-set=\"de\">Deutsch</button><button type=\"button\" data-set=\"en\">English</button></nav></div></header>\n<main lang=\"de\" class=\"l-de\">\n{}</main>\n<main lang=\"en\" class=\"l-en\">\n{}</main>\n<script>\nfunction aria(){{document.querySelectorAll('nav.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===document.body.dataset.lang));document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===document.body.dataset.tab))}}\nfunction setL(l){{document.body.dataset.lang=l;document.documentElement.lang=l;aria();try{{localStorage.setItem('hla-wgs-lang',l)}}catch(e){{}}}}\ntry{{const s=localStorage.getItem('hla-wgs-lang');if(s==='de'||s==='en')setL(s)}}catch(e){{}}\ndocument.querySelectorAll('nav.lang button').forEach(b=>b.addEventListener('click',()=>setL(b.dataset.set)));\ndocument.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{{document.body.dataset.tab=b.dataset.tab;aria();scrollTo(0,0)}}));\nconst tt=document.createElement('div');tt.id='tt';tt.setAttribute('role','tooltip');document.body.appendChild(tt);let cur=null;\nfunction showT(el){{cur=el;tt.textContent=el.dataset.tip;tt.classList.add('on');const r=el.getBoundingClientRect(),w=tt.offsetWidth,h=tt.offsetHeight;let x=Math.min(Math.max(8,r.left),innerWidth-w-8),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);tt.style.left=x+'px';tt.style.top=y+'px'}}\nfunction hideT(){{cur=null;tt.classList.remove('on')}}\ndocument.addEventListener('pointerover',e=>{{if(e.pointerType!=='mouse')return;const el=e.target.closest('[data-tip]');if(el&&el!==cur)showT(el);else if(!el&&cur)hideT()}});\ndocument.addEventListener('focusin',e=>{{const el=e.target.closest('[data-tip]');if(el)showT(el)}});document.addEventListener('focusout',hideT);\ndocument.addEventListener('click',e=>{{const el=e.target.closest('[data-tip]');if(el&&el.tagName!=='A')showT(el);else if(!el)hideT()}});\naddEventListener('scroll',hideT,{{passive:true}});addEventListener('keydown',e=>{{if(e.key==='Escape')hideT()}});\ndocument.querySelectorAll('button.copy').forEach(b=>b.addEventListener('click',()=>{{const c=document.getElementById(b.dataset.copy);if(c&&navigator.clipboard)navigator.clipboard.writeText(c.textContent).then(()=>{{const o=b.textContent;b.textContent='✓';setTimeout(()=>b.textContent=o,1200)}})}}));\naria();\naddEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));\n</script></body></html>\n",
+        "<!DOCTYPE html>\n<html lang=\"{first}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>hla-wgs · {}</title>\n<style>{css}</style></head><body>\n<input class=\"sw\" type=\"radio\" name=\"lang\" id=\"L-de\" aria-label=\"Deutsch\"{}><input class=\"sw\" type=\"radio\" name=\"lang\" id=\"L-en\" aria-label=\"English\"{}><input class=\"sw\" type=\"radio\" name=\"tab\" id=\"T-r\" aria-label=\"Ergebnis / Result\" checked><input class=\"sw\" type=\"radio\" name=\"tab\" id=\"T-d\" aria-label=\"Details\">\n<header class=\"bar\"><div class=\"bar-in\"><div class=\"brand\">PJ Labs <i>·</i> hla-wgs</div><nav class=\"lang seg\"><label for=\"L-de\">Deutsch</label><label for=\"L-en\">English</label></nav></div></header>\n<main lang=\"de\" class=\"l-de\">\n{}</main>\n<main lang=\"en\" class=\"l-en\">\n{}</main>\n<script>\nconst L=document.getElementById('L-de'),E=document.getElementById('L-en');\ntry{{const s=localStorage.getItem('hla-wgs-lang');if(s==='de')L.checked=true;if(s==='en')E.checked=true}}catch(e){{}}\nfunction lang(){{const l=L.checked?'de':'en';document.documentElement.lang=l;try{{localStorage.setItem('hla-wgs-lang',l)}}catch(e){{}}}}\n[L,E].forEach(x=>x.addEventListener('change',lang));lang();\ndocument.querySelectorAll('#T-r,#T-d').forEach(x=>x.addEventListener('change',()=>scrollTo(0,0)));\nconst tt=document.createElement('div');tt.id='tt';tt.setAttribute('role','tooltip');document.body.appendChild(tt);let cur=null;\nfunction showT(el){{cur=el;tt.textContent=el.dataset.tip;tt.classList.add('on');const r=el.getBoundingClientRect(),w=tt.offsetWidth,h=tt.offsetHeight;let x=Math.min(Math.max(8,r.left),innerWidth-w-8),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);tt.style.left=x+'px';tt.style.top=y+'px'}}\nfunction hideT(){{cur=null;tt.classList.remove('on')}}\ndocument.addEventListener('pointerover',e=>{{if(e.pointerType!=='mouse')return;const el=e.target.closest('[data-tip]');if(el&&el!==cur)showT(el);else if(!el&&cur)hideT()}});\ndocument.addEventListener('focusin',e=>{{const el=e.target.closest('[data-tip]');if(el)showT(el)}});document.addEventListener('focusout',hideT);\ndocument.addEventListener('click',e=>{{const el=e.target.closest('[data-tip]');if(el&&el.tagName!=='A')showT(el);else if(!el)hideT()}});\naddEventListener('scroll',hideT,{{passive:true}});addEventListener('keydown',e=>{{if(e.key==='Escape')hideT()}});\ndocument.querySelectorAll('button.copy').forEach(b=>b.addEventListener('click',()=>{{const c=document.getElementById(b.dataset.copy);if(c&&navigator.clipboard)navigator.clipboard.writeText(c.textContent).then(()=>{{const o=b.textContent;b.textContent='✓';setTimeout(()=>b.textContent=o,1200)}})}}));\naddEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));\n</script></body></html>\n",
         esc(sample),
+        if first == "de" { " checked" } else { "" },
+        if first == "en" { " checked" } else { "" },
         render_one(rep, sample, true, kir),
         render_one(rep, sample, false, kir)
     )
@@ -920,7 +922,7 @@ fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>) -> Strin
         )));
     }
     h.push_str(&format!(
-        "<nav class=\"tabs seg\"><button type=\"button\" data-tab=\"r\">{}</button><button type=\"button\" data-tab=\"d\">{}</button></nav>\n<section class=\"tab-r\">\n",
+        "<nav class=\"tabs seg\"><label for=\"T-r\">{}</label><label for=\"T-d\">{}</label></nav>\n<section class=\"tab-r\">\n",
         t("Ergebnis", "Result"),
         t("Details je Gen", "Details per gene")
     ));
@@ -1199,5 +1201,21 @@ mod tests {
         assert!(c.contains("HLA-B*40:01") && c.contains("B60 (B40)") && c.contains("Bw6") && c.contains("keines vorhanden"));
         assert!(!c.contains("HLA-DRB4<"));
         assert_eq!(super::drugs_text("carbamazepine, oxcarbazepine, phenytoin, fosphenytoin", &t), "Carbamazepin, Oxcarbazepin, Phenytoin, Fosphenytoin");
+    }
+    /// language and tab switch by radio buttons and CSS, without a script
+    #[test]
+    fn switches_without_script() {
+        let rep = serde_json::json!({"version": "x", "genes": [{"gene": "A", "called": true, "copies": 2, "alleles": [
+            {"allele": "A*01:01:01:01", "safe_call": "A*01:01:01", "resolution": 3, "new_sites": []},
+            {"allele": "A*02:01:01:01", "safe_call": "A*02:01:01:01", "resolution": 4, "new_sites": []}]}]});
+        let h = super::render(&rep, "s");
+        for id in ["L-de", "L-en", "T-r", "T-d"] {
+            assert!(h.contains(&format!(r#"id="{id}""#)), "input {id}");
+            assert!(h.contains(&format!(r#"for="{id}""#)), "label {id}");
+        }
+        assert!(h.contains("body:has(#L-en:checked) main.l-de") && h.contains("body:has(#T-d:checked) section.tab-r"));
+        if let Ok(p) = std::env::var("TMP_PAGE") {
+            std::fs::write(p, &h).unwrap();
+        }
     }
 }
