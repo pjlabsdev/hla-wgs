@@ -21,6 +21,10 @@ fn check(exact: bool) {
         assert_eq!(got, want);
         return;
     }
+    // without the G-group file no G row may count a judged call
+    for l in got.lines().skip(1).filter(|l| l.split('\t').nth(4) == Some("G")) {
+        assert_eq!(l.split('\t').nth(6), Some("0"), "G level scored without NOM_G: {l}");
+    }
     let keep = |t: &str| t.lines().filter(|l| l.split('\t').nth(4) != Some("G")).map(String::from).collect::<Vec<_>>();
     let (g, w) = (keep(&got), keep(&want));
     assert_eq!(g.len(), w.len());

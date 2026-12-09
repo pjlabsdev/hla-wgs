@@ -208,6 +208,10 @@ struct Ctx<'a> {
 /// the verdict of call n against the haplotype names at level k
 fn judge(cx: &Ctx, n: &str, names: &[String], dist: i64, k: &str, exact: bool) -> V {
     if k == "G" {
+        // without hla_nom_g.txt the G level is not judged at all (a three-field cut is not a G group)
+        if cx.gg.map.is_empty() {
+            return V::Unjudged;
+        }
         let tg: HashSet<String> = names.iter().filter_map(|x| cx.gg.of(x)).collect();
         let Some(cg) = cx.gg.of(n) else { return V::Unjudged };
         if tg.is_empty() {
