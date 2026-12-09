@@ -44,4 +44,4 @@ environment switch is documented, and that every link in the manual and in the R
 
 - [Technical picture of every step](../ablauf.html) (German)
 - [The aligner](../aligner.md)
-- [Software report (PDF)](../paper/hla-wgs-report.pdf)
+- [Software report (PDF)](../paper/hla-wgs-report.pdf), [as HTML](../paper/hla-wgs-report.html)

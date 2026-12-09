@@ -40,6 +40,7 @@ mod misc;
 mod paper;
 mod pyrand;
 mod sim;
+mod toolcmp;
 mod truth;
 #[cfg(feature = "paper")]
 mod typ;
@@ -83,7 +84,10 @@ helpers:
   sim DBDIR OUTPREFIX [--per N] [--cov X] [--seed S] [--profile P] [--div D]
   thin-pairs IN_PREFIX FRAC OUT_PREFIX
   build-freq OUT.json EXCLUDE...
-  paper [--version V] [--date D] [--doi DOI] [--typ OUT.typ]   software report (PDF, Typst) to stdout; needs --features paper
+  toolcmp DIR [--exact4]          comparison with T1K, OptiType, HISAT-genotype and Kourami: raw outputs in DIR/out
+                                  scored against TRUTH (default check30/truth4.tsv), first 20 of SAMPLES, G groups
+                                  from NOM_G (hla_nom_g.txt of IPD-IMGT/HLA 3.66); table to stdout
+  paper [--version V] [--date D] [--doi DOI] [--typ OUT.typ] [--html OUT.html]   software report (PDF, Typst) to stdout; needs --features paper
 ";
 
 fn main() {
@@ -125,6 +129,7 @@ fn main() {
         Some("sim") if r.len() >= 3 => sim::sim(&r[1..]),
         Some("thin-pairs") if r.len() >= 4 => misc::thin_pairs(r[1], r[2], r[3]),
         Some("build-freq") if r.len() >= 2 => misc::build_freq(r[1], &r[2..]),
+        Some("toolcmp") if r.len() >= 2 => toolcmp::run(&r[1..]),
         Some("paper") => paper::main(&r[1..]),
         _ => {
             eprint!("{USAGE}");

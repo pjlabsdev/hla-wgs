@@ -53,7 +53,8 @@ are fetched.
 | `sim DBDIR OUTPREFIX [--per N] [--cov X] [--seed S] [--profile P] [--div D]` | simulated read pairs from database alleles |
 | `thin-pairs IN_PREFIX FRAC OUT_PREFIX` | a random fraction of the read pairs (depth study) |
 | `build-freq OUT.json EXCLUDE...` | the two-field frequency prior from the laboratory types |
-| `paper [--version V] [--date D] [--doi DOI] [--typ OUT.typ]` | the software report as PDF (Typst) on stdout; needs `--features paper` |
+| `toolcmp DIR [--exact4]` | comparison with T1K, OptiType, HISAT-genotype and Kourami: reads the raw outputs in `DIR/out/SAMPLE/TOOL/`, turns them into two calls per gene by the rules fixed before scoring and prints the score table (`results/tool_comparison_2026_12/score_final_20.tsv`; with `--exact4` a four-field name is right only on a haplotype identical to that allele, `score_final_20_exact4.tsv`) |
+| `paper [--version V] [--date D] [--doi DOI] [--typ OUT.typ] [--html OUT.html]` | the software report as PDF (Typst) on stdout and, with `--html`, the same pages as HTML; needs `--features paper` |
 
 Environment variables:
 
@@ -66,6 +67,7 @@ Environment variables:
 | `HLA_LTAG` | `long`: read `DIR/SAMPLE.TAG.long.*` |
 | `HLA_RESULTS` | `paper`: result folder (default `validation/results`) |
 | `SAMPLES`, `TRUTHSRC`, `T4OUT`, `T8OUT` | sample list, truth sources and truth tables of the truth and evaluation commands (`eval23`: `SAMPLES` fixes the denominator; default every sample of the truth table) |
+| `TRUTH`, `NOM_G` | `toolcmp`: truth table (default `results/check30/truth4.tsv`; `SAMPLES` gives the sample list, default `hprc/samples_check30.txt`, first 20) and `hla_nom_g.txt` of IPD-IMGT/HLA 3.66 for the G level (not distributed; without it the G level is not scored) |
 | `GENES` | `eval23`: `18` (default), `8`, `26` or a comma list |
 | `HLA_OBS` | `eval23`: write one line per judged candidate copy and field (sample, gene, fields, lead, right, released) to this file, input of `calib` |
 | `DUMP` | `eval6`, `eval8`: file for one row per call |

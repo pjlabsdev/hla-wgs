@@ -1,6 +1,6 @@
 #!/bin/bash
 # HGSVC3 verkko assemblies -> truth/S.h{1,2}.mhc.fa and exon tables
-W=/tmp/claude-0/hla; cd $W; s=$1
+W=${WORK:-$HOME/hla-work}; cd $W; s=$1
 B=https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/HGSVC3/working
 for h in 1 2; do
   [ -s truth/$s.h$h.mhc.fa ] && continue

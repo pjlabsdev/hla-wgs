@@ -27,7 +27,11 @@ Installation and every deviation from the tool manuals: `protokoll/INSTALL_*.md`
   - released calls only (`safe_call`, as many fields as hla-wgs releases), with the release rate.
 - A field level counts only where the truth is defined at that level ("not scorable" otherwise).
 - 95 % intervals are Wilson intervals.
-- Scripts: `conv.py`, `score.py`, `final20.py`. Full listing including every wrong call:
+- Scoring: `hla-wgs-validate toolcmp validation/results/tool_comparison_2026_12 [--exact4]` with
+  `NOM_G=hla_nom_g.txt` of IPD-IMGT/HLA 3.66 (not in the repository, CC BY-ND). It reads the raw output
+  of every program under `out/` and writes the two tables byte for byte as committed; it replaced the
+  Python scripts `conv.py`, `score.py` and `final20.py` of the run (`tests/toolcmp.rs` checks it).
+  Full listing including every wrong call (written by the scripts during the run):
   `score_final_20.txt` and `score_final_20_exact4.txt`, tables: `score_final_20.tsv` and
   `score_final_20_exact4.tsv`.
 
@@ -35,7 +39,7 @@ Installation and every deviation from the tool manuals: `protokoll/INSTALL_*.md`
 
 Four fields are scored with two criteria:
 
-- **exact** (`EXACT4=1 final20.py`, `score_final_20_exact4.*`): a four-field name is right only if the
+- **exact** (`toolcmp --exact4`, `score_final_20_exact4.*`): a four-field name is right only if the
   assembled haplotype is identical to that database allele (column 4 of the truth is 0). This is the
   criterion of the software report and of the other validation sets. A four-field name on a haplotype
   that differs from every database allele counts as wrong.

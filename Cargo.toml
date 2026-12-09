@@ -19,9 +19,10 @@ serde_json = { version = "1.0.154", features = ["preserve_order", "raw_value"] }
 typst = { version = "0.15.1", optional = true }
 typst-layout = { version = "0.15.1", optional = true }
 typst-pdf = { version = "0.15.1", optional = true }
+typst-svg = { version = "0.15.1", optional = true }
 
 [features]
-paper = ["dep:typst", "dep:typst-layout", "dep:typst-pdf"]
+paper = ["dep:typst", "dep:typst-layout", "dep:typst-pdf", "dep:typst-svg"]
 
 [profile.release]
 opt-level = 3
