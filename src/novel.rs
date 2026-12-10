@@ -7,6 +7,19 @@ use crate::align::{aligner, Preset};
 use crate::stageb::Ctx;
 use ahash::AHashMap;
 
+/// reads per position in the exons of each called allele, from the pass that searches new sites:
+/// gene, slot (0, 1), the allele, whether both slots carry it, the depth per exon position. Only
+/// recorded for the box plots of PREFIX.details.json; the result does not depend on it.
+pub type ExonDepth = (String, usize, String, bool, Vec<u32>);
+static EXON_DEPTH: std::sync::Mutex<Vec<ExonDepth>> = std::sync::Mutex::new(Vec::new());
+
+/// the depths recorded so far, sorted by gene and slot; the store is emptied
+pub fn take_exon_depth() -> Vec<ExonDepth> {
+    let mut v = std::mem::take(&mut *EXON_DEPTH.lock().unwrap());
+    v.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
+    v
+}
+
 pub struct Site {
     pub pos: usize,
     pub what: String,
@@ -343,6 +356,10 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             _ => (0, a.genomic.len()),
         };
         own[k] = (own_s, own_e);
+        if !ex.is_empty() {
+            let d: Vec<u32> = ex.iter().flat_map(|&(s, e)| s..e).map(|p| dspec[k][p] + dshared[k][p]).collect();
+            EXON_DEPTH.lock().unwrap().push((g.to_string(), k, a.name.clone(), hom, d));
+        }
         let mut tot: Vec<u32> = dspec[k].iter().zip(dshared[k].iter()).map(|(x, y)| x + y).collect();
         tot.sort();
         let med = tot[tot.len() / 2].max(1);

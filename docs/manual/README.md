@@ -26,7 +26,7 @@ environment switch is documented, and that every link in the manual and in the R
 | File | Page |
 |---|---|
 | `PREFIX.report.json` (`genome.report.v1`) | [Report part](report.md) |
-| `PREFIX.tsv`, `.conf.tsv`, `.json`, `.novel.fa`, `.novel.tsv`, `.long.tsv`, `.long.fa`, `.html` | [Output](../output.md) |
+| `PREFIX.tsv`, `.conf.tsv`, `.json`, `.details.json`, `.novel.fa`, `.novel.tsv`, `.long.tsv`, `.long.fa`, `.html` | [Output](../output.md) |
 | `PREFIX.log.jsonl`, `PREFIX.log.txt` | [Run log](log.md) |
 | error codes `HW-Ennn` | [Error codes](errors.md) |
 | `DBDIR/` (`hladb.json.gz`, `panel.fa`, `panel.fa.mask.bed`, `format`, `release`, WMDA files) | [Database folder](database.md) |

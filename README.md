@@ -266,7 +266,7 @@ length of the longest repeats stays the weak point (marked as unsure sites). Out
 
 `PREFIX.tsv` (one line per gene), `PREFIX.conf.tsv` (one line per allele with certainty) and
 `PREFIX.json` (schema `genome.hla.v1`, with the measured error and the expression markers per
-allele); `PREFIX.novel.tsv` and `PREFIX.novel.fa` (candidate new alleles); the result page
+allele); `PREFIX.details.json` (schema `genome.hla.details.v1`, the reads per exon position of every called allele for the box plots of the page); `PREFIX.novel.tsv` and `PREFIX.novel.fa` (candidate new alleles); the result page
 `PREFIX.html` in German and English, whose language and tab switches work without a script; the
 report part `PREFIX.report.json` for Genome; the run log `PREFIX.log.txt` and `PREFIX.log.jsonl`.
 Details: [`docs/output.md`](docs/output.md).

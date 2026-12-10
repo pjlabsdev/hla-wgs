@@ -340,7 +340,10 @@ pub fn write(
     });
     std::fs::write(format!("{prefix}.json"), serde_json::to_string_pretty(&rep).unwrap()).unwrap_or_else(|e| werr(&format!("{prefix}.json"), e));
     let sample = std::path::Path::new(prefix).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    std::fs::write(format!("{prefix}.html"), crate::html::render(&rep, &sample)).unwrap_or_else(|e| werr(&format!("{prefix}.html"), e));
+    // the measurements behind the result for the box plots (genome.hla.details.v1)
+    let det = crate::details::build(&crate::novel::take_exon_depth());
+    std::fs::write(format!("{prefix}.details.json"), serde_json::to_string_pretty(&det).unwrap() + "\n").unwrap_or_else(|e| werr(&format!("{prefix}.details.json"), e));
+    std::fs::write(format!("{prefix}.html"), crate::html::render_full(&rep, &sample, None, Some(&det))).unwrap_or_else(|e| werr(&format!("{prefix}.html"), e));
     if !fasta.is_empty() {
         std::fs::write(format!("{prefix}.novel.fa"), fasta).unwrap_or_else(|e| werr(&format!("{prefix}.novel.fa"), e));
         let head = format!("# hla-wgs {}: candidates for new alleles, one line per difference from the nearest database allele\n\

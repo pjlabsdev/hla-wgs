@@ -10,4 +10,7 @@ When `PREFIX.kir-ligands.json` lies next to it and was written for this result (
 [kir-ligands](kir-ligands.md) with `PREFIX` as its output prefix), the page also shows the KIR
 receptor-ligand pairs. Pairs written for another run of the same prefix are left out.
 
+When `PREFIX.details.json` lies next to it, the page also shows the box plots of the reads per
+exon position of every called allele ([output](../output.md)).
+
 Errors: HW-E021 (not a result file), HW-E020 (cannot write), see [error codes](errors.md).
