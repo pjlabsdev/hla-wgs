@@ -160,7 +160,11 @@ T1K 1.0.10 [@t1k] was run on the extracted reads as `run-t1k -1 R1.fq.gz -2 R2.f
 Assemblies of HPRC release 2 and HGSVC3 were downloaded, contigs with HLA sequence extracted, and each gene located by alignment of the database alleles. The truth for a haplotype is the nearest database allele at full genomic length together with the list of differences. Reads were taken from the 1000 Genomes 30× CRAM files. A four-field call counts as exact only if the assembled sequence is identical to the called allele. All evaluation is done by `hla-wgs-validate`, part of the repository; every number in this report is computed by it from the files under `validation/results`, and this report itself is produced by `hla-wgs-validate paper`.
 
 = Resource availability
-*Repository:* https://github.com/pjlabsdev/hla-wgs · *Archived version:* DOI «doi» · *Operating systems:* macOS, Linux, Windows · *Packages:* ready-to-run ZIP files per release, with a start file that asks only for the input file · *Licence:* MIT. The IPD-IMGT/HLA database is distributed by its owners under CC BY-ND and is not included; the start file downloads it and builds the reference on first use.
+*Lead contact:* Peter Jungwirth, PJ Labs (info\@pjlabs.dev).
+
+*Materials availability:* This study did not generate new materials.
+
+*Data and code availability:* The source code of hla-wgs and hla-wgs-validate, the sample lists and all result tables are available at https://github.com/pjlabsdev/hla-wgs under the MIT licence (DOI «doi»). Ready-to-run ZIP files for macOS, Linux and Windows are attached to every release, with a start file that asks only for the input file. The HPRC and HGSVC assemblies, the 1000 Genomes alignments and the Genome in a Bottle data are public. The IPD-IMGT/HLA database is distributed by its owners under CC BY-ND and is not included; the start file downloads it and builds the reference on first use:
 
 ```
 hla-wgs build-db hla.dat data/freq_1000g_2field.json hladb
@@ -173,7 +177,7 @@ hla-wgs long hladb sample.hifi.bam out/sample 4
 This work used the IPD-IMGT/HLA database, assemblies of the Human Pangenome Reference Consortium and of the Human Genome Structural Variation Consortium, sequencing data of the 1000 Genomes Project (New York Genome Center) and of the Genome in a Bottle Consortium, and the published HLA typing of 1000 Genomes samples.
 
 = Declaration of interests
-None declared.
+The author declares no competing interests.
 
 = References
 «refs»

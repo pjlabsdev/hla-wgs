@@ -25,6 +25,7 @@ mod runlog;
 mod mcp;
 mod kirlig;
 mod expr;
+mod details;
 
 use ahash::{AHashMap, AHashSet};
 use names::{three, two};
@@ -122,7 +123,7 @@ fn main() {
                 let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(hf).unwrap_or_default()).unwrap_or_default();
                 if let Some(k) = kirlig::beside(out, &rep) {
                     let sample = std::path::Path::new(out).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-                    std::fs::write(format!("{out}.html"), html::render_with(&rep, &sample, Some(&k))).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {out}.html: {e}")));
+                    std::fs::write(format!("{out}.html"), html::render_full(&rep, &sample, Some(&k), details::load(out).as_ref())).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {out}.html: {e}")));
                     println!("result page {out}.html now shows the pairs");
                 }
             }
@@ -140,7 +141,7 @@ fn main() {
             let sample = std::path::Path::new(prefix).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             // with the receptor-ligand pairs, when `kir-ligands` wrote them for this result
             let kir = kirlig::beside(prefix, &rep);
-            std::fs::write(format!("{prefix}.html"), html::render_with(&rep, &sample, kir.as_ref())).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {prefix}.html: {e}")));
+            std::fs::write(format!("{prefix}.html"), html::render_full(&rep, &sample, kir.as_ref(), details::load(prefix).as_ref())).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {prefix}.html: {e}")));
             return;
         }
         Some("--version") | Some("-V") => return println!("hla-wgs {}", env!("CARGO_PKG_VERSION")),
@@ -464,7 +465,7 @@ fn main() {
     if let Err(e) = report::write(&out) {
         errors::fail("HW-E020", &format!("cannot write the report part: {e}"));
     }
-    let mut outputs: Vec<String> = ["tsv", "conf.tsv", "json", "report.json", "html", "novel.fa", "novel.tsv"].iter().map(|e| format!("{out}.{e}")).filter(|p| std::path::Path::new(p).exists()).collect();
+    let mut outputs: Vec<String> = ["tsv", "conf.tsv", "json", "details.json", "report.json", "html", "novel.fa", "novel.tsv"].iter().map(|e| format!("{out}.{e}")).filter(|p| std::path::Path::new(p).exists()).collect();
     outputs.iter_mut().for_each(|p| *p = std::path::Path::new(p.as_str()).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
     st.end(serde_json::json!({"files": outputs.len()}));
     if std::env::var("HLA_TDBG").is_ok() { log(format!("pad total {}", stageb::Ctx::pad_stat())); }

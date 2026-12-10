@@ -97,6 +97,13 @@ svg.fdia .k1{stroke:var(--f1);fill:var(--f1)}svg.fdia .k2{stroke:var(--f2);fill:
 svg.fdia tspan.fk1{fill:var(--f1)}svg.fdia tspan.fk2{fill:var(--f2)}svg.fdia tspan.fk3{fill:var(--f3)}svg.fdia tspan.fk4{fill:var(--f4)}svg.fdia tspan.off{fill:var(--soft-fg)}
 svg.fdia .br.off,svg.fdia .ln.off{stroke:var(--line);stroke-dasharray:3 3}svg.fdia circle.off{fill:var(--line);stroke:none}svg.fdia circle{stroke:none}
 svg.fdia .br,svg.fdia .ln{fill:none!important}
+svg.dep{display:block;max-width:100%;height:auto;margin:6px 0 4px;overflow:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+svg.dep text{font:400 11px 'IBM Plex Mono',ui-monospace,monospace;fill:var(--soft-fg)}svg.dep .gl{fill:var(--fg);font-weight:500}svg.dep .axt{letter-spacing:.06em}
+svg.dep .grid{stroke:var(--line);stroke-width:1}svg.dep .axl{stroke:var(--soft-fg);stroke-width:1}
+svg.dep .bx .wh{stroke-width:1.4}svg.dep .bx .bb{stroke-width:1.4}svg.dep .bx .md{stroke:var(--fg);stroke-width:2}
+svg.dep .s1 .wh,svg.dep .s1 .bb{stroke:var(--acc-t)}svg.dep .s1 .bb{fill:color-mix(in srgb,var(--acc-t) 26%,var(--surface))}
+svg.dep .s2 .wh,svg.dep .s2 .bb{stroke:var(--soft-fg)}svg.dep .s2 .bb{fill:color-mix(in srgb,var(--soft-fg) 22%,var(--surface))}
+.dk{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--mut);margin:2px 0 8px}.dk i{display:inline-block;width:14px;height:10px;border:1.4px solid;border-radius:2px;margin-right:6px;vertical-align:-1px}.dk i.s1{border-color:var(--acc-t);background:color-mix(in srgb,var(--acc-t) 26%,var(--surface))}.dk i.s2{border-color:var(--soft-fg);background:color-mix(in srgb,var(--soft-fg) 22%,var(--surface))}
 svg.fdia .lb{font:400 12px 'IBM Plex Mono',ui-monospace,monospace;fill:var(--mut)}svg.fdia .lb.off{fill:var(--soft-fg)}
 .legend{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 20px 6px;margin:0 0 14px;overflow-x:auto}.legend .note{margin:2px 0 10px}h4.ah{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--acc-t);margin:18px 0 2px;padding-top:12px;border-top:1px solid var(--hair)}details h4.ah:first-of-type{border-top:0;padding-top:0}.legend h3{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--soft-fg);margin:0 0 6px}
 .alert{margin:22px 0 0;padding:12px 16px;border-radius:var(--r);background:color-mix(in srgb,var(--acc) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);font-size:12px;line-height:1.55}.alert.soft{background:var(--surface);border-color:var(--hair)}
@@ -580,6 +587,105 @@ fn methods(t: &dyn Fn(&'static str, &'static str) -> &'static str) -> String {
     )
 }
 
+/// round axis values from 0 up to at least top: steps of 1, 2 or 5 times a power of ten
+fn ticks(top: f64) -> Vec<f64> {
+    let raw = (top / 4.0).max(1e-9);
+    let p = 10f64.powf(raw.log10().floor());
+    let step = [1.0, 2.0, 5.0, 10.0].iter().map(|m| m * p).find(|s| *s >= raw).unwrap();
+    let mut v: Vec<f64> = (0..).map(|i| i as f64 * step).take_while(|v| *v < top + step).collect();
+    v.truncate(v.len().max(2));
+    v
+}
+
+/// one box of a box plot at x (centre) with width w, from the five values of details::tukey:
+/// whiskers to the furthest value within 1.5 x the box, box 25 % to 75 %, line at the median
+fn boxmark(x: f64, w: f64, q: &Value, y: &dyn Fn(f64) -> f64, cls: &str) -> String {
+    let v: Vec<f64> = q.as_array().map(|a| a.iter().map(|x| x.as_f64().unwrap_or(0.0)).collect()).unwrap_or_default();
+    if v.len() != 5 {
+        return String::new();
+    }
+    let (x0, hw) = (x - w / 2.0, w / 2.0);
+    format!(
+        "<g class=\"bx {cls}\"><line class=\"wh\" x1=\"{x:.1}\" y1=\"{:.1}\" x2=\"{x:.1}\" y2=\"{:.1}\"/><line class=\"wh\" x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"/><line class=\"wh\" x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"/><rect class=\"bb\" x=\"{x0:.1}\" y=\"{:.1}\" width=\"{w:.1}\" height=\"{:.1}\" rx=\"2\"/><line class=\"md\" x1=\"{x0:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"/></g>",
+        y(v[0]), y(v[4]),
+        x - hw / 2.0, y(v[0]), x + hw / 2.0, y(v[0]),
+        x - hw / 2.0, y(v[4]), x + hw / 2.0, y(v[4]),
+        y(v[3]), (y(v[1]) - y(v[3])).max(1.0),
+        y(v[2]), x0 + w, y(v[2])
+    )
+}
+
+/// box plots of the reads per exon position of each called allele (PREFIX.details.json), one
+/// column per gene: allele 1 gold, allele 2 grey, one gold box when both copies carry the same allele
+fn depth_plot(det: &Value, genes: &[&str], de: bool) -> String {
+    let t = |d: &'static str, e: &'static str| if de { d } else { e };
+    let empty = vec![];
+    let rows = det["exon_depth"].as_array().unwrap_or(&empty);
+    let cols: Vec<(&str, Vec<&Value>)> = genes.iter().map(|g| (*g, rows.iter().filter(|r| r["gene"] == *g && r["box"].is_array()).collect::<Vec<_>>())).filter(|(_, v)| !v.is_empty()).collect();
+    if cols.is_empty() {
+        return String::new();
+    }
+    let top = cols.iter().flat_map(|(_, v)| v.iter().filter_map(|r| r["box"][4].as_f64())).fold(1.0, f64::max);
+    let tk = ticks(top);
+    let ymax = *tk.last().unwrap();
+    let (w, l, r, tp, b) = (940.0, 58.0, 8.0, 12.0, 52.0);
+    let h = 258.0;
+    let (pw, ph) = (w - l - r, h - tp - b - 8.0);
+    let y = |v: f64| tp + ph * (1.0 - v / ymax);
+    let step = pw / cols.len() as f64;
+    let bw = (step * 0.3).min(22.0);
+    let mut s = format!("<svg class=\"dep\" viewBox=\"0 0 {w} {h}\" width=\"{w}\" role=\"img\" aria-label=\"{}\">", t("Reads je Exon-Position je Allel", "Reads per exon position per allele"));
+    for v in &tk {
+        s.push_str(&format!("<line class=\"grid\" x1=\"{l}\" y1=\"{0:.1}\" x2=\"{1}\" y2=\"{0:.1}\"/><line class=\"axl\" x1=\"{2}\" y1=\"{0:.1}\" x2=\"{l}\" y2=\"{0:.1}\"/><text x=\"{3}\" y=\"{4:.1}\" text-anchor=\"end\">{v}</text>", y(*v), l + pw, l - 4.0, l - 8.0, y(*v) + 4.0));
+    }
+    s.push_str(&format!("<line class=\"axl\" x1=\"{l}\" y1=\"{tp}\" x2=\"{l}\" y2=\"{:.1}\"/><line class=\"axl\" x1=\"{l}\" y1=\"{0:.1}\" x2=\"{1}\" y2=\"{0:.1}\"/>", tp + ph, l + pw));
+    s.push_str(&format!("<text class=\"axt\" transform=\"translate(12 {:.1}) rotate(-90)\" text-anchor=\"middle\">{}</text>", tp + ph / 2.0, t("READS JE EXON-POSITION", "READS PER EXON POSITION")));
+    for (i, (g, v)) in cols.iter().enumerate() {
+        let cx = l + (i as f64 + 0.5) * step;
+        let both = v.len() == 1 || v.iter().any(|r| r["both_slots"] == true);
+        for r in v.iter() {
+            let slot = r["slot"].as_u64().unwrap_or(1);
+            let x = if both { cx } else if slot == 1 { cx - bw * 0.6 } else { cx + bw * 0.6 };
+            let q: Vec<String> = (0..5).map(|k| format!("{}", r["box"][k].as_f64().unwrap_or(0.0))).collect();
+            let al = r["allele"].as_str().unwrap_or("");
+            let tip = if de {
+                format!("{al}{} · {} Exon-Positionen · Median {} Reads · Kasten {}–{} · Antennen {}–{} · {} außerhalb der Antennen", if both { " (beide Kopien)" } else { "" }, r["n"], q[2], q[1], q[3], q[0], q[4], r["outside"]).replace('.', ",").replace("HLA-", "HLA-")
+            } else {
+                format!("{al}{} · {} exon positions · median {} reads · box {}–{} · whiskers {}–{} · {} outside the whiskers", if both { " (both copies)" } else { "" }, r["n"], q[2], q[1], q[3], q[0], q[4], r["outside"])
+            };
+            s.push_str(&format!("<g><title>{}</title>{}</g>", esc(&tip), boxmark(x, bw, &r["box"], &y, if slot == 1 || both { "s1" } else { "s2" })));
+            if both {
+                break;
+            }
+        }
+        let ns: Vec<String> = v.iter().take(if both { 1 } else { 2 }).map(|r| r["n"].to_string()).collect();
+        let ns = if ns.len() == 2 && ns[0] == ns[1] { vec![ns[0].clone()] } else { ns };
+        s.push_str(&format!("<text class=\"gl\" x=\"{cx:.1}\" y=\"{:.1}\" text-anchor=\"middle\">{}</text><text x=\"{cx:.1}\" y=\"{:.1}\" text-anchor=\"middle\">n={}</text>", tp + ph + 17.0, esc(g), tp + ph + 32.0, ns.join("/")));
+    }
+    s.push_str(&format!("<text class=\"axt\" x=\"{:.1}\" y=\"{}\" text-anchor=\"middle\">{}</text></svg>", l + pw / 2.0, h - 3.0, t("GEN (HLA-…)", "GENE (HLA-…)")));
+    s
+}
+
+/// the figure with its key and caption, for the genes given
+fn depth_section(det: &Value, genes: &[&str], title: &str, de: bool) -> String {
+    let t = |d: &'static str, e: &'static str| if de { d } else { e };
+    let fig = depth_plot(det, genes, de);
+    if fig.is_empty() {
+        return String::new();
+    }
+    format!(
+        "<h2>{}</h2>\n<div class=\"panel\">{fig}<div class=\"dk\"><span><i class=\"s1\"></i>{}</span><span><i class=\"s2\"></i>{}</span><span>{}</span></div><p class=\"note\">{}</p></div>\n",
+        esc(title),
+        t("Allel 1 (oder beide Kopien gleich)", "allele 1 (or both copies the same)"),
+        t("Allel 2", "allele 2"),
+        t("Kasten 25–75 %, Strich Median, Antennen bis zum äußersten Wert innerhalb 1,5 × Kastenlänge; n = Exon-Positionen", "box 25–75 %, line median, whiskers to the furthest value within 1.5 × the box length; n = exon positions"),
+        t(
+            "Wie viele Reads jede Position der Exons des gerufenen Allels abdecken, aus dem Schritt, der neue Stellen sucht. Die Lage der Kästen zeigt, wie dicht die Typisierung belegt ist: Ein neues Allel braucht dort fünf Reads bei üblicher Tiefe, weniger bei dünner Abdeckung. Zwei ungleich hohe Kästen eines Gens heißen, dass ein Allel weniger Reads bekommt, etwa weil es der Datenbank ferner liegt.",
+            "How many reads cover each position in the exons of the called allele, from the step that searches new sites. Where the boxes lie shows how densely the typing is supported: a new allele needs five reads there at the usual depth, fewer where coverage is thin. Two boxes of unequal height in one gene mean that one allele receives fewer reads, for example because it lies further from the database."
+        )
+    )
+}
+
 fn class_of(g: &str) -> u8 {
     match g {
         "A" | "B" | "C" => 0,
@@ -593,12 +699,19 @@ fn class_of(g: &str) -> u8 {
 
 /// the page holds the result in German and in English; a switch at the top shows one of them,
 /// the default follows HLA_WGS_LANG / LANG
+#[cfg(test)]
 pub fn render(rep: &Value, sample: &str) -> String {
     render_with(rep, sample, None)
 }
 
 /// the result page; `kir`: the receptor-ligand pairs of `hla-wgs kir-ligands` for this result
+#[cfg(test)]
 pub fn render_with(rep: &Value, sample: &str, kir: Option<&Value>) -> String {
+    render_full(rep, sample, kir, None)
+}
+
+/// the result page with the box plots of PREFIX.details.json, when there is one
+pub fn render_full(rep: &Value, sample: &str, kir: Option<&Value>, det: Option<&Value>) -> String {
     // every printed page names the sample and the report number, so a loose sheet can be assigned
     let foot = format!("{sample} · {} · hla-wgs · RUO", report_id(rep)).replace('\\', "").replace('\'', "\\'");
     let css = CSS.replace("F400", &b64(FONT400)).replace("F500", &b64(FONT500)) + &format!("@page{{@bottom-left{{content:'{foot}'}}}}");
@@ -609,8 +722,8 @@ pub fn render_with(rep: &Value, sample: &str, kir: Option<&Value>) -> String {
         esc(sample),
         if first == "de" { " checked" } else { "" },
         if first == "en" { " checked" } else { "" },
-        render_one(rep, sample, true, kir),
-        render_one(rep, sample, false, kir)
+        render_one(rep, sample, true, kir, det),
+        render_one(rep, sample, false, kir, det)
     )
 }
 
@@ -696,7 +809,7 @@ fn kir_section(k: &Value, t: &dyn Fn(&'static str, &'static str) -> &'static str
     h
 }
 
-fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>) -> String {
+fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>, det: Option<&Value>) -> String {
     let t = |d: &'static str, e: &'static str| if de { d } else { e };
     let version = rep["version"].as_str().unwrap_or("");
     let now = rep["analysis_time"].as_u64().unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
@@ -980,14 +1093,22 @@ fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>) -> Strin
             t("nicht klassische HLA-Gene, Pseudogene, MICA/MICB, TAP, HFE: für die Forschung", "non-classical HLA genes, pseudogenes, MICA/MICB, TAP, HFE: for research")
         ));
     }
+    // reads per exon position of the called alleles: the classical genes here, the others in the tab Details
+    let called: Vec<&str> = genes.iter().filter(|g| g["called"] == true).filter_map(|g| g["gene"].as_str()).collect();
+    const CLASSICAL: [&str; 11] = ["A", "B", "C", "DRB1", "DRB3", "DRB4", "DRB5", "DQA1", "DQB1", "DPA1", "DPB1"];
+    let (main_g, more_g): (Vec<&str>, Vec<&str>) = called.iter().partition(|g| CLASSICAL.contains(g));
+    if let Some(d) = det {
+        h.push_str(&depth_section(d, &main_g, t("Abdeckung der Allele", "Coverage of the alleles"), de));
+    }
     h.push_str(&methods(&t));
     h.push_str(&format!(
-        "</section>\n<section class=\"tab-d\">\n<h2>{}</h2>\n<p class=\"note\">{}</p>\n{details}</section>\n",
+        "</section>\n<section class=\"tab-d\">\n<h2>{}</h2>\n<p class=\"note\">{}</p>\n{}{details}</section>\n",
         t("Details je Gen", "Details per gene"),
         t(
             "Allel 1 und Allel 2 sind die beiden Kopien des Gens, eine von der Mutter und eine vom Vater; die Nummer sagt nicht, von wem welche stammt. Alle Werte aus .tsv und .conf.tsv. Vorsprung: wie viel besser (Log-Likelihood) das gewählte Allel die Reads erklärt als das beste Allel, das sich in diesem Feld unterscheidet; ab der Schwelle gilt das Feld als gesichert. Ein Klick öffnet ein Gen. Gedruckt wird der Reiter, der gerade offen ist; dieser hier mit allen Genen aufgeklappt.",
             "Allele 1 and allele 2 are the two copies of the gene, one from the mother and one from the father; the number does not say which is which. All values of .tsv and .conf.tsv. Lead: how much better (log-likelihood) the chosen allele explains the reads than the best allele that differs in this field; at or above the threshold the field counts as supported. Click a gene to open it. Printing prints the tab that is open; this one with all genes opened."
-        )
+        ),
+        det.map(|d| depth_section(d, &more_g, t("Abdeckung der weiteren Gene", "Coverage of the further genes"), de)).unwrap_or_default()
     ));
     let rel = rep["database_release"].as_str().map(|r| format!(" {} {}.", t("Datenbank: IPD-IMGT/HLA", "Database: IPD-IMGT/HLA"), esc(r))).unwrap_or_default();
     h.push_str(&format!(
@@ -1153,6 +1274,28 @@ fn field_reason(_gene: &str, a: &Value, t: &dyn Fn(&'static str, &'static str) -
 
 #[cfg(test)]
 mod tests {
+    /// box plots only with PREFIX.details.json: classical genes in the tab Result, the others in Details
+    #[test]
+    fn depth_boxes_from_details() {
+        let rep = serde_json::json!({"version": "9", "genes": [
+            {"gene": "A", "called": true, "copies": 2, "alleles": []},
+            {"gene": "E", "called": true, "copies": 2, "alleles": []}]});
+        let det = serde_json::json!({"schema": crate::details::SCHEMA, "exon_depth": [
+            {"gene": "A", "slot": 1, "allele": "A*01:01:01:01", "both_slots": false, "n": 1093, "box": [13.0, 26.0, 33.0, 39.0, 50.0], "outside": 2},
+            {"gene": "A", "slot": 2, "allele": "A*02:01:01:01", "both_slots": false, "n": 1093, "box": [12.0, 24.0, 33.0, 39.0, 50.0], "outside": 0},
+            {"gene": "E", "slot": 1, "allele": "E*01:01:01:01", "both_slots": true, "n": 1079, "box": [14.0, 26.0, 31.0, 34.0, 41.0], "outside": 6}]});
+        assert!(!super::render(&rep, "s").contains("svg class=\"dep\""));
+        let h = super::render_full(&rep, "s", None, Some(&det));
+        assert_eq!(h.matches("svg class=\"dep\"").count(), 4, "two figures per language");
+        assert_eq!(h.matches("<g class=\"bx s1\">").count(), 4);
+        assert_eq!(h.matches("<g class=\"bx s2\">").count(), 2);
+        for s in ["n=1093", "n=1079", "2 außerhalb der Antennen", "6 outside the whiskers", "(beide Kopien)", "READS PER EXON POSITION"] {
+            assert!(h.contains(s), "{s} missing");
+        }
+        let r = &h[..h.find("class=\"tab-d\"").unwrap()];
+        assert!(r.contains("n=1093") && !r.contains("n=1079"), "E only in the tab Details");
+    }
+
     #[test]
     fn dates() {
         assert_eq!(super::date(0), (1970, 1, 1));

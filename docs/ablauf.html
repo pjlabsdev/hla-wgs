@@ -191,7 +191,7 @@ html{scroll-padding-top:20px}
 </g>
 <text x="32" y="696" font-weight="500">PREFIX.tsv</text><text x="32" y="714" font-size="11" opacity=".7">Allele + sichere Felder</text>
 <text x="234" y="696" font-weight="500">.conf.tsv</text><text x="234" y="714" font-size="11" opacity=".7">Vorsprung je Feld</text>
-<text x="436" y="696" font-weight="500">.json</text><text x="436" y="714" font-size="11" opacity=".7">alles; .report.json</text><text x="436" y="728" font-size="11" opacity=".7">für Genome</text>
+<text x="436" y="696" font-weight="500">.json</text><text x="436" y="714" font-size="11" opacity=".7">alles; .report.json</text><text x="436" y="728" font-size="11" opacity=".7">für Genome; .details.json</text>
 <text x="638" y="696" font-weight="500">.html</text><text x="638" y="714" font-size="11" opacity=".7">Laborbefund DE/EN</text>
 <text x="840" y="696" font-weight="500">.novel.tsv</text><text x="840" y="714" font-size="11" opacity=".7">neue Allele</text>
 <text x="1042" y="696" font-weight="500">.log.txt/.jsonl</text><text x="1042" y="714" font-size="11" opacity=".7">jeder Schritt mit Zeit,</text><text x="1042" y="728" font-size="11" opacity=".7">Fehlercodes</text>
@@ -317,6 +317,7 @@ html{scroll-padding-top:20px}
 <tr><td><code>PREFIX.tsv</code></td><td>je Gen zwei Allele, die sicheren Felder, Tiefe und Read-Zahl</td></tr>
 <tr><td><code>PREFIX.conf.tsv</code></td><td>Vorsprung je Feld, Schwelle und nächster Konkurrent</td></tr>
 <tr><td><code>PREFIX.json</code></td><td>alles zusammen, mit Serologie, Liganden, Datenbank-Release und Tiefe; Grundlage für die Genome-App</td></tr>
+<tr><td><code>PREFIX.details.json</code></td><td>Messwerte hinter dem Ergebnis (<code>genome.hla.details.v1</code>): Reads je Exon-Position jedes gerufenen Allels als Boxplot nach Tukey</td></tr>
 <tr><td><code>PREFIX.html</code></td><td>Laborbefund auf Deutsch und Englisch: 11 klinische Loci, GL-String, Pharmakogenetik, Druck A4 mit Seitenzahlen</td></tr>
 <tr><td><code>PREFIX.novel.tsv</code></td><td>Kandidaten für neue Allele mit Region, Wirkung und stützenden Reads</td></tr>
 <tr><td><code>PREFIX.long.tsv</code>, <code>PREFIX.long.fa</code></td><td>nur <code>hla-wgs long</code> (HiFi): je Gen und Haplotyp das nächste Allel, Abstand und die Konsens-Sequenz</td></tr>

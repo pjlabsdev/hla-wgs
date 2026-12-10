@@ -188,6 +188,26 @@ counts, every automatic decision with its reason, progress, and errors with thei
 For experiments; the defaults are the validated configuration. All switches with their effect are
 in [manual/switches.md](manual/switches.md).
 
+## PREFIX.details.json (genome.hla.details.v1)
+
+The measurements behind the result for the box plots of the result page, in a file of its own so
+that `PREFIX.json` (`genome.hla.v1`) stays as shipped. `exon_depth[]` has one entry per gene and
+reported allele, from the step that searches new sites (none for a gene with 0 copies, allele 1
+alone for a gene with one copy, as in `PREFIX.json`):
+
+| Field | Content |
+|---|---|
+| `gene`, `slot`, `allele` | gene, allele 1 or 2, the allele the reads were aligned to (before a rename to a known allele) |
+| `both_slots` | both copies carry this allele: one entry for the two |
+| `n` | exon positions of the allele (exons of at least 20 bases) |
+| `box` | reads per exon position as a box after Tukey: lower whisker, 25 %, median, 75 %, upper whisker |
+| `outside` | exon positions beyond the whiskers |
+
+Quartiles are interpolated between neighbouring values; the whiskers end at the furthest value within
+1.5 × the interquartile range. A read counts at a position when its alignment to this allele covers
+it and it fits this allele at least as well as the other. Results before this version have no such
+file; `hla-wgs html` then draws no box plots.
+
 ## PREFIX.html
 
 One self-contained page with the result for reading and printing, built from the values of
@@ -197,7 +217,9 @@ further, notes (one copy, gene absent, differences from the database allele, exp
 pharmacogenetic alleles, and the citation with DOI and the link to the research article. The section
 "Details per gene" opens per gene the reads, copies, lead of the best pair and copy ratio, and per
 allele the G and P groups, the lead at fields 2 to 4 against its threshold with the nearest competitor,
-the reason why the safe call stops where it does, and every differing site.
+the reason why the safe call stops where it does, and every differing site. With
+`PREFIX.details.json` next to it, box plots of the reads per exon position of every called allele:
+the classical genes in the tab "Result", the others in "Details per gene".
 
 The page holds German and English; the switch at the top changes between them (it and the tabs work without a script), the choice is kept in
 the browser, and printing uses the chosen language with all details opened. It opens in German when
