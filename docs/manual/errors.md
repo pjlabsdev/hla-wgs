@@ -18,7 +18,7 @@ there has a section here.
 | [HW-E014](#hw-e014) | input damaged |
 | [HW-E015](#hw-e015) | input not readable |
 | [HW-E016](#hw-e016) | FASTQ format error |
-| [HW-E017](#hw-e017) | reference missing for CRAM |
+| [HW-E017](#hw-e017) | reference needed for this CRAM |
 | [HW-E020](#hw-e020) | results cannot be written |
 | [HW-E021](#hw-e021) | result file unreadable |
 | [HW-E030](#hw-e030) | not an IPD-IMGT/HLA hla.dat |
@@ -111,11 +111,11 @@ there has a section here.
 
 ## HW-E017
 
-**What:** reference missing for CRAM.
+**What:** reference needed for this CRAM.
 
-**Usual cause:** the CRAM file needs the reference FASTA it was compressed against, with its .fai index.
+**Usual cause:** the CRAM was compressed against a reference whose MHC part is not built into hla-wgs (neither GRCh38 nor GRCh37), or a read needs reference bases outside the built-in windows, or the given reference FASTA or its .fai is missing.
 
-**What to do:** give the reference FASTA as last argument and create its index with samtools faidx.
+**What to do:** give the reference FASTA the CRAM was made with as last argument and create its index with samtools faidx.
 
 ## HW-E020
 

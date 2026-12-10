@@ -73,6 +73,7 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `HLA_FQ_BGZF=1` | BGZF FASTQ (blocked gzip, as written by bgzip and most sequencer software): blocks are inflated in parallel on all cores instead of on one decoder thread per file. The output is the same either way. Off by default: on a 30x genome on ten cores it did not shorten the run measurably and used 4 % more CPU time (`validation/results/fastq_bgzf`) |
 | `HLA_EXT_AD=0`, `HLA_RESCUE_AD=0` | row-wise instead of anti-diagonal alignment kernels (slower) |
 | `HLA_WGS_LANG` | `de` or `en`: language of the result page ([html](html.md)) |
+| `HLA_BUILTIN_REF=0` | a CRAM needs its reference FASTA again, as before; by default GRCh38 and GRCh37 decode with the [built-in reference](build-refpack.md), with the same reads or an error |
 
 ## Debugging output
 
