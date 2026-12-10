@@ -341,7 +341,17 @@ pub fn write(
     std::fs::write(format!("{prefix}.json"), serde_json::to_string_pretty(&rep).unwrap()).unwrap_or_else(|e| werr(&format!("{prefix}.json"), e));
     let sample = std::path::Path::new(prefix).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     // the measurements behind the result for the box plots (genome.hla.details.v1)
-    let det = crate::details::build(&crate::novel::take_exon_depth());
+    // the depths were recorded for the pair before the copy number was set: keep only the alleles
+    // the result reports (none for an absent gene, allele 1 alone for a gene with one copy)
+    let copies: AHashMap<String, u64> = rep["genes"].as_array().into_iter().flatten().filter_map(|o| Some((o["gene"].as_str()?.to_string(), o["copies"].as_u64()?))).collect();
+    let kept: Vec<crate::novel::ExonDepth> = crate::novel::take_exon_depth()
+        .into_iter()
+        .filter_map(|(g, slot, al, both, d)| {
+            let c = *copies.get(&g)?;
+            ((slot as u64) < c).then(|| (g, slot, al, both && c == 2, d))
+        })
+        .collect();
+    let det = crate::details::build(&kept);
     std::fs::write(format!("{prefix}.details.json"), serde_json::to_string_pretty(&det).unwrap() + "\n").unwrap_or_else(|e| werr(&format!("{prefix}.details.json"), e));
     std::fs::write(format!("{prefix}.html"), crate::html::render_full(&rep, &sample, None, Some(&det))).unwrap_or_else(|e| werr(&format!("{prefix}.html"), e));
     if !fasta.is_empty() {

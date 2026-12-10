@@ -192,7 +192,8 @@ in [manual/switches.md](manual/switches.md).
 
 The measurements behind the result for the box plots of the result page, in a file of its own so
 that `PREFIX.json` (`genome.hla.v1`) stays as shipped. `exon_depth[]` has one entry per gene and
-called allele, from the step that searches new sites:
+reported allele, from the step that searches new sites (none for a gene with 0 copies, allele 1
+alone for a gene with one copy, as in `PREFIX.json`):
 
 | Field | Content |
 |---|---|
