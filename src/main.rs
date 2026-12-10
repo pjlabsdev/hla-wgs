@@ -28,7 +28,7 @@ mod expr;
 mod details;
 mod update;
 
-const TOOL: update::Tool = update::Tool { name: "hla-wgs", repo: "pjlabsdev/hla-wgs", no_update: "HLA_WGS_NO_UPDATE", lang: "HLA_WGS_LANG", version: env!("CARGO_PKG_VERSION") };
+const TOOL: update::Tool = update::Tool { name: "hla-wgs", package: "hla-wgs", repo: "pjlabsdev/hla-wgs", no_update: "HLA_WGS_NO_UPDATE", lang: "HLA_WGS_LANG", version: env!("CARGO_PKG_VERSION") };
 
 use ahash::{AHashMap, AHashSet};
 use names::{three, two};
