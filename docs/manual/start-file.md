@@ -38,7 +38,7 @@ Or in one line on macOS and Linux, installing to `~/hla-wgs`:
 | `HLA_WGS_LONG=1` | PacBio HiFi reads ([long](long.md)); the same as starting with `--long` |
 | `HLA_WGS_KIR` | this kir-wgs result (`PREFIX.json`, schema `genome.kir.v1`) for the receptor-ligand pairs instead of the one found in `~/Downloads` |
 | `HLA_WGS_LANG` | `de` or `en` for the start file and the result page |
-| `HLA_WGS_NO_UPDATE=1` | no check for a newer release |
+| `HLA_WGS_NO_UPDATE=1` | no check for a newer release (start file and program, see [update](update.md)) |
 | `HLA_WGS_HOME` | installation folder of `install.sh` (default `~/hla-wgs`) |
 
 All switches of the program itself are in [switches](switches.md).

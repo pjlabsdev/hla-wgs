@@ -26,6 +26,9 @@ mod mcp;
 mod kirlig;
 mod expr;
 mod details;
+mod update;
+
+const TOOL: update::Tool = update::Tool { name: "hla-wgs", package: "hla-wgs", repo: "pjlabsdev/hla-wgs", no_update: "HLA_WGS_NO_UPDATE", lang: "HLA_WGS_LANG", version: env!("CARGO_PKG_VERSION") };
 
 use ahash::{AHashMap, AHashSet};
 use names::{three, two};
@@ -133,6 +136,8 @@ fn main() {
         Some("build-mask") => return mask::run(&a[2..]),
         Some("long") => return long::run(&a[2..]),
         Some("unzip") => return unzip::run(&a[2..]),
+        // newer release from GitHub into the folder of this program (--check: only look)
+        Some("update") => return update::run(&TOOL, &a[2..]),
         // the result page again from PREFIX.json, e.g. after an update of the page
         Some("html") => {
             let Some(j) = a.get(2) else { errors::fail("HW-E001", "usage: hla-wgs html PREFIX.json") };
@@ -186,6 +191,7 @@ fn main() {
         eprintln!("       hla-wgs diag OUTPREFIX   (run log and version as OUTPREFIX.diag.tar for a bug report)");
         eprintln!("       hla-wgs report PREFIX.json [--text de|en]   (report part PREFIX.report.json again, optionally as text)");
         eprintln!("       hla-wgs mcp   (MCP server over stdio for Claude and other agents)");
+        eprintln!("       hla-wgs update [--check]   (newer release from GitHub into the folder of this program)");
         eprintln!("       (DBDIR may also be given as its two files: hladb.json.gz panel.fa; --trace GENE logs one gene in detail)");
         errors::fail("HW-E001", "too few arguments");
     }
@@ -195,6 +201,8 @@ fn main() {
         (panel::Input::Fastq(a[3].clone(), a[4].clone()), a[5].clone(), 6)
     };
     // the run log starts first, so that a failed check is in it too (when the folder is writable)
+    // in a terminal: offer a newer release before the run (HLA_WGS_NO_UPDATE=1 switches it off)
+    update::on_start(&TOOL);
     let _ = runlog::start(&out);
     preflight(&a[1], &a[2], &input, &out);
     // file names only (no folders) for the result page
