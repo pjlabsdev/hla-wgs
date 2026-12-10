@@ -16,6 +16,7 @@ environment switch is documented, and that every link in the manual and in the R
 | `hla-wgs report PREFIX.json [--text de\|en]` | [Report part for Genome](report.md) |
 | `hla-wgs kir-ligands HLA.json KIR.json OUTPREFIX` | [HLA ligands of the KIR](kir-ligands.md) |
 | `hla-wgs diag OUTPREFIX` | [Diagnostic package](diag.md) |
+| `hla-wgs update [--check]` | [Update](update.md) |
 | `hla-wgs mcp` | [MCP server for agents](mcp.md) |
 | `hla-wgs unzip ZIP DIR` | [Unpacking a ZIP archive](unzip.md) |
 | `hla-wgs --version` (or `-V`), `hla-wgs --db-format` | the version of the program, and the database format it needs (see [database](database.md)) |
