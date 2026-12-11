@@ -23,6 +23,8 @@ pub const PAGES: &[(&str, &str)] = &[
     ("long", include_str!("../docs/manual/long.md")),
     ("build-db", include_str!("../docs/manual/build-db.md")),
     ("build-mask", include_str!("../docs/manual/build-mask.md")),
+    ("build-refpack", include_str!("../docs/manual/build-refpack.md")),
+    ("extract", include_str!("../docs/manual/extract.md")),
     ("html", include_str!("../docs/manual/html.md")),
     ("report", include_str!("../docs/manual/report.md")),
     ("diag", include_str!("../docs/manual/diag.md")),
@@ -50,7 +52,7 @@ fn tools() -> Value {
     let s = |props: Value, req: &[&str]| json!({"type": "object", "properties": props, "required": req});
     json!([
         {"name": "run_start", "title": "Start a typing run",
-         "description": "Start hla-wgs on this computer. Short reads: inputs = [R1.fq.gz, R2.fq.gz] or [file.bam|file.cram] (CRAM: add the reference FASTA as reference). Long reads (PacBio HiFi): mode = long, inputs = [reads.fastq.gz|reads.bam]. Results and the run log are written to PREFIX.*. Returns a run_id.",
+         "description": "Start hla-wgs on this computer. Short reads: inputs = [R1.fq.gz, R2.fq.gz] or [file.bam|file.cram] (CRAM: GRCh38 and GRCh37 decode with the reference built into the program; give reference only for a CRAM made against another reference). Long reads (PacBio HiFi): mode = long, inputs = [reads.fastq.gz|reads.bam]. Results and the run log are written to PREFIX.*. Returns a run_id.",
          "inputSchema": s(json!({"db": {"type": "string", "description": "database folder (built by hla-wgs build-db)"}, "inputs": {"type": "array", "items": {"type": "string"}}, "prefix": {"type": "string", "description": "output prefix, e.g. /data/out/SAMPLE"}, "threads": {"type": "integer"}, "mode": {"type": "string", "enum": ["short", "long"]}, "reference": {"type": "string"}, "trace": {"type": "string", "description": "genes to follow in detail, e.g. A,DRB1"}}), &["db", "inputs", "prefix"]),
          "annotations": {"readOnlyHint": false, "destructiveHint": false, "openWorldHint": false}},
         {"name": "run_status", "title": "Status and progress of a run",

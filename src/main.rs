@@ -27,6 +27,7 @@ mod kirlig;
 mod expr;
 mod details;
 mod update;
+mod refpack;
 
 const TOOL: update::Tool = update::Tool { name: "hla-wgs", package: "hla-wgs", repo: "pjlabsdev/hla-wgs", no_update: "HLA_WGS_NO_UPDATE", lang: "HLA_WGS_LANG", version: env!("CARGO_PKG_VERSION") };
 
@@ -134,6 +135,37 @@ fn main() {
         }
         Some("build-db") => return builddb::run(&a[2..]),
         Some("build-mask") => return mask::run(&a[2..]),
+        // the read pairs hla-wgs takes from a BAM/CRAM, as interleaved FASTQ on stdout; used to
+        // check that a CRAM decodes to the same reads with and without reference FASTA
+        Some("extract") if a.len() >= 3 => {
+            use std::io::Write;
+            let (tx, rx) = std::sync::mpsc::sync_channel::<(Vec<util::Fq>, Vec<util::Fq>)>(2);
+            let (inp, rf) = (a[2].clone(), a.get(3).cloned());
+            let t = std::thread::spawn(move || bamin::stream(&inp, rf.as_deref(), 4, tx));
+            let mut o = std::io::BufWriter::new(std::io::stdout().lock());
+            for (b1, b2) in rx {
+                for (x, y) in b1.iter().zip(&b2) {
+                    for f in [x, y] {
+                        let q: Vec<u8> = f.qual.iter().map(|q| q + 33).collect();
+                        writeln!(o, "@{}\n{}\n+\n{}", f.name, String::from_utf8_lossy(&f.seq), String::from_utf8_lossy(&q)).unwrap();
+                    }
+                }
+            }
+            let (n, pairs, single) = t.join().unwrap();
+            eprintln!("{n} records, {pairs} pairs, {single} unpaired");
+            return;
+        }
+        Some("build-refpack") => {
+            if a.len() < 4 {
+                eprintln!("usage: hla-wgs build-refpack OUT.bin.gz GENOME.fa... (GRCh38 and GRCh37 FASTA files with .fai)");
+                std::process::exit(2);
+            }
+            if let Err(e) = refpack::build(&a[2], &a[3..]) {
+                eprintln!("build-refpack: {e}");
+                std::process::exit(1);
+            }
+            return;
+        }
         Some("long") => return long::run(&a[2..]),
         Some("unzip") => return unzip::run(&a[2..]),
         // newer release from GitHub into the folder of this program (--check: only look)
@@ -184,10 +216,11 @@ fn main() {
     });
     if a.len() < if aligned { 5 } else { 6 } {
         eprintln!("usage: hla-wgs DBDIR R1.fq.gz R2.fq.gz OUTPREFIX [threads]");
-        eprintln!("       hla-wgs DBDIR INPUT.bam|INPUT.cram OUTPREFIX [threads] [REF.fa (CRAM)]");
+        eprintln!("       hla-wgs DBDIR INPUT.bam|INPUT.cram OUTPREFIX [threads] [REF.fa (CRAM, optional)]");
         eprintln!("       hla-wgs long DBDIR READS.fastq[.gz]|READS.bam OUTPREFIX [threads]   (PacBio HiFi)");
         eprintln!("       hla-wgs build-db hla.dat freq.json DBDIR");
         eprintln!("       hla-wgs build-mask DBDIR GENOME.fa [EXCLUDE.bed]");
+        eprintln!("       hla-wgs build-refpack OUT.bin.gz GENOME.fa... (built-in CRAM reference)");
         eprintln!("       hla-wgs diag OUTPREFIX   (run log and version as OUTPREFIX.diag.tar for a bug report)");
         eprintln!("       hla-wgs report PREFIX.json [--text de|en]   (report part PREFIX.report.json again, optionally as text)");
         eprintln!("       hla-wgs mcp   (MCP server over stdio for Claude and other agents)");

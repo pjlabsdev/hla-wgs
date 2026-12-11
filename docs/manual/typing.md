@@ -2,7 +2,7 @@
 
     hla-wgs DBDIR R1.fq.gz R2.fq.gz OUTPREFIX [threads]
     hla-wgs DBDIR INPUT.bam OUTPREFIX [threads]
-    hla-wgs DBDIR INPUT.cram OUTPREFIX [threads] REF.fa
+    hla-wgs DBDIR INPUT.cram OUTPREFIX [threads] [REF.fa]
     hla-wgs ... --trace A,DRB1
 
 Types the 18 HLA genes (A, B, C, DRB1, DRB3, DRB4, DRB5, DQA1, DQB1, DPA1, DPB1, DRA, E, F, G, H,
@@ -16,7 +16,7 @@ reads (2x100 to 2x150, about 15x or more).
 | `DBDIR` | database folder from [build-db](build-db.md); its two files `hladb.json.gz panel.fa` may be given instead |
 | `R1.fq.gz R2.fq.gz` | paired FASTQ, plain or gzip; the whole genome or reads extracted from the MHC plus unmapped reads |
 | `INPUT.bam`, `INPUT.cram` | coordinate-sorted and indexed (`.bai`, `.csi` or `.crai` next to it), GRCh38 or GRCh37 |
-| `REF.fa` | for CRAM: the reference it was compressed against, with its `.fai` index |
+| `REF.fa` | only for a CRAM against another reference than GRCh38 or GRCh37: the reference it was compressed against, with its `.fai` index; GRCh38 and GRCh37 are [built in](build-refpack.md) |
 | `OUTPREFIX` | folder and name of the result files, e.g. `out/sample`; the folder must exist |
 | `threads` | number of threads, default 4 |
 | `--trace GENE[,GENE]` | detailed `trace` events in the [run log](log.md) for these genes (also `HLA_TRACE`) |

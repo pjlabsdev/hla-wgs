@@ -11,3 +11,5 @@ __pycache__/
 start/hla-wgs
 start/hla-wgs.exe
 start/ref/
+# public 1000 Genomes test extract (tests/cram.rs), not personal data
+!tests/data/hla_a_hg00438.cram

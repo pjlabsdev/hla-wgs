@@ -294,9 +294,8 @@ if ($lower.EndsWith('.bam')) {
   Stop (T 'Unbekanntes Format. Erlaubt sind BAM, CRAM oder FASTQ.' 'Unknown format. Allowed are BAM, CRAM or FASTQ.')
 }
 if (-not $isLong) {
-  if ($lower.EndsWith('.cram')) {
-    $extra = @(AskPath 'Referenz der CRAM (GRCh38-FASTA mit .fai) hineinziehen:' 'Drop the reference of the CRAM (GRCh38 FASTA with .fai):')
-  } elseif ($isFq) {
+  # CRAM: the GRCh38/GRCh37 reference windows hla-wgs reads are built into the program
+  if ($isFq) {
     $In2 = AskPath 'Zweite FASTQ-Datei (R2) hineinziehen:' 'Drop the second FASTQ file (R2):'
     Write-Host ('  ' + (T 'FASTQ: Das Programm liest alle Reads des Genoms, nicht nur die HLA-Region wie bei einer BAM. Das dauert deutlich länger. Weitere Programme braucht es nicht.' 'FASTQ: the program reads every read of the genome, not only the HLA region as with a BAM. This takes much longer. No other programs are needed.')) -ForegroundColor DarkGray
   }

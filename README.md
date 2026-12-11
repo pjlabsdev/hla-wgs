@@ -241,7 +241,7 @@ hla-wgs hladb sample_R1.fq.gz sample_R2.fq.gz out/sample 4
 
 # BAM or CRAM, coordinate-sorted and indexed, GRCh38 or GRCh37
 hla-wgs hladb sample.bam out/sample 4
-hla-wgs hladb sample.cram out/sample 4 GRCh38.fa
+hla-wgs hladb sample.cram out/sample 4   # GRCh38/GRCh37 built in; other reference: add REF.fa
 ```
 
 From BAM/CRAM the program reads the MHC region (GRCh38 chr6:28,510,120-33,480,577 or GRCh37
