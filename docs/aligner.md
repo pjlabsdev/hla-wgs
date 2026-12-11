@@ -11,7 +11,7 @@ when the database is built and when short alleles get the flanks of a longer one
 thresholds follow the minimap2 presets, so every threshold of the typer keeps its meaning.
 
 A picture of the whole program, from the database download to the result page, is in
-[`docs/ablauf.en.html`](ablauf.en.html) (German: [`docs/ablauf.html`](ablauf.html); open it in a browser).
+[`docs/ablauf.html`](ablauf.html) (German: [`docs/ablauf.de.html`](ablauf.de.html); open it in a browser).
 
 ## How a read is aligned
 

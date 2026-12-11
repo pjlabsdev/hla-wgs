@@ -1,7 +1,8 @@
-//! The English function figure docs/ablauf.en.html next to the German docs/ablauf.html (rule of the
-//! PJ Labs tools: every ablauf.html also in English). Both pages show the same schema drawing (only
-//! the words differ), have the same sections, the same numbers and the same names in `<code>`, link
-//! to each other, and the English page has no German text left.
+//! The function figure in two languages (rule of the PJ Labs tools: English is the base language,
+//! German the second): docs/ablauf.html in English and docs/ablauf.de.html in German. Both pages
+//! show the same schema drawing (only the words differ)
+//! and have the same sections, numbers, names in `<code>` and table rows; they link to each other,
+//! and the English page has no German text left.
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -52,10 +53,10 @@ fn shapes(p: &str) -> Vec<String> {
 }
 
 #[test]
-fn english_page_matches_german_page() {
-    let (de, en) = (read("ablauf.html"), read("ablauf.en.html"));
+fn german_page_matches_english_page() {
+    let (en, de) = (read("ablauf.html"), read("ablauf.de.html"));
     assert!(de.contains("<html lang=\"de\">") && en.contains("<html lang=\"en\">"));
-    assert!(de.contains("href=\"ablauf.en.html\"") && en.contains("href=\"ablauf.html\""), "the pages must link to each other");
+    assert!(de.contains("href=\"ablauf.html\"") && en.contains("href=\"ablauf.de.html\""), "the pages must link to each other");
     // the same drawing: every shape and every text position, only the words differ
     assert_eq!(shapes(&de), shapes(&en), "the schema drawings differ");
     assert!(shapes(&en).len() >= 60, "schema not found");
@@ -67,7 +68,7 @@ fn english_page_matches_german_page() {
 
 #[test]
 fn english_page_has_no_german_text() {
-    let en = read("ablauf.en.html");
+    let en = read("ablauf.html");
     let text = en.to_lowercase();
     for w in [" und ", " der ", " die ", " das ", " nicht ", " wird ", " eine ", " mit ", " für ", " über ", " oder ", " ist "] {
         assert!(!text.contains(w), "German word '{}' on the English page", w.trim());
