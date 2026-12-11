@@ -347,6 +347,11 @@ Code: MIT, see [LICENSE](LICENSE). The IPD-IMGT/HLA database (Barker et al. 2023
 Research 51:D1053) is the work of the Anthony Nolan Research Institute and EMBL-EBI under
 CC BY-ND 3.0; this repository contains no sequences from it, only allele names in result tables.
 
+## Contributing
+
+Bug reports, validation results and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Most wanted: validation on clinically typed samples (with consent for sharing the calls), on other sequencing platforms (MGI, Element, Ultima) and on long reads beyond PacBio HiFi (ONT).
+
 ## Citation
 
 Jungwirth P. hla-wgs: HLA typing from whole-genome sequencing with a per-allele statement of what is
