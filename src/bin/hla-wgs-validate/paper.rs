@@ -828,9 +828,19 @@ fn preprint_template(funding: &str, ai: Option<&str>) -> String {
     let t = swap(MAIN.to_string(), "Software report · preprint \\ Version", "Preprint · not peer reviewed \\ Software version");
     let t = swap(t, "*Summary.*", "*Abstract.*");
     let t = swap(t, "*Lead contact:*", "*Corresponding author:*");
+    // the layout of a manuscript, as most preprints have it: one column, numbered lines, wide
+    // margins (the server prints its own notice on the margin of every page)
+    let t = swap(t, "margin: (top: 18mm, bottom: 20mm, left: 15mm, right: 15mm),\n  columns: 2,", "margin: (top: 24mm, bottom: 24mm, left: 27mm, right: 22mm),\n  columns: 1,");
+    let t = swap(t, "#set text(font: \"IBM Plex Mono\", size: 7.8pt,", "#set par.line(numbering: \"1\", number-clearance: 9pt)\n#show figure: set par.line(numbering: none)\n#set text(font: \"IBM Plex Mono\", size: 9pt,");
+    let t = swap(t, "#set par(justify: true, leading: 0.62em, spacing: 0.95em)", "#set par(justify: false, leading: 0.75em, spacing: 1.15em)");
+    // the head runs in the text flow, so that it can go on to the second page
+    let t = swap(t, "#place(top + left, scope: \"parent\", float: true, clearance: 1.2em)[\n#grid", "#[#set par.line(numbering: none)\n#grid");
+    let t = swap(t, "#block(stroke: (left: 2pt + rgb(\"#a88600\")), inset: (left: 8pt, y: 4pt))[", "#block(breakable: false, stroke: (left: 2pt + rgb(\"#a88600\")), inset: (left: 8pt, y: 4pt))[");
+    let t = swap(t, "= Resource availability", "= Data and code availability");
+    let t = swap(t, "\n*Highlights*\n", "\n*Keywords:* HLA typing, whole-genome sequencing, IPD-IMGT/HLA, four-field resolution, novel alleles, copy number, long reads\n\n*Highlights*\n");
     let ai = ai.map(|x| format!("= Use of generative AI\n{x}\n\n")).unwrap_or_default();
     let statements = format!(
-        "= Ethics statement\nThis study used only public sequencing data, genome assemblies and HLA types of participants of the 1000 Genomes Project, the Human Pangenome Reference Consortium, the Human Genome Structural Variation Consortium and the Genome in a Bottle Consortium, who consented to open data release. No samples were collected and no personal data were processed for this work.\n\n= Funding\n{funding}\n\n= Author contributions\nP.J. designed and wrote the software, carried out all analyses and wrote the manuscript.\n\n{ai}= Declaration of interests"
+        "= Ethics statement\nThis study used only public sequencing data, genome assemblies and HLA types of participants of the 1000 Genomes Project, the Human Pangenome Reference Consortium, the Human Genome Structural Variation Consortium and the Genome in a Bottle Consortium, who consented to open data release. No samples were collected and no personal data were processed for this work.\n\n= Funding\n{funding}\n\n= Author contributions\nP.J. designed and wrote the software, carried out all analyses and wrote the manuscript.\n\n{ai}= Competing interests"
     );
     swap(t, "= Declaration of interests", &statements)
 }
