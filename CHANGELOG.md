@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `hla-wgs-validate paper --preprint [--funding TEXT] [--ai TEXT]` writes the software report as a manuscript for a preprint server: the same text, figures and numbers, with the head line of a preprint, "Abstract" instead of "Summary", and the statements a server asks for (ethics, funding, author contributions, optionally the use of generative AI). Without the switch the report is byte for byte the same as before.
 - README: a "Quickstart" box and a section "Why this is different" at the top, so that a first visitor sees in a few lines how to start and what the tool does better; every number there also stands in the tables further down (test `tests/readme_top.rs`).
 - BAM/CRAM on an unknown assembly (length of chr6 neither GRCh38 nor GRCh37, for example T2T-CHM13) now stops with HW-E019 "unknown genome assembly" instead of a warning and a run with the GRCh38 MHC coordinates, which read the wrong place of that assembly. GRCh38 and GRCh37 (hs37d5, hg19) are recognised automatically as before; FASTQ input is not affected.
 - Software report: the smallest text of every figure is 6.7 pt in print (was 6.0 pt in figure 1 and 6.4 pt in the others); the boxes of figure 1 are wider so that the larger text fits, and the HTML version carries IBM Plex Mono in its figures instead of a fallback font.
