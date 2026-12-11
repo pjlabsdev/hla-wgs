@@ -815,6 +815,36 @@ fn two_field(rows: &[HashMap<String, String>]) -> (i64, i64, i64) {
 }
 
 /// [@a, @b] -> [1, 2] in order of first citation; the numbered list replaces «refs»
+/// The report as a manuscript for a preprint server (`paper --preprint`): the same text, figures
+/// and numbers, with the head line of a preprint, an abstract instead of the summary box title,
+/// and the statements a server asks for (ethics, funding, author contributions, and the use of
+/// generative AI if `--ai TEXT` gives one). Every replaced place must exist, so that a change of
+/// main.typ cannot silently drop a statement.
+fn preprint_template(funding: &str, ai: Option<&str>) -> String {
+    let swap = |t: String, old: &str, new: &str| -> String {
+        assert_eq!(t.matches(old).count(), 1, "preprint: main.typ should contain once: {old}");
+        t.replace(old, new)
+    };
+    let t = swap(MAIN.to_string(), "Software report · preprint \\ Version", "Preprint · not peer reviewed \\ Software version");
+    let t = swap(t, "*Summary.*", "*Abstract.*");
+    let t = swap(t, "*Lead contact:*", "*Corresponding author:*");
+    // the layout of a manuscript, as most preprints have it: one column, numbered lines, wide
+    // margins (the server prints its own notice on the margin of every page)
+    let t = swap(t, "margin: (top: 18mm, bottom: 20mm, left: 15mm, right: 15mm),\n  columns: 2,", "margin: (top: 24mm, bottom: 24mm, left: 27mm, right: 22mm),\n  columns: 1,");
+    let t = swap(t, "#set text(font: \"IBM Plex Mono\", size: 7.8pt,", "#set par.line(numbering: \"1\", number-clearance: 9pt)\n#show figure: set par.line(numbering: none)\n#set text(font: \"IBM Plex Mono\", size: 9pt,");
+    let t = swap(t, "#set par(justify: true, leading: 0.62em, spacing: 0.95em)", "#set par(justify: false, leading: 0.75em, spacing: 1.15em)");
+    // the head runs in the text flow, so that it can go on to the second page
+    let t = swap(t, "#place(top + left, scope: \"parent\", float: true, clearance: 1.2em)[\n#grid", "#[#set par.line(numbering: none)\n#grid");
+    let t = swap(t, "#block(stroke: (left: 2pt + rgb(\"#a88600\")), inset: (left: 8pt, y: 4pt))[", "#block(breakable: false, stroke: (left: 2pt + rgb(\"#a88600\")), inset: (left: 8pt, y: 4pt))[");
+    let t = swap(t, "= Resource availability", "= Data and code availability");
+    let t = swap(t, "\n*Highlights*\n", "\n*Keywords:* HLA typing, whole-genome sequencing, IPD-IMGT/HLA, four-field resolution, novel alleles, copy number, long reads\n\n*Highlights*\n");
+    let ai = ai.map(|x| format!("= Use of generative AI\n{x}\n\n")).unwrap_or_default();
+    let statements = format!(
+        "= Ethics statement\nThis study used only public sequencing data, genome assemblies and HLA types of participants of the 1000 Genomes Project, the Human Pangenome Reference Consortium, the Human Genome Structural Variation Consortium and the Genome in a Bottle Consortium, who consented to open data release. No samples were collected and no personal data were processed for this work.\n\n= Funding\n{funding}\n\n= Author contributions\nP.J. designed and wrote the software, carried out all analyses and wrote the manuscript.\n\n{ai}= Competing interests"
+    );
+    swap(t, "= Declaration of interests", &statements)
+}
+
 fn cite(page: &str) -> String {
     let mut order: Vec<String> = vec![];
     let mut out = String::new();
@@ -1067,9 +1097,15 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
 }
 
 pub fn main(a: &[&str]) {
-    let (mut version, mut date, mut doi, mut typ, mut html) = (env!("CARGO_PKG_VERSION").to_string(), "3 December 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None, None);
+    let (mut version, mut date, mut doi, mut typ, mut html) = (env!("CARGO_PKG_VERSION").to_string(), "11 December 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None, None);
+    let (mut preprint, mut funding, mut ai) = (false, "This work received no external funding.".to_string(), None::<String>);
     let mut i = 0;
     while i < a.len() {
+        if a[i] == "--preprint" {
+            preprint = true;
+            i += 1;
+            continue;
+        }
         let v = a.get(i + 1).map(|s| s.to_string()).unwrap_or_else(|| panic!("{} needs a value", a[i]));
         match a[i] {
             "--version" => version = v,
@@ -1077,13 +1113,16 @@ pub fn main(a: &[&str]) {
             "--doi" => doi = v,
             "--typ" => typ = Some(v),
             "--html" => html = Some(v),
+            "--funding" => funding = v,
+            "--ai" => ai = Some(v),
             o => panic!("unknown option {o}"),
         }
         i += 2;
     }
     let res = std::env::var("HLA_RESULTS").unwrap_or_else(|_| format!("{}/validation/results", env!("CARGO_MANIFEST_DIR")));
     let d = Data::new(&res);
-    let src = cite(&fill(MAIN, &values(&d, &version, &date, &doi)));
+    let main = if preprint { preprint_template(&funding, ai.as_deref()) } else { MAIN.to_string() };
+    let src = cite(&fill(&main, &values(&d, &version, &date, &doi)));
     if let Some(p) = typ {
         std::fs::write(&p, &src).expect("write .typ");
     }

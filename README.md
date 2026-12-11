@@ -12,13 +12,47 @@ of its nearest neighbour.
 > **Research use only (RUO).** Results must not be used for transplantation, pharmacogenetic or any
 > other medical decision without confirmation by an accredited HLA laboratory.
 
-Current release: 1.3.0 (3 December 2026). Software report:
+Current release: 1.4.0 (11 December 2026). Software report:
 [`docs/paper/hla-wgs-report.pdf`](docs/paper/hla-wgs-report.pdf) (also as
 [HTML](docs/paper/hla-wgs-report.html)). Research page with the report as
 full text (German and English): [pjlabs.dev/forschung/hla-wgs](https://pjlabs.dev/forschung/hla-wgs).
 What changed since the release is in the section "Unreleased" of [CHANGELOG.md](CHANGELOG.md).
 
-## What is different
+## Quickstart
+
+```bash
+# macOS or Linux: installs to ~/hla-wgs and starts at once (Windows: see "Download and start")
+curl -fsSL https://github.com/pjlabsdev/hla-wgs/releases/latest/download/install.sh | bash
+# drag a BAM, CRAM or FASTQ (R1) into the window and press Enter; the result page opens
+```
+
+The first start builds the HLA reference from IPD-IMGT/HLA once (a few minutes). After that, the
+same thing from the command line:
+
+```bash
+~/hla-wgs/hla-wgs ~/hla-wgs/ref/hladb sample.bam out/sample 4   # whole-genome BAM or CRAM: about 20 s
+open out/sample.html                                           # Linux: xdg-open
+```
+
+## Why this is different
+
+- **It says what is certain.** Every allele comes with the number of fields that the reads really
+  support, and with the positions where the reads differ from the named allele. In 80
+  haplotype-resolved genomes, 422 of 2,489 gene copies carry an allele that is not in the database
+  at full length; other typers print the nearest name for them without a warning.
+- **Most exact of five typers** on 20 held-out HPRC genomes with assembly truth: two fields
+  320 / 320 (T1K 319 / 320, HISAT-genotype 312 / 320); four fields identical to the assembled
+  allele 254 / 258, where the others give no four fields or 112 / 179.
+- **Fast and small:** median 5.7 s per sample against 103.6 s for T1K on the same reads; 20 s from a
+  whole-genome BAM, 16 s from CRAM.
+- **Every call has a measured error** (169 genomes with assembly truth), 18 genes including DRA, E,
+  F, G, H, K and V, copy number of DRB3/4/5, H and K.
+- **One program, nothing else to install:** Rust, no aligner, no Python; macOS, Linux and Windows;
+  FASTQ, BAM and CRAM on GRCh38 or GRCh37; MCP server for agents (`hla-wgs mcp`).
+
+All numbers come from `validation/results` and are explained in the tables below.
+
+## What is certain: three statements per allele
 
 Most typers print one four-field name per haplotype. In 80 haplotype-resolved HPRC genomes, 17 % of
 all gene copies (422 of 2,489) carry an allele that is not in IPD-IMGT/HLA 3.66 at full gene length,
@@ -313,10 +347,15 @@ Code: MIT, see [LICENSE](LICENSE). The IPD-IMGT/HLA database (Barker et al. 2023
 Research 51:D1053) is the work of the Anthony Nolan Research Institute and EMBL-EBI under
 CC BY-ND 3.0; this repository contains no sequences from it, only allele names in result tables.
 
+## Contributing
+
+Bug reports, validation results and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Most wanted: validation on clinically typed samples (with consent for sharing the calls), on other sequencing platforms (MGI, Element, Ultima) and on long reads beyond PacBio HiFi (ONT).
+
 ## Citation
 
 Jungwirth P. hla-wgs: HLA typing from whole-genome sequencing with a per-allele statement of what is
-certain. Version 1.3.0, 2026. https://doi.org/10.5281/zenodo.24367469 (all versions; it always
+certain. Version 1.4.0, 2026. https://doi.org/10.5281/zenodo.24367469 (all versions; it always
 points to the newest one)
 
 Author: Peter Jungwirth, PJ Labs, ORCID [0009-0001-3351-1179](https://orcid.org/0009-0001-3351-1179)
