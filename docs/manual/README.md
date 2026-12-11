@@ -45,6 +45,6 @@ environment switch is documented, and that every link in the manual and in the R
 
 ## How it works
 
-- [Technical picture of every step](../ablauf.html) (German)
+- [Technical picture of every step](../ablauf.html) (German: [ablauf.de.html](../ablauf.de.html))
 - [The aligner](../aligner.md)
 - [Software report (PDF)](../paper/hla-wgs-report.pdf), [as HTML](../paper/hla-wgs-report.html)
