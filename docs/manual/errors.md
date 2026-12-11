@@ -19,6 +19,7 @@ there has a section here.
 | [HW-E015](#hw-e015) | input not readable |
 | [HW-E016](#hw-e016) | FASTQ format error |
 | [HW-E017](#hw-e017) | reference needed for this CRAM |
+| [HW-E019](#hw-e019) | unknown genome assembly |
 | [HW-E020](#hw-e020) | results cannot be written |
 | [HW-E021](#hw-e021) | result file unreadable |
 | [HW-E030](#hw-e030) | not an IPD-IMGT/HLA hla.dat |
@@ -116,6 +117,14 @@ there has a section here.
 **Usual cause:** the CRAM was compressed against a reference whose MHC part is not built into hla-wgs (neither GRCh38 nor GRCh37), or a read needs reference bases outside the built-in windows, or the given reference FASTA or its .fai is missing.
 
 **What to do:** give the reference FASTA the CRAM was made with as last argument and create its index with samtools faidx.
+
+## HW-E019
+
+**What:** unknown genome assembly.
+
+**Usual cause:** chromosome 6 of the BAM/CRAM header has neither the GRCh38 nor the GRCh37 length (hs37d5, hg19): the reads are aligned to another assembly such as T2T-CHM13 or NCBI36, so the MHC window would be read at the wrong place.
+
+**What to do:** give a BAM/CRAM aligned to GRCh38 or GRCh37, or give the FASTQ files.
 
 ## HW-E020
 

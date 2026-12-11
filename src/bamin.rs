@@ -41,10 +41,10 @@ pub fn regions(refs: &[(String, usize)]) -> Vec<String> {
             let (s, e) = match *len {
                 GRCH38_CHR6 => (28_510_120, 33_480_577),
                 GRCH37_CHR6 => (28_477_797, 33_448_354),
-                _ => {
-                    eprintln!("warning: unknown chr6 length {len}; using GRCh38 MHC coordinates");
-                    (28_510_120, 33_480_577)
-                }
+                _ => crate::errors::fail(
+                    "HW-E019",
+                    &format!("{n} has length {len}, neither GRCh38 ({GRCH38_CHR6}) nor GRCh37 ({GRCH37_CHR6}): the input is aligned to another assembly"),
+                ),
             };
             out.push(format!("{n}:{s}-{e}"));
         } else if n.starts_with("HLA-") || MHC_ALTS.contains(&n) || MHC_ALTS.iter().any(|a| a.strip_prefix("chr") == Some(n)) {
