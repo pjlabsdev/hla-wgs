@@ -554,7 +554,7 @@ fn fig_workflow() -> String {
     // lane 2: every sample
     b.push(text(8.0, 98.0, "EVERY SAMPLE  short reads", N::F(9.5), &lane_t));
     let run: [(&str, [&str; 2]); 5] = [
-        ("input", ["FASTQ, BAM or CRAM:", "MHC, ALT, unmapped"]),
+        ("FASTQ, BAM, CRAM", ["CRAM, no FASTA;", "MHC, ALT, unmapped"]),
         ("own aligner", ["reads to the panel,", "pairs, mate rescue"]),
         ("candidates", ["k-mer likelihood,", "EM per gene"]),
         ("best pair", ["edit matrix, exons,", "DRB1/3/4/5 jointly"]),

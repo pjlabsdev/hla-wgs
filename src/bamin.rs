@@ -16,6 +16,22 @@ const MHC_ALTS: [&str; 16] = [
 const GRCH38_CHR6: usize = 170_805_979;
 const GRCH37_CHR6: usize = 171_115_067;
 
+/// assembly of the BAM/CRAM that is read, from the length of chr6 in its header (for the head of
+/// the result page; hla-wgs maps the reads to its own panel, so nothing is converted)
+pub static ASSEMBLY: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+fn note_assembly(refs: &[(String, usize)]) {
+    let Some(&(_, len)) = refs.iter().find(|(n, _)| n == "chr6" || n == "6") else { return };
+    let a = match len {
+        GRCH38_CHR6 => "GRCh38",
+        GRCH37_CHR6 => "GRCh37",
+        _ => return,
+    };
+    if ASSEMBLY.set(a).is_ok() {
+        crate::runlog::decision("read_input", "assembly", a, "length of chr6 in the file header", serde_json::json!({"chr6_length": len}));
+    }
+}
+
 /// regions to query, as "name:start-end" strings (1-based, inclusive)
 pub fn regions(refs: &[(String, usize)]) -> Vec<String> {
     let mut out = vec![];
@@ -170,6 +186,7 @@ fn pass(path: &str, reference: Option<&str>, threads: usize, skip: u64, p: &mut 
         let header = rd.read_header()?;
         let index = cram::fs::read_associated_index(path)?;
         let refs: Vec<(String, usize)> = header.reference_sequences().iter().map(|(n, m)| (n.to_string(), m.length().get())).collect();
+        note_assembly(&refs);
         for reg in regions(&refs) {
             let region = reg.parse().unwrap();
             for r in rd.query(&header, &index, &region)?.records() {
@@ -221,6 +238,7 @@ fn pass(path: &str, reference: Option<&str>, threads: usize, skip: u64, p: &mut 
             })
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, format!("index .bam.bai/.bai/.csi needed: {e}")))?;
         let refs: Vec<(String, usize)> = header.reference_sequences().iter().map(|(n, m)| (n.to_string(), m.length().get())).collect();
+        note_assembly(&refs);
         for reg in regions(&refs) {
             let region = reg.parse().unwrap();
             for r in rd.query(&header, &index, &region)?.records() {

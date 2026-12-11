@@ -707,11 +707,51 @@ pub fn render(rep: &Value, sample: &str) -> String {
 /// the result page; `kir`: the receptor-ligand pairs of `hla-wgs kir-ligands` for this result
 #[cfg(test)]
 pub fn render_with(rep: &Value, sample: &str, kir: Option<&Value>) -> String {
-    render_full(rep, sample, kir, None)
+    render_full(rep, sample, kir, None, &RunInput::default())
+}
+
+/// what the head of the page says about the input besides the file names: the assembly of a
+/// BAM/CRAM and the reference FASTA given for a CRAM. Not in PREFIX.json (schema genome.hla.v1
+/// stays as it is): taken from the running program, else from the run log PREFIX.log.jsonl.
+#[derive(Default, Debug, PartialEq)]
+pub struct RunInput {
+    pub assembly: Option<String>,
+    pub reference: Option<String>,
+}
+
+impl RunInput {
+    pub fn load(prefix: &str) -> RunInput {
+        let mut r = RunInput::from_log(&std::fs::read_to_string(format!("{prefix}.log.jsonl")).unwrap_or_default());
+        if let Some(a) = crate::bamin::ASSEMBLY.get() {
+            r.assembly = Some(a.to_string());
+        }
+        if let Some(f) = crate::output::REFERENCE.get() {
+            r.reference = Some(f.clone());
+        }
+        r
+    }
+
+    /// the header (input type, command, inputs) and the decision on the assembly of the run log
+    pub fn from_log(log: &str) -> RunInput {
+        let mut r = RunInput::default();
+        for v in log.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()) {
+            match v["kind"].as_str() {
+                Some("header") => {
+                    // the run reads the FASTA only for a CRAM; it is the input after the CRAM (command: hla-wgs,
+                    // hladb.json.gz, panel.fa, input, ...)
+                    let cram = v["parameters"]["input_type"] == "BAM/CRAM" && v["command"][3].as_str().map_or(false, |c| c.to_ascii_lowercase().ends_with(".cram"));
+                    r.reference = if cram { v["inputs"][1]["name"].as_str().filter(|n| !n.is_empty()).map(str::to_string) } else { None };
+                }
+                Some("decision") if v["subject"] == "assembly" => r.assembly = v["decision"].as_str().map(str::to_string),
+                _ => {}
+            }
+        }
+        r
+    }
 }
 
 /// the result page with the box plots of PREFIX.details.json, when there is one
-pub fn render_full(rep: &Value, sample: &str, kir: Option<&Value>, det: Option<&Value>) -> String {
+pub fn render_full(rep: &Value, sample: &str, kir: Option<&Value>, det: Option<&Value>, inp: &RunInput) -> String {
     // every printed page names the sample and the report number, so a loose sheet can be assigned
     let foot = format!("{sample} · {} · hla-wgs · RUO", report_id(rep)).replace('\\', "").replace('\'', "\\'");
     let css = CSS.replace("F400", &b64(FONT400)).replace("F500", &b64(FONT500)) + &format!("@page{{@bottom-left{{content:'{foot}'}}}}");
@@ -722,8 +762,8 @@ pub fn render_full(rep: &Value, sample: &str, kir: Option<&Value>, det: Option<&
         esc(sample),
         if first == "de" { " checked" } else { "" },
         if first == "en" { " checked" } else { "" },
-        render_one(rep, sample, true, kir, det),
-        render_one(rep, sample, false, kir, det)
+        render_one(rep, sample, true, kir, det, inp),
+        render_one(rep, sample, false, kir, det, inp)
     )
 }
 
@@ -809,7 +849,7 @@ fn kir_section(k: &Value, t: &dyn Fn(&'static str, &'static str) -> &'static str
     h
 }
 
-fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>, det: Option<&Value>) -> String {
+fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>, det: Option<&Value>, inp: &RunInput) -> String {
     let t = |d: &'static str, e: &'static str| if de { d } else { e };
     let version = rep["version"].as_str().unwrap_or("");
     let now = rep["analysis_time"].as_u64().unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
@@ -992,13 +1032,19 @@ fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>, det: Opt
     if !rep["groups_loaded"].as_bool().unwrap_or(true) { limits.push(t("ohne G/P-Gruppen", "without G/P groups")); }
     if !clin_ok { limits.push(t("klinischer Locus ohne Ergebnis", "clinical locus without result")); }
     let qc = if limits.is_empty() { format!("<span class=\"ok\">{}</span>", t("bestanden", "passed")) } else { format!("<span class=\"warn\">{}: {}</span>", t("eingeschränkt", "limited"), limits.join(", ")) };
-    let input = rep["input"].as_array().map(|v| v.iter().filter_map(|x| x.as_str()).map(esc).collect::<Vec<_>>().join(", ")).filter(|x| !x.is_empty()).unwrap_or_else(|| "–".into());
+    // FILE · ASSEMBLY · reference: built in (or the name of the FASTA given for a CRAM), as in all
+    // PJ Labs tools; hla-wgs maps the reads to its own panel, so a GRCh37 input is not converted
+    let files = rep["input"].as_array().map(|v| v.iter().filter_map(|x| x.as_str()).map(esc).collect::<Vec<_>>().join(", ")).filter(|x| !x.is_empty()).unwrap_or_else(|| "–".into());
+    let mut input = vec![files];
+    input.extend(inp.assembly.as_deref().map(esc));
+    input.push(format!("{}: {}", t("Referenz", "reference"), inp.reference.as_deref().map(esc).unwrap_or_else(|| t("eingebaut", "built in").to_string())));
+    let input = input.join(" · ");
     let yesno = |b: bool| if b { t("geladen", "loaded") } else { t("fehlt", "missing") };
     let th = |k: &str| rep["thresholds"][k].as_f64().unwrap_or(0.0);
     let kv: Vec<(&str, String, String)> = vec![
         (t("Probe", "Sample"), esc(sample), t("Name der Probe, aus dem Namen der Ausgabedateien.", "Name of the sample, from the name of the output files.").to_string()),
         (t("Berichtsnummer", "Report number"), report_id(rep), t("Prüfsumme (FNV-1a) über alle Ergebnisse und die Namen der Eingabedateien: gleiches Ergebnis, gleiche Nummer; jede Änderung ergibt eine andere.", "Checksum (FNV-1a) over all results and the names of the input files: same result, same number; any change gives another.").to_string()),
-        (t("Eingabe", "Input"), input, t("Eingabedateien ohne Ordner: FASTQ-Paar oder BAM/CRAM.", "Input files without folders: FASTQ pair or BAM/CRAM.").to_string()),
+        (t("Eingabe", "Input"), input, t("Eingabedateien ohne Ordner: FASTQ-Paar oder BAM/CRAM. Bei BAM/CRAM die Assembly, erkannt an der Länge von chr6 im Dateikopf; die Reads werden gegen das eigene Panel ausgerichtet, nichts wird umgerechnet. Referenz eingebaut: ein CRAM wird mit dem im Programm eingebauten Stück von GRCh38 bzw. GRCh37 gelesen; sonst steht hier die übergebene FASTA.", "Input files without folders: FASTQ pair or BAM/CRAM. For BAM/CRAM the assembly, recognised by the length of chr6 in the file header; the reads are aligned to the program's own panel, nothing is converted. Reference built in: a CRAM is read with the part of GRCh38 or GRCh37 built into the program; otherwise the FASTA given is named here.").to_string()),
         (t("Analyse", "Analysis"), day.clone(), t("Datum des Laufs (UTC).", "Date of the run (UTC).").to_string()),
         (t("Programm", "Software"), format!("hla-wgs {}", esc(version)), format!("hla-wgs {} · {}: {:.0} / {:.0} / {:.0} ({}) · DOI {DOI}", version, t("Schwellen für Feld 2 / 3 / 4", "thresholds for field 2 / 3 / 4"), th("2"), th("3"), th("4"), t("Log-Likelihood-Vorsprung vor dem nächsten Allel, das sich in diesem Feld unterscheidet", "log-likelihood lead over the nearest allele that differs in this field"))),
         (t("Datenbank", "Database"), rep["database_release"].as_str().map(|r| format!("IPD-IMGT/HLA {}", esc(r))).unwrap_or_else(|| "IPD-IMGT/HLA".into()), format!("IPD-IMGT/HLA {} · {}: {} · {}: {} · {}: {}",
@@ -1274,6 +1320,35 @@ fn field_reason(_gene: &str, a: &Value, t: &dyn Fn(&'static str, &'static str) -
 
 #[cfg(test)]
 mod tests {
+    /// head line "Input": FILE · ASSEMBLY · reference: built in, or the name of the FASTA of a CRAM
+    #[test]
+    fn input_line() {
+        use super::RunInput;
+        let log = |cmd: &str, inputs: &str, ty: &str, asm: &str| {
+            let mut l = format!("{{\"kind\":\"header\",\"parameters\":{{\"input_type\":\"{ty}\"}},\"command\":[\"hla-wgs\",\"hladb.json.gz\",\"panel.fa\",{cmd}],\"inputs\":[{inputs}]}}\n");
+            if !asm.is_empty() {
+                l += &format!("{{\"kind\":\"decision\",\"step\":\"read_input\",\"subject\":\"assembly\",\"decision\":\"{asm}\"}}\n");
+            }
+            RunInput::from_log(&l)
+        };
+        let cram = log("\"s.cram\",\"out/s\",\"4\"", "{\"name\":\"s.cram\"}", "BAM/CRAM", "GRCh38");
+        assert_eq!(cram, RunInput { assembly: Some("GRCh38".into()), reference: None });
+        let fa = log("\"s.cram\",\"out/s\",\"4\",\"GRCh37.fa\"", "{\"name\":\"s.cram\"},{\"name\":\"GRCh37.fa\"}", "BAM/CRAM", "GRCh37");
+        assert_eq!(fa, RunInput { assembly: Some("GRCh37".into()), reference: Some("GRCh37.fa".into()) });
+        // a FASTA after a BAM is not read, and FASTQ has no assembly
+        assert_eq!(log("\"s.bam\",\"out/s\",\"4\",\"x.fa\"", "{\"name\":\"s.bam\"},{\"name\":\"x.fa\"}", "BAM/CRAM", "GRCh38").reference, None);
+        assert_eq!(log("\"r1.fq.gz\",\"r2.fq.gz\",\"out/s\"", "{\"name\":\"r1.fq.gz\"},{\"name\":\"r2.fq.gz\"}", "paired FASTQ", ""), RunInput::default());
+        let page = |rep: &serde_json::Value, i: &RunInput| super::render_full(rep, "s", None, None, i);
+        let rep = serde_json::json!({"version": "9", "genes": [], "input": ["s.cram"]});
+        let h = page(&rep, &cram);
+        assert!(h.contains("s.cram · GRCh38 · Referenz: eingebaut") && h.contains("s.cram · GRCh38 · reference: built in"));
+        let h = page(&rep, &fa);
+        assert!(h.contains("s.cram · GRCh37 · Referenz: GRCh37.fa") && h.contains("s.cram · GRCh37 · reference: GRCh37.fa"));
+        assert!(!h.contains("GRCh37, auf GRCh38") && !h.contains("GRCh37, lifted"), "hla-wgs does not convert GRCh37");
+        let rep = serde_json::json!({"version": "9", "genes": [], "input": ["r1.fq.gz", "r2.fq.gz"]});
+        assert!(page(&rep, &RunInput::default()).contains("r1.fq.gz, r2.fq.gz · Referenz: eingebaut"));
+    }
+
     /// box plots only with PREFIX.details.json: classical genes in the tab Result, the others in Details
     #[test]
     fn depth_boxes_from_details() {
@@ -1285,7 +1360,7 @@ mod tests {
             {"gene": "A", "slot": 2, "allele": "A*02:01:01:01", "both_slots": false, "n": 1093, "box": [12.0, 24.0, 33.0, 39.0, 50.0], "outside": 0},
             {"gene": "E", "slot": 1, "allele": "E*01:01:01:01", "both_slots": true, "n": 1079, "box": [14.0, 26.0, 31.0, 34.0, 41.0], "outside": 6}]});
         assert!(!super::render(&rep, "s").contains("svg class=\"dep\""));
-        let h = super::render_full(&rep, "s", None, Some(&det));
+        let h = super::render_full(&rep, "s", None, Some(&det), &super::RunInput::default());
         assert_eq!(h.matches("svg class=\"dep\"").count(), 4, "two figures per language");
         assert_eq!(h.matches("<g class=\"bx s1\">").count(), 4);
         assert_eq!(h.matches("<g class=\"bx s2\">").count(), 2);

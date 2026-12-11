@@ -127,7 +127,7 @@ fn main() {
                 let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(hf).unwrap_or_default()).unwrap_or_default();
                 if let Some(k) = kirlig::beside(out, &rep) {
                     let sample = std::path::Path::new(out).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-                    std::fs::write(format!("{out}.html"), html::render_full(&rep, &sample, Some(&k), details::load(out).as_ref())).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {out}.html: {e}")));
+                    std::fs::write(format!("{out}.html"), html::render_full(&rep, &sample, Some(&k), details::load(out).as_ref(), &html::RunInput::load(out))).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {out}.html: {e}")));
                     println!("result page {out}.html now shows the pairs");
                 }
             }
@@ -178,7 +178,7 @@ fn main() {
             let sample = std::path::Path::new(prefix).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             // with the receptor-ligand pairs, when `kir-ligands` wrote them for this result
             let kir = kirlig::beside(prefix, &rep);
-            std::fs::write(format!("{prefix}.html"), html::render_full(&rep, &sample, kir.as_ref(), details::load(prefix).as_ref())).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {prefix}.html: {e}")));
+            std::fs::write(format!("{prefix}.html"), html::render_full(&rep, &sample, kir.as_ref(), details::load(prefix).as_ref(), &html::RunInput::load(prefix))).unwrap_or_else(|e| errors::fail("HW-E020", &format!("cannot write {prefix}.html: {e}")));
             return;
         }
         Some("--version") | Some("-V") => return println!("hla-wgs {}", env!("CARGO_PKG_VERSION")),
@@ -241,6 +241,9 @@ fn main() {
     // file names only (no folders) for the result page
     let base = |x: &String| std::path::Path::new(x).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let _ = output::INPUTS.set(if aligned { vec![base(&a[3])] } else { vec![base(&a[3]), base(&a[4])] });
+    if let Some(r) = a.get(6).filter(|_| aligned && a[3].to_ascii_lowercase().ends_with(".cram")) {
+        let _ = output::REFERENCE.set(base(r));
+    }
     let threads: usize = a.get(ti).and_then(|x| x.parse().ok()).unwrap_or(4);
     rayon::ThreadPoolBuilder::new().num_threads(threads).build_global().ok();
     // run log next to the results (PREFIX.log.jsonl, PREFIX.log.txt), opened before the checks

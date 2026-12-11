@@ -19,6 +19,8 @@ pub fn t_group() -> f64 {
 pub static DB_RELEASE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 /// names of the input files, without folders
 pub static INPUTS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+/// name of the reference FASTA given for a CRAM, without folder (none: the built-in reference)
+pub static REFERENCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 /// Highest resolution that validation against assembly truth supports per gene. DMB and TAP2 stay
 /// at three fields: on 80 HPRC samples their fourth field equalled the assembly in only 88 of 106
@@ -353,7 +355,7 @@ pub fn write(
         .collect();
     let det = crate::details::build(&kept);
     std::fs::write(format!("{prefix}.details.json"), serde_json::to_string_pretty(&det).unwrap() + "\n").unwrap_or_else(|e| werr(&format!("{prefix}.details.json"), e));
-    std::fs::write(format!("{prefix}.html"), crate::html::render_full(&rep, &sample, None, Some(&det))).unwrap_or_else(|e| werr(&format!("{prefix}.html"), e));
+    std::fs::write(format!("{prefix}.html"), crate::html::render_full(&rep, &sample, None, Some(&det), &crate::html::RunInput::load(prefix))).unwrap_or_else(|e| werr(&format!("{prefix}.html"), e));
     if !fasta.is_empty() {
         std::fs::write(format!("{prefix}.novel.fa"), fasta).unwrap_or_else(|e| werr(&format!("{prefix}.novel.fa"), e));
         let head = format!("# hla-wgs {}: candidates for new alleles, one line per difference from the nearest database allele\n\

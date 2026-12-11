@@ -63,7 +63,7 @@ Haplotype-resolved assemblies of the Human Pangenome Reference Consortium (HPRC)
 
 = Results
 == Design
-hla-wgs is one Rust program without run-time dependencies (@fig1). It reads paired FASTQ files or a coordinate-sorted BAM or CRAM file on GRCh38 or GRCh37; from alignments it takes the MHC region, the ALT and HLA contigs and the unmapped reads. It types HLA-A, -B, -C, -DRB1, -DRB3, -DRB4, -DRB5, -DQA1, -DQB1, -DPA1, -DPB1, -DRA, -E, -F, -G and the pseudogenes HLA-H, -K and -V. For DRB3, DRB4, DRB5, H and K, which are absent from many haplotypes, it estimates the copy number. All alignment is done by the program's own aligner (minimizer anchors, chaining and an affine-gap dynamic programme with left-aligned gaps); it replaced the minimap2 library [@minimap2] used up to version 1.0 (the comparison of both on the development samples is in `docs/aligner.md`).
+hla-wgs is one Rust program without run-time dependencies (@fig1). It reads paired FASTQ files or a coordinate-sorted BAM or CRAM file on GRCh38 or GRCh37 (a CRAM without reference FASTA); from alignments it takes the MHC region, the ALT and HLA contigs and the unmapped reads. It types HLA-A, -B, -C, -DRB1, -DRB3, -DRB4, -DRB5, -DQA1, -DQB1, -DPA1, -DPB1, -DRA, -E, -F, -G and the pseudogenes HLA-H, -K and -V. For DRB3, DRB4, DRB5, H and K, which are absent from many haplotypes, it estimates the copy number. All alignment is done by the program's own aligner (minimizer anchors, chaining and an affine-gap dynamic programme with left-aligned gaps); it replaced the minimap2 library [@minimap2] used up to version 1.0 (the comparison of both on the development samples is in `docs/aligner.md`).
 
 For each allele the output gives the best database allele, a _safe call_ cut to the number of fields that the reads support (_resolution_, 1 to 4), the lead over the best competing pair at fields two, three and four, and a list of _new sites_: positions at which the reads consistently differ from the called allele, or stretches that no read covers. If the called allele together with its new sites equals another database allele, the call is renamed to that allele. The output is two tables, JSON, a list of new sites and a result page for reading and printing.
 
@@ -169,9 +169,11 @@ Assemblies of HPRC release 2 and HGSVC3 were downloaded, contigs with HLA sequen
 ```
 hla-wgs build-db hla.dat data/freq_1000g_2field.json hladb
 hla-wgs build-mask hladb GRCh38.fa
-hla-wgs hladb sample.cram out/sample 4 GRCh38.fa
+hla-wgs hladb sample.cram out/sample 4
 hla-wgs long hladb sample.hifi.bam out/sample 4
 ```
+
+A CRAM on GRCh38 or GRCh37 is decoded with the reference bases built into the program (the MHC with 100 kb on each side, its ALT contigs and the HLA contigs), so no reference FASTA is needed. The FASTA is optional: it is given as the last argument only for a CRAM compressed against another reference. `build-mask` reads GRCh38 once; the start file takes the finished mask from the repository instead.
 
 = Acknowledgements
 This work used the IPD-IMGT/HLA database, assemblies of the Human Pangenome Reference Consortium and of the Human Genome Structural Variation Consortium, sequencing data of the 1000 Genomes Project (New York Genome Center) and of the Genome in a Bottle Consortium, and the published HLA typing of 1000 Genomes samples.
