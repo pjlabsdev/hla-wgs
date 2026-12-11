@@ -112,7 +112,7 @@ body:has(#T-r:checked) section.tab-d,body:has(#T-d:checked) section.tab-r{displa
 .ruo{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-t);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;display:inline-block;padding:3px 12px;margin:0 0 22px}
 .head{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:22px;background:var(--surface);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .head div{padding:12px 16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);min-width:0}.head div:nth-child(4n){border-right:0}.head div:nth-last-child(-n+4){border-bottom:0}
-.head span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft-fg)}.head b{display:block;font-weight:500;font-size:13px;margin-top:3px;overflow-wrap:anywhere}
+.head span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft-fg)}.head b{display:block;font-weight:500;font-size:13px;margin-top:3px;overflow-wrap:anywhere}.head b span.nw{display:inline-block;max-width:100%;box-sizing:border-box;padding-left:2ch;text-indent:-2ch;font-size:inherit;letter-spacing:normal;text-transform:none;color:inherit;margin:0}
 table.clin td{padding-top:12px;padding-bottom:12px}table.clin td:nth-child(2),table.clin td:nth-child(3){width:40%}table.clin .call{font-size:15px}
 .rw{font-size:11px;color:var(--soft-fg);margin-left:2px}
 .gl{display:flex;align-items:center;gap:14px;padding:14px 20px}.gl code{flex:1;font:400 12px/1.6 'IBM Plex Mono',ui-monospace,monospace;overflow-wrap:anywhere;color:var(--mut)}
@@ -1037,8 +1037,8 @@ fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>, det: Opt
     let files = rep["input"].as_array().map(|v| v.iter().filter_map(|x| x.as_str()).map(esc).collect::<Vec<_>>().join(", ")).filter(|x| !x.is_empty()).unwrap_or_else(|| "–".into());
     let mut input = vec![files];
     input.extend(inp.assembly.as_deref().map(esc));
-    input.push(format!("{}: {}", t("Referenz", "reference"), inp.reference.as_deref().map(esc).unwrap_or_else(|| t("eingebaut", "built in").to_string())));
-    let input = input.join(" · ");
+    input.push(format!("{}: {}", t("Referenz", "reference"), inp.reference.as_deref().map(esc).unwrap_or_else(|| t("eingebaut", "built&nbsp;in").to_string())));
+    let input = nw_join(&input);
     let yesno = |b: bool| if b { t("geladen", "loaded") } else { t("fehlt", "missing") };
     let th = |k: &str| rep["thresholds"][k].as_f64().unwrap_or(0.0);
     let kv: Vec<(&str, String, String)> = vec![
@@ -1341,12 +1341,12 @@ mod tests {
         let page = |rep: &serde_json::Value, i: &RunInput| super::render_full(rep, "s", None, None, i);
         let rep = serde_json::json!({"version": "9", "genes": [], "input": ["s.cram"]});
         let h = page(&rep, &cram);
-        assert!(h.contains("s.cram · GRCh38 · Referenz: eingebaut") && h.contains("s.cram · GRCh38 · reference: built in"));
+        assert!(h.contains("s.cram <span class=\"nw\">·&nbsp;GRCh38</span> <span class=\"nw\">·&nbsp;Referenz: eingebaut</span>") && h.contains("s.cram <span class=\"nw\">·&nbsp;GRCh38</span> <span class=\"nw\">·&nbsp;reference: built&nbsp;in</span>"));
         let h = page(&rep, &fa);
-        assert!(h.contains("s.cram · GRCh37 · Referenz: GRCh37.fa") && h.contains("s.cram · GRCh37 · reference: GRCh37.fa"));
+        assert!(h.contains("s.cram <span class=\"nw\">·&nbsp;GRCh37</span> <span class=\"nw\">·&nbsp;Referenz: GRCh37.fa</span>") && h.contains("s.cram <span class=\"nw\">·&nbsp;GRCh37</span> <span class=\"nw\">·&nbsp;reference: GRCh37.fa</span>"));
         assert!(!h.contains("GRCh37, auf GRCh38") && !h.contains("GRCh37, lifted"), "hla-wgs does not convert GRCh37");
         let rep = serde_json::json!({"version": "9", "genes": [], "input": ["r1.fq.gz", "r2.fq.gz"]});
-        assert!(page(&rep, &RunInput::default()).contains("r1.fq.gz, r2.fq.gz · Referenz: eingebaut"));
+        assert!(page(&rep, &RunInput::default()).contains("r1.fq.gz, r2.fq.gz <span class=\"nw\">·&nbsp;Referenz: eingebaut</span>"));
     }
 
     /// box plots only with PREFIX.details.json: classical genes in the tab Result, the others in Details
@@ -1436,4 +1436,11 @@ mod tests {
             std::fs::write(p, &h).unwrap();
         }
     }
+}
+
+/// the parts of the head cell "Input" (file, assembly, reference): each part is an inline block, so
+/// a line breaks between parts first and a part breaks in itself only when it is wider than the cell;
+/// the separator goes with the following part (the same in all four tools)
+fn nw_join(parts: &[String]) -> String {
+    parts.iter().enumerate().map(|(i, p)| if i == 0 { p.clone() } else { format!(" <span class=\"nw\">·&nbsp;{p}</span>") }).collect()
 }
