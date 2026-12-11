@@ -280,7 +280,7 @@ DPB1  1     DPB1*01:01:01:02  DPB1*01:01:01     3           29.8     29.8     29
 ## How it works
 
 A technical picture of every step, from the database download to the result page, is in
-[`docs/ablauf.html`](docs/ablauf.html) (German).
+[`docs/ablauf.html`](docs/ablauf.html) (German: [`docs/ablauf.de.html`](docs/ablauf.de.html)).
 
 
 1. Reads are mapped to a panel of one full-length sequence per allele group with the program's own
