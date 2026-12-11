@@ -18,12 +18,13 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order", "raw_value"] }
 # only for `hla-wgs-validate paper` (the report as PDF): cargo build --release --features paper
 typst = { version = "0.15.1", optional = true }
+typst-assets = { version = "0.15.1", features = ["fonts"], optional = true }
 typst-layout = { version = "0.15.1", optional = true }
 typst-pdf = { version = "0.15.1", optional = true }
 typst-svg = { version = "0.15.1", optional = true }
 
 [features]
-paper = ["dep:typst", "dep:typst-layout", "dep:typst-pdf", "dep:typst-svg"]
+paper = ["dep:typst", "dep:typst-assets", "dep:typst-layout", "dep:typst-pdf", "dep:typst-svg"]
 
 [profile.release]
 opt-level = 3

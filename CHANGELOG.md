@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-## 1.4.0 (2026-12-11)
+## 1.4.0 (2026-12-12)
 
 - `CONTRIBUTING.md` and issue forms for bug reports, feature requests and validation requests; the README says which validation data are wanted most.
-- `hla-wgs-validate paper --preprint [--funding TEXT] [--ai TEXT]` writes the software report as a manuscript for a preprint server: the same text, figures and numbers, laid out as a manuscript (one column, numbered lines, keywords), with the head line of a preprint, "Abstract" instead of "Summary", and the statements a server asks for (ethics, funding, author contributions, optionally the use of generative AI). Without the switch the report is byte for byte the same as before.
+- `hla-wgs-validate paper --preprint [--funding TEXT] [--ai TEXT]` writes the software report as a manuscript for a preprint server: the same text, figures and numbers, laid out as a manuscript (one column, Libertinus Serif at 11 pt with one and a half line spacing, numbered lines, keywords), with the head line of a preprint, "Abstract" instead of "Summary", and the statements a server asks for (ethics, funding, author contributions, optionally the use of generative AI). Without the switch the report is byte for byte the same as before.
 - README: a "Quickstart" box and a section "Why this is different" at the top, so that a first visitor sees in a few lines how to start and what the tool does better; every number there also stands in the tables further down (test `tests/readme_top.rs`).
 - Workflow page in English, as the main page: `docs/ablauf.html` is now English (English is the base language of all PJ Labs reports, German the second language) and the German page moves to `docs/ablauf.de.html`. Both have the same schema, sections and numbers and link to each other. `tests/ablauf_de.rs` checks that both pages stay in step and that no German text is left on the English page; `tests/ablauf.rs` checks the German wording against the code on `docs/ablauf.de.html`.
 - BAM/CRAM on an unknown assembly (length of chr6 neither GRCh38 nor GRCh37, for example T2T-CHM13) now stops with HW-E019 "unknown genome assembly" instead of a warning and a run with the GRCh38 MHC coordinates, which read the wrong place of that assembly. GRCh38 and GRCh37 (hs37d5, hg19) are recognised automatically as before; FASTQ input is not affected.

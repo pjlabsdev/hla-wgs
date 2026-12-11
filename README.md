@@ -12,7 +12,7 @@ of its nearest neighbour.
 > **Research use only (RUO).** Results must not be used for transplantation, pharmacogenetic or any
 > other medical decision without confirmation by an accredited HLA laboratory.
 
-Current release: 1.4.0 (11 December 2026). Software report:
+Current release: 1.4.0 (12 December 2026). Software report:
 [`docs/paper/hla-wgs-report.pdf`](docs/paper/hla-wgs-report.pdf) (also as
 [HTML](docs/paper/hla-wgs-report.html)). Research page with the report as
 full text (German and English): [pjlabs.dev/forschung/hla-wgs](https://pjlabs.dev/forschung/hla-wgs).

@@ -830,9 +830,19 @@ fn preprint_template(funding: &str, ai: Option<&str>) -> String {
     let t = swap(t, "*Lead contact:*", "*Corresponding author:*");
     // the layout of a manuscript, as most preprints have it: one column, numbered lines, wide
     // margins (the server prints its own notice on the margin of every page)
-    let t = swap(t, "margin: (top: 18mm, bottom: 20mm, left: 15mm, right: 15mm),\n  columns: 2,", "margin: (top: 24mm, bottom: 24mm, left: 27mm, right: 22mm),\n  columns: 1,");
-    let t = swap(t, "#set text(font: \"IBM Plex Mono\", size: 7.8pt,", "#set par.line(numbering: \"1\", number-clearance: 9pt)\n#show figure: set par.line(numbering: none)\n#set text(font: \"IBM Plex Mono\", size: 9pt,");
-    let t = swap(t, "#set par(justify: true, leading: 0.62em, spacing: 0.95em)", "#set par(justify: false, leading: 0.75em, spacing: 1.15em)");
+    let t = swap(t, "margin: (top: 18mm, bottom: 20mm, left: 15mm, right: 15mm),\n  columns: 2,", "margin: (top: 25mm, bottom: 25mm, left: 30mm, right: 25mm),\n  columns: 1,");
+    // a proportional serif type at 11 pt with one and a half line spacing; program names and commands stay in IBM Plex Mono
+    let t = swap(t, "#set text(font: \"IBM Plex Mono\", size: 7.8pt,", "#set par.line(numbering: \"1\", number-clearance: 10pt)\n#show figure: set par.line(numbering: none)\n#show raw: set text(font: \"IBM Plex Mono\", size: 0.82em)\n#set text(font: \"Libertinus Serif\", size: 11pt,");
+    let t = swap(t, "#set par(justify: true, leading: 0.62em, spacing: 0.95em)", "#set par(justify: false, leading: 0.95em, spacing: 1.5em)");
+    let t = swap(t, "text(size: 11pt, weight: 500, it.body))", "text(size: 13pt, weight: 700, it.body))");
+    let t = swap(t, "text(size: 9.2pt, weight: 500, fill: rgb(\"#a88600\"), it.body))", "text(size: 11pt, weight: 700, style: \"italic\", it.body))");
+    let t = swap(t, "#show strong: set text(weight: 500)", "#show strong: set text(weight: 700)");
+    let t = swap(t, "#show figure.caption: it => align(left, text(size: 7.6pt, it))", "#show figure.caption: it => align(left, par(leading: 0.6em, text(size: 9.5pt, it)))");
+    let t = swap(t, "#show table: set text(size: 7.4pt)", "#show table: set text(size: 8.6pt)");
+    let t = swap(t, "#text(size: 15pt, weight: 500)[«title»]", "#text(size: 17pt, weight: 700)[«title»]");
+    let t = swap(t, "text(size: 7.6pt, fill: rgb(\"#56544C\"))[Preprint", "text(size: 9pt, fill: rgb(\"#56544C\"))[Preprint");
+    let t = swap(t, "#text(size: 7.6pt, fill: rgb(\"#56544C\"))[Software:", "#text(size: 9pt, fill: rgb(\"#56544C\"))[Software:");
+    let t = swap(t, "text(size: 7.5pt, fill: rgb(\"#56544C\"))[#counter(page)", "text(size: 9pt, fill: rgb(\"#56544C\"))[#counter(page)");
     // the head runs in the text flow, so that it can go on to the second page
     let t = swap(t, "#place(top + left, scope: \"parent\", float: true, clearance: 1.2em)[\n#grid", "#[#set par.line(numbering: none)\n#grid");
     let t = swap(t, "#block(stroke: (left: 2pt + rgb(\"#a88600\")), inset: (left: 8pt, y: 4pt))[", "#block(breakable: false, stroke: (left: 2pt + rgb(\"#a88600\")), inset: (left: 8pt, y: 4pt))[");
@@ -1097,7 +1107,7 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
 }
 
 pub fn main(a: &[&str]) {
-    let (mut version, mut date, mut doi, mut typ, mut html) = (env!("CARGO_PKG_VERSION").to_string(), "11 December 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None, None);
+    let (mut version, mut date, mut doi, mut typ, mut html) = (env!("CARGO_PKG_VERSION").to_string(), "12 December 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None, None);
     let (mut preprint, mut funding, mut ai) = (false, "This work received no external funding.".to_string(), None::<String>);
     let mut i = 0;
     while i < a.len() {
@@ -1122,7 +1132,11 @@ pub fn main(a: &[&str]) {
     let res = std::env::var("HLA_RESULTS").unwrap_or_else(|_| format!("{}/validation/results", env!("CARGO_MANIFEST_DIR")));
     let d = Data::new(&res);
     let main = if preprint { preprint_template(&funding, ai.as_deref()) } else { MAIN.to_string() };
-    let src = cite(&fill(&main, &values(&d, &version, &date, &doi)));
+    let mut src = cite(&fill(&main, &values(&d, &version, &date, &doi)));
+    if preprint {
+        assert_eq!(src.matches("#set text(size: 7.4pt)\n#set enum").count(), 1);
+        src = src.replace("#set text(size: 7.4pt)\n#set enum", "#set text(size: 10pt)\n#set par(leading: 0.6em, spacing: 0.8em)\n#set enum");
+    }
     if let Some(p) = typ {
         std::fs::write(&p, &src).expect("write .typ");
     }
@@ -1134,7 +1148,7 @@ pub fn main(a: &[&str]) {
         ("fig5.svg".to_string(), fig_time(&res).into_bytes()),
         ("fig_time.svg".to_string(), fig_runtime(&d.res).into_bytes()),
     ];
-    let (pdf, pages) = pdf_bytes(&src, &figs);
+    let (pdf, pages) = pdf_bytes(&src, &figs, preprint);
     if let Some(p) = html {
         std::fs::write(&p, html_page(TITLE, &version, &pages, &figs)).expect("write .html");
     }
@@ -1143,8 +1157,8 @@ pub fn main(a: &[&str]) {
 }
 
 #[cfg(feature = "paper")]
-fn pdf_bytes(src: &str, figs: &[(String, Vec<u8>)]) -> (Vec<u8>, Vec<String>) {
-    crate::typ::pdf(src, figs, (2026, 12, 3))
+fn pdf_bytes(src: &str, figs: &[(String, Vec<u8>)], serif: bool) -> (Vec<u8>, Vec<String>) {
+    crate::typ::pdf(src, figs, (2026, 12, 3), serif)
 }
 
 /// IBM Plex Mono for the HTML version (Latin subset, the same files as the result page): Typst keeps
@@ -1209,7 +1223,7 @@ fn html_page(title: &str, version: &str, pages: &[String], figs: &[(String, Vec<
 }
 
 #[cfg(not(feature = "paper"))]
-fn pdf_bytes(_: &str, _: &[(String, Vec<u8>)]) -> (Vec<u8>, Vec<String>) {
+fn pdf_bytes(_: &str, _: &[(String, Vec<u8>)], _: bool) -> (Vec<u8>, Vec<String>) {
     eprintln!("the report needs the Typst feature: cargo build --release --features paper");
     std::process::exit(2)
 }
