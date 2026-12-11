@@ -1087,7 +1087,7 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
 }
 
 pub fn main(a: &[&str]) {
-    let (mut version, mut date, mut doi, mut typ, mut html) = (env!("CARGO_PKG_VERSION").to_string(), "3 December 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None, None);
+    let (mut version, mut date, mut doi, mut typ, mut html) = (env!("CARGO_PKG_VERSION").to_string(), "11 December 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None, None);
     let (mut preprint, mut funding, mut ai) = (false, "This work received no external funding.".to_string(), None::<String>);
     let mut i = 0;
     while i < a.len() {

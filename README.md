@@ -12,7 +12,7 @@ of its nearest neighbour.
 > **Research use only (RUO).** Results must not be used for transplantation, pharmacogenetic or any
 > other medical decision without confirmation by an accredited HLA laboratory.
 
-Current release: 1.3.0 (3 December 2026). Software report:
+Current release: 1.4.0 (11 December 2026). Software report:
 [`docs/paper/hla-wgs-report.pdf`](docs/paper/hla-wgs-report.pdf) (also as
 [HTML](docs/paper/hla-wgs-report.html)). Research page with the report as
 full text (German and English): [pjlabs.dev/forschung/hla-wgs](https://pjlabs.dev/forschung/hla-wgs).
@@ -355,7 +355,7 @@ Most wanted: validation on clinically typed samples (with consent for sharing th
 ## Citation
 
 Jungwirth P. hla-wgs: HLA typing from whole-genome sequencing with a per-allele statement of what is
-certain. Version 1.3.0, 2026. https://doi.org/10.5281/zenodo.24367469 (all versions; it always
+certain. Version 1.4.0, 2026. https://doi.org/10.5281/zenodo.24367469 (all versions; it always
 points to the newest one)
 
 Author: Peter Jungwirth, PJ Labs, ORCID [0009-0001-3351-1179](https://orcid.org/0009-0001-3351-1179)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.4.0 (2026-12-11)
+
 - `CONTRIBUTING.md` and issue forms for bug reports, feature requests and validation requests; the README says which validation data are wanted most.
 - `hla-wgs-validate paper --preprint [--funding TEXT] [--ai TEXT]` writes the software report as a manuscript for a preprint server: the same text, figures and numbers, with the head line of a preprint, "Abstract" instead of "Summary", and the statements a server asks for (ethics, funding, author contributions, optionally the use of generative AI). Without the switch the report is byte for byte the same as before.
 - README: a "Quickstart" box and a section "Why this is different" at the top, so that a first visitor sees in a few lines how to start and what the tool does better; every number there also stands in the tables further down (test `tests/readme_top.rs`).
