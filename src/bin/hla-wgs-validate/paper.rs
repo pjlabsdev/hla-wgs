@@ -279,7 +279,8 @@ impl Data {
 const W: i64 = 760;
 const S_TITLE: N = N::I(12);
 const S_LAB: N = N::F(10.5);
-const S_TICK: N = N::F(9.5);
+// the smallest text of the figures: 10 of 760 units, 6.7 pt in the printed report (510 pt wide)
+const S_TICK: N = N::I(10);
 const S_LEG: N = N::I(10);
 const PALE: &str = "#D9D6CC";
 const T_HEAD: T = T { anchor: "start", fill: INK, mono: true, weight: 500 };
@@ -509,18 +510,23 @@ fn fig_time(res: &str) -> String {
 }
 
 // ------------------------------------------------------------------ figure 1: how hla-wgs works
+/// figure 1 is 720 units wide, so its smallest text (9.5 units) is 6.7 pt in the printed report, as
+/// in the other figures; a box holds 22 characters of it (0.6 em each)
+const S_SMALL: N = N::F(9.5);
+const BW: i64 = 132;
+
 fn fig_workflow() -> String {
     let mut b: Vec<String> = vec![];
     let sub_t = T { anchor: "middle", fill: SUB, mono: true, weight: 400 };
     let title_t = T { anchor: "middle", fill: INK, mono: true, weight: 500 };
     let lane_t = T { anchor: "start", fill: GOLD, mono: true, weight: 500 };
     let bx = |b: &mut Vec<String>, x: i64, y: i64, title: &str, sub: &[&str], gold: bool| {
-        let (bw, bh) = (126, 50);
+        let (bw, bh) = (BW, 50);
         let stroke = if gold { GOLD } else { LINE };
         b.push(format!(r##"<rect x="{x}" y="{y}" width="{bw}" height="{bh}" rx="4" fill="#FFFFFF" stroke="{stroke}" stroke-width="{}"/>"##, if gold { 1.4 } else { 0.9 }));
         b.push(text(x as f64 + bw as f64 / 2.0, (y + 16) as f64, title, N::I(10), &title_t));
         for (i, line) in sub.iter().enumerate() {
-            b.push(text(x as f64 + bw as f64 / 2.0, (y + 29 + 11 * i as i64) as f64, line, N::F(8.5), &sub_t));
+            b.push(text(x as f64 + bw as f64 / 2.0, (y + 30 + 11 * i as i64) as f64, line, S_SMALL, &sub_t));
         }
     };
     let arrow = |b: &mut Vec<String>, x1: i64, y1: i64, x2: i64, y2: i64| {
@@ -547,7 +553,7 @@ fn fig_workflow() -> String {
     for (i, (t, s)) in once.iter().enumerate() {
         bx(&mut b, x, 22, t, s, i == 3);
         if i > 0 {
-            arrow(&mut b, x - 18, 47, x - 1, 47);
+            arrow(&mut b, x - 11, 47, x - 1, 47);
         }
         x += 144;
     }
@@ -564,16 +570,16 @@ fn fig_workflow() -> String {
     for (i, (t, s)) in run.iter().enumerate() {
         bx(&mut b, x, 106, t, s, false);
         if i > 0 {
-            arrow(&mut b, x - 18, 131, x - 1, 131);
+            arrow(&mut b, x - 11, 131, x - 1, 131);
         }
         x += 144;
     }
     // the reference is what the aligner maps to (and what every later step compares with)
-    b.push(format!(r#"<polyline points="503,73 503,88 215,88" fill="none" stroke="{SUB}" stroke-width="0.9"/>"#));
-    arrow(&mut b, 215, 88, 215, 105);
+    b.push(format!(r#"<polyline points="506,73 506,88 218,88" fill="none" stroke="{SUB}" stroke-width="0.9"/>"#));
+    arrow(&mut b, 218, 88, 218, 105);
     // output of the short-read path: the certainty step writes all result files
     b.push(text(8.0, 184.0, "OUTPUT", N::F(9.5), &lane_t));
-    b.push(format!(r#"<polyline points="647,157 647,172 71,172" fill="none" stroke="{SUB}" stroke-width="0.9"/>"#));
+    b.push(format!(r#"<polyline points="650,157 650,172 74,172" fill="none" stroke="{SUB}" stroke-width="0.9"/>"#));
     let out: [(&str, [&str; 2]); 4] = [
         ("PREFIX.tsv", ["safe call and", "resolution per allele"]),
         ("conf.tsv / json", ["leads, groups,", "copy number, sites"]),
@@ -583,7 +589,7 @@ fn fig_workflow() -> String {
     let mut x = 8;
     for (t, s) in out.iter() {
         bx(&mut b, x, 190, t, s, true);
-        arrow(&mut b, x + 63, 172, x + 63, 189);
+        arrow(&mut b, x + BW / 2, 172, x + BW / 2, 189);
         x += 144;
     }
     // lane 3: long reads, a path of its own from its own input to its own output
@@ -591,7 +597,7 @@ fn fig_workflow() -> String {
     let lr: [(&str, [&str; 2]); 5] = [
         ("HiFi input", ["PacBio HiFi reads,", "FASTQ or BAM"]),
         ("haplotypes", ["reads grouped", "per gene copy"]),
-        ("consensus", ["plurality vote; groups", "of one allele joined"]),
+        ("consensus", ["plurality vote, same-", "allele groups joined"]),
         ("name", ["nearest allele,", "exons first"]),
         ("PREFIX.long.*", ["allele sequences", "and names"]),
     ];
@@ -599,11 +605,11 @@ fn fig_workflow() -> String {
     for (i, (t, s)) in lr.iter().enumerate() {
         bx(&mut b, x, 274, t, s, i == 4);
         if i > 0 {
-            arrow(&mut b, x - 18, 299, x - 1, 299);
+            arrow(&mut b, x - 11, 299, x - 1, 299);
         }
         x += 144;
     }
-    b.push(text(8.0, 342.0, "Research use only. A call must be confirmed by an accredited HLA laboratory before any medical use.", N::F(8.5), &T { fill: SUB, mono: true, ..T0 }));
+    b.push(text(8.0, 342.0, "Research use only. A call must be confirmed by an accredited HLA laboratory before any medical use.", S_SMALL, &T { fill: SUB, mono: true, ..T0 }));
     svg(720, 350, &b)
 }
 
@@ -1091,7 +1097,7 @@ pub fn main(a: &[&str]) {
     ];
     let (pdf, pages) = pdf_bytes(&src, &figs);
     if let Some(p) = html {
-        std::fs::write(&p, html_page(TITLE, &version, &pages)).expect("write .html");
+        std::fs::write(&p, html_page(TITLE, &version, &pages, &figs)).expect("write .html");
     }
     use std::io::Write;
     std::io::stdout().write_all(&pdf).unwrap();
@@ -1102,18 +1108,62 @@ fn pdf_bytes(src: &str, figs: &[(String, Vec<u8>)]) -> (Vec<u8>, Vec<String>) {
     crate::typ::pdf(src, figs, (2026, 12, 3))
 }
 
-/// the HTML version: the same pages as the PDF, one SVG per page, so that both show the same text
-/// (as kir-wgs and lpa-wgs)
-fn html_page(title: &str, version: &str, pages: &[String]) -> String {
+/// IBM Plex Mono for the HTML version (Latin subset, the same files as the result page): Typst keeps
+/// every figure as an SVG image with live text, and an SVG image may use only fonts it carries itself
+const FONT400: &[u8] = include_bytes!("../../fonts/plex-mono-400.woff2");
+const FONT500: &[u8] = include_bytes!("../../fonts/plex-mono-500.woff2");
+
+fn b64(d: &[u8]) -> String {
+    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut o = String::with_capacity(d.len() / 3 * 4 + 4);
+    for c in d.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            o.push(if i <= c.len() { A[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    o
+}
+
+fn font_face() -> String {
+    [(400, FONT400), (500, FONT500)]
+        .iter()
+        .map(|(w, f)| format!("@font-face{{font-family:'IBM Plex Mono';font-weight:{w};font-style:normal;src:url(data:font/woff2;base64,{}) format('woff2')}}", b64(f)))
+        .collect()
+}
+
+/// the HTML version: the same pages as the PDF, one SVG per page, so that both show the same text;
+/// every figure gets the fonts inside its own SVG, the page text is drawn as outlines by Typst
+fn html_page(title: &str, version: &str, pages: &[String], figs: &[(String, Vec<u8>)]) -> String {
+    let ff = font_face();
     let mut h = format!(
-        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>{title}</title>\n<meta name=\"description\" content=\"hla-wgs software report, version {version}. Peter Jungwirth, PJ Labs.\">\n<style>body{{margin:0;background:#e8e6dc;font-family:'IBM Plex Mono',monospace}}header{{max-width:860px;margin:0 auto;padding:16px;font-size:13px;color:#141413}}header a{{color:#8a6d00}}.page{{max-width:860px;margin:0 auto 24px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}}.page svg{{display:block;width:100%;height:auto}}@media print{{header{{display:none}}.page{{box-shadow:none;margin:0;break-after:page}}}}</style>\n</head>\n<body>\n<header>{title} · version {version} · <a href=\"hla-wgs-report.pdf\">PDF</a></header>\n"
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>{title}</title>\n<meta name=\"description\" content=\"hla-wgs software report, version {version}. Peter Jungwirth, PJ Labs.\">\n<style>{ff}body{{margin:0;background:#e8e6dc;font-family:'IBM Plex Mono',monospace}}header{{max-width:860px;margin:0 auto;padding:16px;font-size:13px;color:#141413}}header a{{color:#8a6d00}}.page{{max-width:860px;margin:0 auto 24px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}}.page svg{{display:block;width:100%;height:auto}}@media print{{header{{display:none}}.page{{box-shadow:none;margin:0;break-after:page}}}}</style>\n</head>\n<body>\n<header>{title} · version {version} · <a href=\"hla-wgs-report.pdf\">PDF</a></header>\n"
     );
+    // the figures as Typst embedded them, and the same figures with the fonts
+    let swap: Vec<(String, String)> = figs
+        .iter()
+        .map(|(n, f)| {
+            let s = String::from_utf8(f.clone()).expect("figure is UTF-8");
+            let i = s.find('>').unwrap_or_else(|| panic!("{n}: no <svg> tag")) + 1;
+            (b64(f), b64(format!("{}<style>{ff}</style>{}", &s[..i], &s[i..]).as_bytes()))
+        })
+        .collect();
+    let mut seen = vec![false; swap.len()];
     for p in pages {
         // drop the XML declaration of each page; the SVG goes inline
-        let p = p.find("<svg").map_or(p.as_str(), |i| &p[i..]);
+        let mut p = p.find("<svg").map_or(p.as_str(), |i| &p[i..]).to_string();
+        for (k, (a, b)) in swap.iter().enumerate() {
+            if p.contains(a.as_str()) {
+                p = p.replace(a.as_str(), b);
+                seen[k] = true;
+            }
+        }
         h.push_str("<div class=\"page\">");
-        h.push_str(p);
+        h.push_str(&p);
         h.push_str("</div>\n");
+    }
+    for (k, s) in seen.iter().enumerate() {
+        assert!(*s, "{} not found in the pages of the HTML version", figs[k].0);
     }
     h.push_str("</body>\n</html>\n");
     h
