@@ -12,7 +12,7 @@
    PICTURE: großes Schaltbild mit drei Bahnen (Einrichtung, Lauf, Ausgabe), darunter der Aligner im Detail
    COLOUR and TYPE: PJ Labs: IBM Plex Mono 400/500, Gold als einziger Akzent, Weiß/Tiefschwarz
    LAYOUT: Schema über volle Breite, darunter Tabellen und Erklärungen in einer Spalte */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#141414,#ececec);--mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#d6d6d6,#333);--box:light-dark(#f6f6f4,#171717);--acc:light-dark(#a88600,#d7af00);--accbg:light-dark(#fbf4d9,#2a2408)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#141414,#ececec);--mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#d6d6d6,#333);--box:light-dark(#f6f6f4,#171717);--acc:light-dark(#a88600,#d7af00);--acc-t:light-dark(#7A5A16,#D4AE5C);--accbg:light-dark(#fbf4d9,#2a2408)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Mono",ui-monospace,Menlo,monospace;font-weight:400;overflow-x:clip}
@@ -23,7 +23,7 @@ h2{font-size:21px;line-height:1.25;margin:44px 0 12px;text-wrap:balance}
 h3{font-size:16px;margin:24px 0 6px}
 p{max-width:78ch;margin:0 0 12px}
 .lead{color:var(--mut);max-width:80ch}
-.acc{color:var(--acc)}
+.acc{color:var(--acc-t)}
 figure{margin:24px 0 0}
 figcaption{color:var(--mut);font-size:13px;margin-top:10px;max-width:90ch}
 .schema{width:100%;height:auto;display:block;color:var(--ink)}
@@ -36,12 +36,12 @@ td.n{text-align:right;white-space:nowrap}
 code{font-family:inherit;background:var(--box);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
 .steps{list-style:none;padding:0;margin:8px 0 0;counter-reset:s}
 .steps li{display:grid;grid-template-columns:13em minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
-.steps li>span:first-child{color:var(--acc);font-weight:500}
+.steps li>span:first-child{color:var(--acc-t);font-weight:500}
 .note{border-left:3px solid var(--acc);background:var(--accbg);padding:10px 14px;margin:18px 0;max-width:90ch}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
 .scroll{overflow-x:auto}
 nav.scroll{display:flex;flex-wrap:wrap;gap:6px 18px;white-space:normal;font-size:14px;margin-top:18px}
-nav a{color:var(--acc);text-decoration:none}
+nav a{color:var(--acc-t);text-decoration:none}
 nav a:hover{text-decoration:underline}
 html{scroll-padding-top:20px}
 @media(max-width:600px){.steps li{grid-template-columns:1fr;gap:2px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
