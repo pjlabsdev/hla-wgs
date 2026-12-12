@@ -55,8 +55,13 @@ impl World for Doc {
 
 /// main.typ plus further files (figures) by name -> PDF bytes and every page as SVG (for the HTML
 /// version of the report, as in kir-wgs); errors name the source line
-pub fn pdf(main: &str, files: &[(String, Vec<u8>)], today: (i32, u8, u8)) -> (Vec<u8>, Vec<String>) {
-    let fonts: Vec<Font> = FONTS.iter().flat_map(|f| Font::iter(Bytes::new(f.to_vec()))).collect();
+pub fn pdf(main: &str, files: &[(String, Vec<u8>)], today: (i32, u8, u8), serif: bool) -> (Vec<u8>, Vec<String>) {
+    // `serif`: Libertinus Serif from the fonts that come with Typst is added, for the manuscript of
+    // `paper --preprint`. The report itself gets only its own fonts and so stays byte for byte the same.
+    let mut fonts: Vec<Font> = FONTS.iter().flat_map(|f| Font::iter(Bytes::new(f.to_vec()))).collect();
+    if serif {
+        fonts.extend(typst_assets::fonts().flat_map(|f| Font::iter(Bytes::new(f.to_vec()))).filter(|f| f.info().family == "Libertinus Serif"));
+    }
     let book = FontBook::from_fonts(&fonts);
     let id = fid("main.typ");
     let mut m = HashMap::new();

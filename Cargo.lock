@@ -924,6 +924,7 @@ dependencies = [
  "serde",
  "serde_json",
  "typst",
+ "typst-assets",
  "typst-layout",
  "typst-pdf",
  "typst-svg",

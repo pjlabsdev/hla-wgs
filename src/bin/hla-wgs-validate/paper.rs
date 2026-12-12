@@ -87,6 +87,14 @@ const REFS: &[(&str, &str)] = &[
     ("giabdata", "Zook JM, Catoe D, McDaniel J, et al. Extensive sequencing of seven human genomes to characterize benchmark reference materials. Sci Data. 2016;3:160025."),
     ("hgsvc3", "Logsdon GA, Ebert P, Audano PA, et al. Complex genetic variation in nearly complete human genomes. Nature. 2025;644:430–441."),
     ("minimap2", "Li H. Minimap2: pairwise alignment for nucleotide sequences. Bioinformatics. 2018;34(18):3094–3100."),
+    ("dendrou2018", "Dendrou CA, Petersen J, Rossjohn J, Fugger L. HLA variation and disease. Nat Rev Immunol. 2018;18:325–339."),
+    ("mallal2008", "Mallal S, Phillips E, Carosi G, et al. HLA-B*5701 screening for hypersensitivity to abacavir. N Engl J Med. 2008;358(6):568–579."),
+    ("polysolver", "Shukla SA, Rooney MS, Rajasagi M, et al. Comprehensive analysis of cancer-associated somatic mutations in class I HLA genes. Nat Biotechnol. 2015;33(11):1152–1158."),
+    ("thuesen2022", "Thuesen NH, Klausen MS, Gopalakrishnan S, Trolle T, Renaud G. Benchmarking freely available HLA typing algorithms across varying genes, coverages and typing resolutions. Front Immunol. 2022;13:987655."),
+    ("claeys2023", "Claeys A, Merseburger P, Staut J, Marchal K, Van den Eynden J. Benchmark of tools for in silico prediction of MHC class I and class II genotypes from NGS data. BMC Genomics. 2023;24:247."),
+    ("roberts2004", "Roberts M, Hayes W, Hunt BR, Mount SM, Yorke JA. Reducing storage requirements for biological sequence comparison. Bioinformatics. 2004;20(18):3363–3369."),
+    ("wenger2019", "Wenger AM, Peluso P, Rowell WJ, et al. Accurate circular consensus long-read sequencing improves variant detection and assembly of a human genome. Nat Biotechnol. 2019;37(10):1155–1162."),
+    ("gnomad", "Chen S, Francioli LC, Goodrich JK, et al. A genomic mutational constraint map using variation in 76,156 human genomes. Nature. 2024;625:92–100."),
     ("wilson", "Wilson EB. Probable inference, the law of succession, and statistical inference. J Am Stat Assoc. 1927;22(158):209–212."),
     ("petersdorf2015", "Petersdorf EW, Malkki M, O'hUigin C, et al. High HLA-DP expression and graft-versus-host disease. N Engl J Med. 2015;373(7):599–609."),
     ("kulkarni2011", "Kulkarni S, Savan R, Qi Y, et al. Differential microRNA regulation of HLA-C expression and its association with HIV control. Nature. 2011;472(7344):495–498."),
@@ -825,19 +833,42 @@ fn preprint_template(funding: &str, ai: Option<&str>) -> String {
         assert_eq!(t.matches(old).count(), 1, "preprint: main.typ should contain once: {old}");
         t.replace(old, new)
     };
-    let t = swap(MAIN.to_string(), "Software report · preprint \\ Version", "Preprint · not peer reviewed \\ Software version");
-    let t = swap(t, "*Summary.*", "*Abstract.*");
+    let between = |t: &str, from: &str, to: &str| -> String {
+        assert_eq!(t.matches(from).count(), 1, "preprint: main.typ should contain once: {from}");
+        let i = t.find(from).unwrap() + from.len();
+        let j = t[i..].find(to).unwrap_or_else(|| panic!("preprint: main.typ should contain after it: {to}")) + i;
+        t[i..j].to_string()
+    };
+    // the head of a manuscript in place of the head of the report: title, author, abstract and keywords as plain
+    // text, without boxes, colours and the highlights of the report
+    let abstract_text = between(MAIN, "*Summary.* ", "\n]\n");
+    let research_use = between(MAIN, "[*Research use only.* ", "]\n");
+    let head_from = "#place(top + left, scope: \"parent\", float: true, clearance: 1.2em)[";
+    let head_to = "#figure(placement: top, scope: \"parent\", image(\"fig1.svg\"";
+    assert!(MAIN.matches(head_from).count() == 1 && MAIN.matches(head_to).count() == 1, "preprint: head of main.typ not found");
+    let (i, j) = (MAIN.find(head_from).unwrap(), MAIN.find(head_to).unwrap());
+    let head = format!(
+        "#text(size: 17pt, weight: 700)[«title»]\n\nPeter Jungwirth\n\nPJ Labs, Austria. ORCID 0009-0001-3351-1179. Correspondence: info\\@pjlabs.dev\n\n#text(size: 9.5pt)[Preprint, not peer reviewed. Software: https://github.com/pjlabsdev/hla-wgs, version «version» of «date», DOI «doi», MIT licence.]\n\n= Abstract\n{abstract_text}\n\n*Keywords:* HLA typing, whole-genome sequencing, IPD-IMGT/HLA, four-field resolution, novel alleles, copy number, long reads\n\n*Research use only.* {research_use}\n\n"
+    );
+    let t = format!("{}{}{}", &MAIN[..i], head, &MAIN[j..]);
     let t = swap(t, "*Lead contact:*", "*Corresponding author:*");
     // the layout of a manuscript, as most preprints have it: one column, numbered lines, wide
     // margins (the server prints its own notice on the margin of every page)
-    let t = swap(t, "margin: (top: 18mm, bottom: 20mm, left: 15mm, right: 15mm),\n  columns: 2,", "margin: (top: 24mm, bottom: 24mm, left: 27mm, right: 22mm),\n  columns: 1,");
-    let t = swap(t, "#set text(font: \"IBM Plex Mono\", size: 7.8pt,", "#set par.line(numbering: \"1\", number-clearance: 9pt)\n#show figure: set par.line(numbering: none)\n#set text(font: \"IBM Plex Mono\", size: 9pt,");
-    let t = swap(t, "#set par(justify: true, leading: 0.62em, spacing: 0.95em)", "#set par(justify: false, leading: 0.75em, spacing: 1.15em)");
-    // the head runs in the text flow, so that it can go on to the second page
-    let t = swap(t, "#place(top + left, scope: \"parent\", float: true, clearance: 1.2em)[\n#grid", "#[#set par.line(numbering: none)\n#grid");
-    let t = swap(t, "#block(stroke: (left: 2pt + rgb(\"#a88600\")), inset: (left: 8pt, y: 4pt))[", "#block(breakable: false, stroke: (left: 2pt + rgb(\"#a88600\")), inset: (left: 8pt, y: 4pt))[");
+    let t = swap(t, "margin: (top: 18mm, bottom: 20mm, left: 15mm, right: 15mm),\n  columns: 2,", "margin: (top: 25mm, bottom: 25mm, left: 30mm, right: 25mm),\n  columns: 1,");
+    // a proportional serif type at 11 pt with one and a half line spacing; program names and commands stay in IBM Plex Mono
+    let t = swap(t, "#set text(font: \"IBM Plex Mono\", size: 7.8pt,", "#set par.line(numbering: \"1\", number-clearance: 10pt)\n#show figure: set par.line(numbering: none)\n#show raw: set text(font: \"IBM Plex Mono\", size: 0.82em)\n#set text(font: \"Libertinus Serif\", size: 11pt,");
+    let t = swap(t, "#set par(justify: true, leading: 0.62em, spacing: 0.95em)", "#set par(justify: false, leading: 0.95em, spacing: 1.5em)");
+    let t = swap(t, "text(size: 11pt, weight: 500, it.body))", "text(size: 13pt, weight: 700, it.body))");
+    let t = swap(t, "text(size: 9.2pt, weight: 500, fill: rgb(\"#a88600\"), it.body))", "text(size: 11pt, weight: 700, style: \"italic\", it.body))");
+    let t = swap(t, "#show strong: set text(weight: 500)", "#show strong: set text(weight: 700)");
+    let t = swap(t, "#show figure.caption: it => align(left, text(size: 7.6pt, it))", "#show figure.caption: it => align(left, par(leading: 0.6em, text(size: 9.5pt, it)))");
+    let t = swap(t, "#show table: set text(size: 7.4pt)", "#show table: set text(size: 8.6pt)");
+    let t = swap(t, "text(size: 7.5pt, fill: rgb(\"#56544C\"))[#counter(page)", "text(size: 9pt)[#counter(page)");
+    // the limitations as paragraphs, not as a list
+    let lim = between(&t, "= Limitations of the study\n", "\n= Methods");
+    assert!(lim.starts_with("- "), "preprint: the limitations should be a list");
+    let t = t.replace(&lim, &lim[2..].replace("\n- ", "\n\n"));
     let t = swap(t, "= Resource availability", "= Data and code availability");
-    let t = swap(t, "\n*Highlights*\n", "\n*Keywords:* HLA typing, whole-genome sequencing, IPD-IMGT/HLA, four-field resolution, novel alleles, copy number, long reads\n\n*Highlights*\n");
     let ai = ai.map(|x| format!("= Use of generative AI\n{x}\n\n")).unwrap_or_default();
     let statements = format!(
         "= Ethics statement\nThis study used only public sequencing data, genome assemblies and HLA types of participants of the 1000 Genomes Project, the Human Pangenome Reference Consortium, the Human Genome Structural Variation Consortium and the Genome in a Bottle Consortium, who consented to open data release. No samples were collected and no personal data were processed for this work.\n\n= Funding\n{funding}\n\n= Author contributions\nP.J. designed and wrote the software, carried out all analyses and wrote the manuscript.\n\n{ai}= Competing interests"
@@ -868,7 +899,7 @@ fn cite(page: &str) -> String {
     }
     out.push_str(rest);
     let list: Vec<String> = order.iter().map(|k| format!("+ {}", REFS.iter().find(|r| r.0 == k).unwrap().1.replace('*', "\\*"))).collect();
-    out.replace("«refs»", &format!("#set text(size: 7.4pt)\n#set enum(numbering: \"1.\")\n{}", list.join("\n")))
+    out.replace("«refs»", &format!("#set text(size: 7.0pt)\n#set enum(numbering: \"1.\")\n{}", list.join("\n")))
 }
 
 fn fill(tpl: &str, v: &HashMap<&str, String>) -> String {
@@ -1097,7 +1128,7 @@ fn values(d: &Data, version: &str, date: &str, doi: &str) -> HashMap<&'static st
 }
 
 pub fn main(a: &[&str]) {
-    let (mut version, mut date, mut doi, mut typ, mut html) = (env!("CARGO_PKG_VERSION").to_string(), "11 December 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None, None);
+    let (mut version, mut date, mut doi, mut typ, mut html) = (env!("CARGO_PKG_VERSION").to_string(), "12 December 2026".to_string(), "10.5281/zenodo.24367469".to_string(), None, None);
     let (mut preprint, mut funding, mut ai) = (false, "This work received no external funding.".to_string(), None::<String>);
     let mut i = 0;
     while i < a.len() {
@@ -1122,7 +1153,11 @@ pub fn main(a: &[&str]) {
     let res = std::env::var("HLA_RESULTS").unwrap_or_else(|_| format!("{}/validation/results", env!("CARGO_MANIFEST_DIR")));
     let d = Data::new(&res);
     let main = if preprint { preprint_template(&funding, ai.as_deref()) } else { MAIN.to_string() };
-    let src = cite(&fill(&main, &values(&d, &version, &date, &doi)));
+    let mut src = cite(&fill(&main, &values(&d, &version, &date, &doi)));
+    if preprint {
+        assert_eq!(src.matches("#set text(size: 7.0pt)\n#set enum").count(), 1);
+        src = src.replace("#set text(size: 7.0pt)\n#set enum", "#set text(size: 10pt)\n#set par(leading: 0.6em, spacing: 0.8em)\n#set enum");
+    }
     if let Some(p) = typ {
         std::fs::write(&p, &src).expect("write .typ");
     }
@@ -1134,7 +1169,7 @@ pub fn main(a: &[&str]) {
         ("fig5.svg".to_string(), fig_time(&res).into_bytes()),
         ("fig_time.svg".to_string(), fig_runtime(&d.res).into_bytes()),
     ];
-    let (pdf, pages) = pdf_bytes(&src, &figs);
+    let (pdf, pages) = pdf_bytes(&src, &figs, preprint);
     if let Some(p) = html {
         std::fs::write(&p, html_page(TITLE, &version, &pages, &figs)).expect("write .html");
     }
@@ -1143,8 +1178,8 @@ pub fn main(a: &[&str]) {
 }
 
 #[cfg(feature = "paper")]
-fn pdf_bytes(src: &str, figs: &[(String, Vec<u8>)]) -> (Vec<u8>, Vec<String>) {
-    crate::typ::pdf(src, figs, (2026, 12, 3))
+fn pdf_bytes(src: &str, figs: &[(String, Vec<u8>)], serif: bool) -> (Vec<u8>, Vec<String>) {
+    crate::typ::pdf(src, figs, (2026, 12, 3), serif)
 }
 
 /// IBM Plex Mono for the HTML version (Latin subset, the same files as the result page): Typst keeps
@@ -1209,7 +1244,7 @@ fn html_page(title: &str, version: &str, pages: &[String], figs: &[(String, Vec<
 }
 
 #[cfg(not(feature = "paper"))]
-fn pdf_bytes(_: &str, _: &[(String, Vec<u8>)]) -> (Vec<u8>, Vec<String>) {
+fn pdf_bytes(_: &str, _: &[(String, Vec<u8>)], _: bool) -> (Vec<u8>, Vec<String>) {
     eprintln!("the report needs the Typst feature: cargo build --release --features paper");
     std::process::exit(2)
 }

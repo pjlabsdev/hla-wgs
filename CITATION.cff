@@ -18,5 +18,5 @@ identifiers:
     value: 10.5281/zenodo.24509395
     description: version 1.2.0
 version: 1.4.0
-date-released: 2026-12-11
+date-released: 2026-12-12
 keywords: [HLA, MHC, whole-genome sequencing, HLA typing, IPD-IMGT/HLA, Rust]
