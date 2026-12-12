@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `hla-wgs-validate paper --preprint` writes the manuscript on US Letter paper, the size the submission form of bioRxiv asks for. The software report stays A4.
+- `CITATION.cff` lists the DOI of version 1.4.0 (10.5281/zenodo.25115405).
 
 ## 1.4.0 (2026-12-12)
 
