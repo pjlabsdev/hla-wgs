@@ -8,6 +8,13 @@ use typst::text::{Font, FontBook};
 use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World, WorldExt};
 
+/// Liberation Sans for the figures of the manuscript (`paper --preprint`)
+const SANS_FONTS: [&[u8]; 3] = [
+    include_bytes!("../../../docs/paper/fonts/LiberationSans-Regular.ttf"),
+    include_bytes!("../../../docs/paper/fonts/LiberationSans-Bold.ttf"),
+    include_bytes!("../../../docs/paper/fonts/LiberationSans-Italic.ttf"),
+];
+
 const FONTS: [&[u8]; 4] = [
     include_bytes!("../../../docs/paper/fonts/IBMPlexMono-Regular.ttf"),
     include_bytes!("../../../docs/paper/fonts/IBMPlexMono-Medium.ttf"),
@@ -60,6 +67,7 @@ pub fn pdf(main: &str, files: &[(String, Vec<u8>)], today: (i32, u8, u8), serif:
     // `paper --preprint`. The report itself gets only its own fonts and so stays byte for byte the same.
     let mut fonts: Vec<Font> = FONTS.iter().flat_map(|f| Font::iter(Bytes::new(f.to_vec()))).collect();
     if serif {
+        fonts.extend(SANS_FONTS.iter().flat_map(|f| Font::iter(Bytes::new(f.to_vec()))));
         fonts.extend(typst_assets::fonts().flat_map(|f| Font::iter(Bytes::new(f.to_vec()))).filter(|f| f.info().family == "Libertinus Serif"));
     }
     let book = FontBook::from_fonts(&fonts);

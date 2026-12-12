@@ -861,7 +861,9 @@ fn preprint_template(funding: &str, ai: Option<&str>) -> String {
     let t = swap(t, "text(size: 11pt, weight: 500, it.body))", "text(size: 13pt, weight: 700, it.body))");
     let t = swap(t, "text(size: 9.2pt, weight: 500, fill: rgb(\"#a88600\"), it.body))", "text(size: 11pt, weight: 700, style: \"italic\", it.body))");
     let t = swap(t, "#show strong: set text(weight: 500)", "#show strong: set text(weight: 700)");
-    let t = swap(t, "#show figure.caption: it => align(left, text(size: 7.6pt, it))", "#show figure.caption: it => align(left, par(leading: 0.6em, text(size: 9.5pt, it)))");
+    // figures are called "Fig. 1" in the text and under the figure, the label in bold
+    let t = swap(t, "#show figure.caption: it => align(left, text(size: 7.6pt, it))", "#show figure.where(kind: image): set figure(supplement: [Fig.])\n#show figure.caption: it => align(left, par(leading: 0.6em, text(size: 9.5pt)[*#it.supplement #context it.counter.display(it.numbering).* #it.body]))");
+    let t = swap(t, " Gold: certain at four fields", " Blue: certain at four fields");
     let t = swap(t, "#show table: set text(size: 7.4pt)", "#show table: set text(size: 8.6pt)");
     let t = swap(t, "text(size: 7.5pt, fill: rgb(\"#56544C\"))[#counter(page)", "text(size: 9pt)[#counter(page)");
     // the limitations as paragraphs, not as a list
@@ -874,6 +876,17 @@ fn preprint_template(funding: &str, ai: Option<&str>) -> String {
         "= Ethics statement\nThis study used only public sequencing data, genome assemblies and HLA types of participants of the 1000 Genomes Project, the Human Pangenome Reference Consortium, the Human Genome Structural Variation Consortium and the Genome in a Bottle Consortium, who consented to open data release. No samples were collected and no personal data were processed for this work.\n\n= Funding\n{funding}\n\n= Author contributions\nP.J. designed and wrote the software, carried out all analyses and wrote the manuscript.\n\n{ai}= Competing interests"
     );
     swap(t, "= Declaration of interests", &statements)
+}
+
+/// A figure of the report in the plain style of a manuscript: Liberation Sans in place of IBM Plex Mono,
+/// blue in place of the gold of the PJ Labs reports, neutral greys. Shapes, positions and numbers stay.
+fn manuscript_figure(svg: &str) -> String {
+    assert!(svg.contains(MONO), "preprint: figure without the report font");
+    let mut s = svg.replace(MONO, "Liberation Sans").replace("font-weight:500", "font-weight:700");
+    for (old, new) in [(GOLD, "#2C5F8A"), ("#8a6d00", "#1F4567"), (SUB, "#4D4D4D"), (LINE, "#D2D2D2"), (GREY, "#8C8C8C"), (PALE, "#D6D6D6"), ("#e8e6dc", "#E6E6E6")] {
+        s = s.replace(old, new);
+    }
+    s
 }
 
 fn cite(page: &str) -> String {
@@ -1161,7 +1174,7 @@ pub fn main(a: &[&str]) {
     if let Some(p) = typ {
         std::fs::write(&p, &src).expect("write .typ");
     }
-    let figs = vec![
+    let mut figs = vec![
         ("fig1.svg".to_string(), fig_workflow().into_bytes()),
         ("fig2.svg".to_string(), fig_heldout(&d).into_bytes()),
         ("fig3.svg".to_string(), fig_four(&d.dev6, "Four-field statements per gene, 80 HPRC development samples").into_bytes()),
@@ -1169,6 +1182,11 @@ pub fn main(a: &[&str]) {
         ("fig5.svg".to_string(), fig_time(&res).into_bytes()),
         ("fig_time.svg".to_string(), fig_runtime(&d.res).into_bytes()),
     ];
+    if preprint {
+        for f in figs.iter_mut() {
+            f.1 = manuscript_figure(&String::from_utf8(std::mem::take(&mut f.1)).expect("figure is text")).into_bytes();
+        }
+    }
     let (pdf, pages) = pdf_bytes(&src, &figs, preprint);
     if let Some(p) = html {
         std::fs::write(&p, html_page(TITLE, &version, &pages, &figs)).expect("write .html");

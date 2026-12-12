@@ -4,6 +4,7 @@
 
 ## 1.4.0 (2026-12-12)
 
+- Software report: the text refers to the figures and tables in more places (panels A and B of figure 2, table 1 and 2, figures 1, 3 and 4). `paper --preprint` draws the figures in a plain style (Liberation Sans, blue and neutral greys in place of gold) and calls them "Fig. 1" in text and legend.
 - Software report: eight more references (HLA and disease, drug hypersensitivity, Polysolver, two published benchmarks, minimizers, HiFi reads, gnomAD); the reference list is set in 7.0 pt.
 - `CONTRIBUTING.md` and issue forms for bug reports, feature requests and validation requests; the README says which validation data are wanted most.
 - `hla-wgs-validate paper --preprint [--funding TEXT] [--ai TEXT]` writes the software report as a manuscript for a preprint server: the same text, figures and numbers, laid out as a plain manuscript (one column, Libertinus Serif at 11 pt with one and a half line spacing, numbered lines, keywords; no boxes, no highlights, the limitations as paragraphs), with the head line of a preprint, "Abstract" instead of "Summary", and the statements a server asks for (ethics, funding, author contributions, optionally the use of generative AI). Without the switch the report is byte for byte the same as before.
