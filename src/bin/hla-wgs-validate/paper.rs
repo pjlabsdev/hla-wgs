@@ -854,7 +854,8 @@ fn preprint_template(funding: &str, ai: Option<&str>) -> String {
     let t = swap(t, "*Lead contact:*", "*Corresponding author:*");
     // the layout of a manuscript, as most preprints have it: one column, numbered lines, wide
     // margins (the server prints its own notice on the margin of every page)
-    let t = swap(t, "margin: (top: 18mm, bottom: 20mm, left: 15mm, right: 15mm),\n  columns: 2,", "margin: (top: 25mm, bottom: 25mm, left: 30mm, right: 25mm),\n  columns: 1,");
+    // US Letter, the paper size that the submission form of bioRxiv asks for
+    let t = swap(t, "paper: \"a4\",\n  margin: (top: 18mm, bottom: 20mm, left: 15mm, right: 15mm),\n  columns: 2,", "paper: \"us-letter\",\n  margin: (top: 25mm, bottom: 25mm, left: 30mm, right: 25mm),\n  columns: 1,");
     // a proportional serif type at 11 pt with one and a half line spacing; program names and commands stay in IBM Plex Mono
     let t = swap(t, "#set text(font: \"IBM Plex Mono\", size: 7.8pt,", "#set par.line(numbering: \"1\", number-clearance: 10pt)\n#show figure: set par.line(numbering: none)\n#show raw: set text(font: \"IBM Plex Mono\", size: 0.82em)\n#set text(font: \"Libertinus Serif\", size: 11pt,");
     let t = swap(t, "#set par(justify: true, leading: 0.62em, spacing: 0.95em)", "#set par(justify: false, leading: 0.95em, spacing: 1.5em)");
