@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `hla-wgs-validate paper --preprint` writes the manuscript on US Letter paper, the size the submission form of bioRxiv asks for. The software report stays A4.
+- `CITATION.cff` lists the DOI of version 1.4.0 (10.5281/zenodo.25115405).
+
 ## 1.4.0 (2026-12-12)
 
 - Software report: the text refers to the figures and tables in more places (panels A and B of figure 2, table 1 and 2, figures 1, 3 and 4). `paper --preprint` draws the figures in a plain style (Liberation Sans, blue and neutral greys in place of gold) and calls them "Fig. 1" in text and legend.
