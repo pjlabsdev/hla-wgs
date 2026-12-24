@@ -264,7 +264,11 @@ pub fn write(
             // in 3 of 7 alleles at 30x and 6 of 23 at 10x; a lead up to 6 would also have withheld many
             // right groups (137 right for 20 wrong at 10x). HLA_FIELD1=0: group always named.
             let group = |n: &str| n.split('*').nth(1).and_then(|x| x.split(':').next()).unwrap_or("").to_string();
-            if res_full == 1 && m[0] < 1.0 && !renamed && alt[0].contains('*') && group(&alt[0]) != group(shown) && std::env::var("HLA_FIELD1").map_or(true, |v| v != "0") {
+            // With a new base inside an exon neither name fits, so a lead below the threshold of field 2 does
+            // not settle the group either (NA20346 DPA1*01:11:01, record without introns: named DPA1*03
+            // with a lead of 3.2, 50 new sites).
+            let gmin = if new_cap == 1 { t_group() } else { 1.0 };
+            if res_full == 1 && m[0] < gmin && !renamed && alt[0].contains('*') && group(&alt[0]) != group(shown) && std::env::var("HLA_FIELD1").map_or(true, |v| v != "0") {
                 res_ = 0;
             }
             let safe = if res_ == 0 { g.to_string() } else { format!("{}*{}", g, f[..res_.min(f.len()).max(1)].join(":")) };
@@ -273,7 +277,7 @@ pub fn write(
                 let tg = t_group();
                 let lead = |k: usize| if m[k] >= 999.0 { "no competitor".to_string() } else { format!("{:.1}", m[k]) };
                 let why = if res_ == 0 {
-                    format!("allele group withheld: lead at field 2 {} below 1 against {} of another group", lead(0), alt[0])
+                    format!("allele group withheld: lead at field 2 {} below {} against {} of another group", lead(0), if new_cap == 1 { t_group() } else { 1.0 }, alt[0])
                 } else if res_ < res_full && res_ == max_res(g) {
                     format!("gene limit: {g} is reported to {} fields at most", max_res(g))
                 } else if res_ < res_full.min(max_res(g)) && res_ == new_cap {

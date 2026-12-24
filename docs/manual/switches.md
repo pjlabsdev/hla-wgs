@@ -13,7 +13,7 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `GENES` | comma-separated genes to type (default: all 26) |
 | `HLA_TGRP` | lead a certain two- or three-field call needs (default 4; `6` as before 1.2) |
 | `HLA_F401=0` | fourth field 01 needs the full lead of 4 like any other allele |
-| `HLA_FIELD1=0` | the allele group is not withheld when a competitor of another group is nearly as good |
+| `HLA_FIELD1=0` | the allele group is not withheld when a competitor of another group is nearly as good (lead below 1, or below 4 with a new base inside an exon) |
 | `HLA_DRBREL=0` | the DRB1 exon refinement does not see the reads of DRB3/4/5 |
 | `HLA_REP4=0` | a fourth field that differs from its nearest four-field rival only in the length of a repeat is released even without reads that span the repeat (the behaviour of 1.2.0); with the rule on, it needs at least 3 spanning reads with its length and three times as many as with the rival's, except for a fourth field 01 while `HLA_F401` is on |
 | `HLA_KEEP_DELETED=1` | keep the names that hla.dat lists without sequence (deleted or renamed). Before 1.3, build-db imputed each of them as a copy of the first full allele of its gene (198 in IPD-IMGT/HLA 3.66, e.g. C*15:05:02:02 = C*01:02:01:01), which took the second field from carriers of that allele; they are now left out when building and when loading an older database |
