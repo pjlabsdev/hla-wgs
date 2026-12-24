@@ -28,6 +28,7 @@ The database has to be built again (format 3; the start file does it, `hla-wgs b
 - An allele described only in part whose bases all stand in the called allele is no rival (DQA1\*03:100N against 03:01:01:01; `HLA_PARTRIVAL=1`: old behaviour).
 - Repeats that touch each other, such as (GT)n(GA)n, are measured as one (`HLA_REPJOIN=0`: old behaviour).
 - New sites: a base of the called allele that no read supports is also found where the few own reads carry the other base themselves (HG04160, HLA-K).
+- Result page and `PREFIX.report.json`: an allele that differs from its record only in the length of repeats outside the exons is named as "differs from the database entry" and not as a possible new allele. Repeat lengths that could not be checked no longer count as a difference. A difference that the reads cannot assign to one of the two copies is a finding of the gene and counts once; before, the report part left it out and the result page could count it twice. New JSON field `repeat_length` for each site.
 - Bases of a CRAM decoded with a soft-masked reference FASTA are read as upper case.
 - `hla-wgs-validate paper --preprint` writes the manuscript on US Letter paper, the size the submission form of bioRxiv asks for. The software report stays A4.
 - `CITATION.cff` lists the DOI of version 1.4.0 (10.5281/zenodo.25115405).

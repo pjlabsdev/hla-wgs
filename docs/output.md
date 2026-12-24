@@ -69,6 +69,9 @@ Schema `genome.hla.v1`.
 }
 ```
 
+`repeat_length` of a new site is `true` when it only makes a repeat longer or shorter (a run of one
+base of at least five, or a unit of two to six bases that stands there at least three times).
+
 Genes with an estimated copy number also carry `copy_ratio` (depth relative to the two-copy
 genes). `margin` values are `null` when no competitor exists at that field; `new_sites` is `null`
 when the allele was not examined.

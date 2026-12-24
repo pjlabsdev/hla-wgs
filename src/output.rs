@@ -347,6 +347,7 @@ pub fn write(
                 "new_sites": if renamed { Some(vec![]) } else { ns.map(|v| v.iter().map(|s| {
                     let an = fa.map(|a| annotate(a, s.pos, &s.what));
                     serde_json::json!({"pos": s.pos + 1, "change": s.what, "reads": s.alt, "depth": s.depth, "exon": s.exon, "either_allele": s.either,
+                        "repeat_length": fa.map(|a| repeat_length(&a.genomic, s.pos, &s.what)),
                         "region": an.as_ref().map(|x| x.region.clone()), "effect": an.as_ref().map(|x| x.effect.clone())})
                 }).collect::<Vec<_>>()) },
             }));
@@ -456,6 +457,31 @@ fn novel_record(g: &str, slot: usize, name: &str, genomic: &[u8], sites: &[crate
     Some((out, applied))
 }
 
+/// Does the change only make a repeat longer or shorter: a run of one base of at least five, or a unit
+/// of two to six bases that stands there at least three times?
+pub fn repeat_length(seq: &[u8], p: usize, what: &str) -> bool {
+    let w = what.trim_end_matches("(unsupported)");
+    if w.strip_prefix("rep").map_or(false, |d| d.parse::<i64>().is_ok()) {
+        return true;
+    }
+    let (u, del) = match (w.strip_prefix("ins"), w.strip_prefix("del")) {
+        (Some(u), _) => (u.as_bytes(), false),
+        (_, Some(u)) => (u.as_bytes(), true),
+        _ => return false,
+    };
+    if u.is_empty() || p > seq.len() || (del && !seq[p..].starts_with(u)) {
+        return false;
+    }
+    let k = (1..=u.len()).find(|&k| u.len() % k == 0 && u.iter().enumerate().all(|(i, c)| *c == u[i % k])).unwrap_or(u.len());
+    if k > 6 {
+        return false;
+    }
+    // bases of the record left and right of the place that continue the unit
+    let right = seq[p..].iter().enumerate().take_while(|(i, c)| **c == u[i % k]).count();
+    let left = seq[..p].iter().rev().enumerate().take_while(|(i, c)| **c == u[k - 1 - i % k]).count();
+    left + right >= if k == 1 { 5 } else { 3 * k }
+}
+
 /// Where a position of an allele's genomic sequence lies and what a change there does to the protein.
 pub struct Ann {
     pub region: String,
@@ -547,8 +573,18 @@ fn novel_rows(g: &str, slot: usize, a: &crate::db::Allele, sites: &[crate::novel
 
 #[cfg(test)]
 mod tests {
-    use super::annotate;
+    use super::{annotate, repeat_length};
     use crate::db::Allele;
+
+    #[test]
+    fn repeat_lengths() {
+        let s = b"GCTCAAAAAAAGTTCGTGTGTGTACCATG";
+        assert!(repeat_length(s, 4, "insA") && repeat_length(s, 11, "insA") && repeat_length(s, 4, "delAA"));
+        assert!(repeat_length(s, 15, "insGT") && repeat_length(s, 17, "delGTGT") && repeat_length(s, 16, "insTG"));
+        assert!(repeat_length(s, 9, "rep+2") && !repeat_length(s, 9, "repunverified20bp"));
+        assert!(!repeat_length(s, 24, "insC") && !repeat_length(s, 4, "insG") && !repeat_length(s, 4, "A>T"));
+        assert!(!repeat_length(s, 25, "insGCTGTCCTA") && !repeat_length(s, 2, "delTC") && !repeat_length(s, 0, "blind300bp"));
+    }
 
     fn allele() -> Allele {
         // 5' UTR, exon 1 (ATGGCC), intron, exon 2 (AAATAG), 3' UTR
