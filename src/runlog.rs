@@ -239,6 +239,7 @@ pub const KNOBS: &[(&str, &str)] = &[
     ("HLA_PHPRIOR", "on"),
     ("HLA_SIBLEAD", "on"),
     ("HLA_PAIRALT", "0.5"),
+    ("HLA_FLANKS", "on"),
     ("HLA_PARTRIVAL", "off"),
     ("HLA_DECOYS", "DBDIR/repeat_decoys.fa"),
     ("HLA_PANEL_RS", "as HLA_PANEL_S"),

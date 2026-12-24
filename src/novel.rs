@@ -424,12 +424,14 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             let thin = ((ds + dsh) as f64) < 0.4 * med as f64;
             v.push(Site { pos: *p, what: w.clone(), alt: n as usize, depth: (ds + dsh) as usize, exon: !thin && ex.iter().any(|&(s, e)| *p >= s && *p < e), either: !hom && *cs == 0 });
         }
+        // alt[k] is a hash map: in a fixed order, so that every run names the same site of a repeat
+        v.sort_by(|a, b| (a.pos, &a.what).cmp(&(b.pos, &b.what)));
         // repeat length: the reads that span a repeat agree on another length than the allele has
         for (ri, &(rs, re)) in reps[k].iter().enumerate() {
             if rs < own_s + 10 || re + 10 > own_e { continue; }
             let (mut ns, mut nsh) = (0u32, 0u32);
             for (_, (a, b)) in &replen[k][ri] { ns += a; nsh += b; }
-            let Some((d, (cs, csh))) = replen[k][ri].iter().filter(|(d, _)| **d != 0).max_by_key(|(d, (a, b))| (a + b, -d.abs())).map(|(d, c)| (*d, *c)) else { continue };
+            let Some((d, (cs, csh))) = replen[k][ri].iter().filter(|(d, _)| **d != 0).max_by_key(|(d, (a, b))| (a + b, -d.abs(), **d)).map(|(d, c)| (*d, *c)) else { continue };
             let n = cs + csh;
             if n < 4 || (n as f64) < 0.6 * ns as f64 + 0.3 * nsh as f64 || ns + nsh > 2 * med {
                 // too few reads for a new variant, but most of the reads that span the repeat show another

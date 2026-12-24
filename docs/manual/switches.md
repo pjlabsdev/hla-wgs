@@ -47,6 +47,7 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `HLA_PHPRIOR=0` | two phases that the reads hardly tell apart have no lead at fields 2 and 3 (old behaviour); by default the lead is what reads and allele frequencies say together |
 | `HLA_SIBLEAD=0` | an allele the exon refinement put in place of the one of stage B has no lead at field 4 (old behaviour); by default its lead against the alleles with the same first three fields counts |
 | `HLA_PAIRALT=X` | a rival pair that differs in both alleles, such as the same sites handed out the other way round, counts in the lead when it is less than X behind the call (default 0.5; 0: never, old behaviour). It does not count when assembled haplotypes (`data/f4_counts.tsv`, 296 haplotypes) carry the alleles of the call clearly more often than those of the rival |
+| `HLA_FLANKS=0` | without the bases around the class I genes of GRCh38 (`data/flanks_class1.fa`) as decoys (old behaviour); with them a read from just outside HLA-B no longer counts as a new site of HLA-C |
 | `HLA_PARTRIVAL=1` | an allele described only in part whose bases all stand in the called allele counts as its rival (old behaviour) |
 | `HLA_DECOYS` | repeat element file instead of `repeat_decoys.fa` |
 | `HLA_PANEL_N` | alignments per read against the panel (default 100) |

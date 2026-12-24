@@ -60,9 +60,31 @@ pub struct Db {
     pub genome_decoy: AHashMap<String, Vec<Vec<u8>>>,
 }
 
+/// The bases of GRCh38 around the class I genes, 600 beyond each end of the allele record and 100
+/// inside. No allele record holds them, so a read from there looks like a read of a related gene
+/// whose record reaches further: next to HLA-B*07 it gave C*07 two new sites (184:C>G, 200:T>G).
+/// Every gene but the own one has them as decoys. HLA_FLANKS=0: off.
+const FLANKS: &str = include_str!("../data/flanks_class1.fa");
+const FLANK_GENES: [&str; 9] = ["A", "B", "C", "E", "F", "G", "H", "K", "V"];
+
+fn add_flanks(out: &mut AHashMap<String, Vec<Vec<u8>>>) {
+    if std::env::var("HLA_FLANKS").map_or(false, |v| v == "0") {
+        return;
+    }
+    for rec in FLANKS.split('>').skip(1) {
+        let (h, sq) = rec.split_once('\n').unwrap();
+        let own = h.split('|').next().unwrap();
+        let sq: Vec<u8> = sq.bytes().filter(|b| b.is_ascii_alphabetic()).collect();
+        for g in FLANK_GENES.iter().filter(|g| **g != own) {
+            out.entry(g.to_string()).or_default().push(sq.clone());
+        }
+    }
+}
+
 /// FASTA with headers ">GENE|location"
 fn load_genome_decoys(dbpath: &str) -> AHashMap<String, Vec<Vec<u8>>> {
     let mut out: AHashMap<String, Vec<Vec<u8>>> = AHashMap::new();
+    add_flanks(&mut out);
     let p = std::env::var("HLA_DECOYS").unwrap_or_else(|_| {
         std::path::Path::new(dbpath).with_file_name("repeat_decoys.fa").to_string_lossy().into_owned()
     });
