@@ -114,8 +114,16 @@ pub struct StageB {
     pub cand: Vec<usize>,
 }
 
-/// rival pairs further behind than this need no look, every threshold is below
-const PAIRALT_MAX: f64 = 12.0;
+/// partly described rivals further behind than this need no look, every threshold is below
+const PART_MAX: f64 = 12.0;
+
+/// A rival pair that differs in both alleles counts when it is within this lead of the call
+/// (HLA_PAIRALT=0: never). The reads mostly say nothing between such pairs, so the lead is what the
+/// allele frequencies say, and the call was right in all 38 pairs at 0.4 or more on 148 genomes of
+/// which the truth has both alleles.
+pub fn pairalt() -> f64 {
+    std::env::var("HLA_PAIRALT").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5)
+}
 
 impl<'a> Ctx<'a> {
     pub fn new(db: &'a Db, reads: &'a Reads) -> Self {
@@ -508,7 +516,7 @@ impl<'a> Ctx<'a> {
                     continue;
                 }
                 let d = ll0 - sc(k, y);
-                if d < PAIRALT_MAX && self.part_of(g, cand[k], cand[x]) {
+                if d < PART_MAX && self.part_of(g, cand[k], cand[x]) {
                     continue;
                 }
                 for (ni, n) in [2u32, 3, 4].iter().enumerate() {
@@ -524,12 +532,13 @@ impl<'a> Ctx<'a> {
         // handed out the other way round (HG00731 DQA1*05:05:01:01/05:05:01:15 against :09/:06). Up to
         // 1.4 only one allele at a time was exchanged, so such a pair had a high lead and could be wrong
         // in both. HLA_PAIRALT=0: off
-        if std::env::var("HLA_PAIRALT").map_or(true, |v| v != "0") {
+        let pmax = pairalt();
+        if pmax > 0.0 {
             let (x, y) = best;
             let nm = |k: usize| &al[cand[k]].name;
             for (q, &(k, l)) in pairs.iter().enumerate() {
                 let d = ll0 - lls[q];
-                if d >= PAIRALT_MAX || k == x || k == y || l == x || l == y {
+                if d >= pmax || k == x || k == y || l == x || l == y {
                     continue;
                 }
                 let lv = |a: usize, b: usize| diff_level(nm(a), nm(b));

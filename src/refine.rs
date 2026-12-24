@@ -547,15 +547,18 @@ pub fn siblings(ctx: &Ctx, g: &str, qnames: &[usize], r: &StageB, names: &mut [S
         if !new[k] {
             continue;
         }
-        let other: Vec<usize> = if std::env::var("HLA_PAIRALT").map_or(true, |v| v != "0") { gr[1 - k].clone() } else { vec![pick[1 - k]] };
+        let pmax = crate::stageb::pairalt();
         let mut lead = (999.0, String::new());
         for &x in gr[k].iter().filter(|&&x| x != pick[k] && !ctx.part_of(g, x, pick[k])) {
-            for &y in &other {
+            for &y in &gr[1 - k] {
                 // the same pair the other way round is no rival
                 if x == pick[1 - k] && y == pick[k] {
                     continue;
                 }
                 let d = best.0 - sc(x, y);
+                if y != pick[1 - k] && d >= pmax {
+                    continue;
+                }
                 if d < lead.0 {
                     lead = (d, al[x].name.clone());
                 }
