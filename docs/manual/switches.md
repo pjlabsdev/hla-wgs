@@ -49,11 +49,13 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `HLA_PAIRALT=X` | a rival pair that differs in both alleles, such as the same sites handed out the other way round, counts in the lead when it is less than X behind the call (default 0.5; 0: never, old behaviour). It does not count when assembled haplotypes (`data/f4_counts.tsv`, 296 haplotypes) carry the alleles of the call clearly more often than those of the rival |
 | `HLA_SWAP=0` | do not compare a call with the same bases handed out the other way round where the record of the other allele is borrowed from a relative, or where that allele has new sites (old behaviour). By default a tie stops at three fields, and a sibling that fits clearly better is named |
 | `HLA_PSEUDO=0` | alleles whose record holds a stretch of a pseudogene (`data/pseudogene_like.tsv`) are as likely as any other of their group (old behaviour) |
+| `HLA_ONECOPY=0` | a gene with one copy (DRB3, DRB4, DRB5, HLA-H, HLA-K) keeps the new sites found with the pair of alleles it was typed with (old behaviour); by default they are searched again with the reported allele alone |
+| `HLA_SHARE=X` | share of the reads that fit both alleles from which on a base exchange is a new site (default 0.3; 0.35: old behaviour). Below 0.35 it withholds the fourth field only, also inside an exon |
 | `HLA_OWNREF=0` | report a new base also for an allele whose own reads do not carry it (at most a quarter of at least five) |
 | `HLA_OWNALL=0` | a new base that all of at least four own reads of an allele carry needs the usual share of all reads (old behaviour) |
-| `HLA_EDGESUB=0` | base exchanges in the outer 15 bases of a class I gene need 90 % of the reads (old behaviour) |
+| `HLA_EDGESUB=0` | base exchanges among the last 15 bases of a class I gene need 90 % of the reads (old behaviour) |
 | `HLA_REPLOSE=0` | do not doubt a repeat length that no read of this allele spans while at least seven others show another length (old behaviour) |
-| `HLA_REPHALF=0` | do not doubt a repeat length that half of the own reads or fewer show (old behaviour) |
+| `HLA_REPHALF=0` | do not doubt a repeat length that fewer than half of the reads show (old behaviour) |
 | `HLA_BLINDMIN=N` | bases of a gene without any read from which on the fourth field is withheld (default 200; up to 1.4.0: 300); 60 for alleles that assembled haplotypes mostly carry with a change (`data/f4_changed.tsv`) |
 | `HLA_FLANKS=0` | without the bases around the class I genes of GRCh38 (`data/flanks_class1.fa`) as decoys (old behaviour); with them a read from just outside HLA-B no longer counts as a new site of HLA-C |
 | `HLA_PARTRIVAL=1` | an allele described only in part whose bases all stand in the called allele counts as its rival (old behaviour) |

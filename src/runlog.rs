@@ -242,6 +242,8 @@ pub const KNOBS: &[(&str, &str)] = &[
     ("HLA_FLANKS", "on"),
     ("HLA_OWNREF", "on"),
     ("HLA_SWAP", "on"),
+    ("HLA_SHARE", "0.3"),
+    ("HLA_ONECOPY", "on"),
     ("HLA_PSEUDO", "on"),
     ("HLA_EDGESUB", "on"),
     ("HLA_REPHALF", "on"),

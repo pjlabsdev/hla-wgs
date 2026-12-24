@@ -2,10 +2,11 @@
 //! A called allele with such a site is the nearest database allele of a new allele, so its
 //! fourth field (or more, if the site is exonic) is not an exact statement.
 /// how far from a gene end a new site needs near-unanimous reads
-/// two alleles: a repeat length that no more than half of the reads show is not verified. HLA_REPHALF=0: off
+/// two alleles: a repeat length that less than half of the reads show is not verified. HLA_REPHALF=0: off
 static REPHALF: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("HLA_REPHALF").map_or(true, |v| v != "0"));
 /// bases without any read from which on the fourth field is not verified
 static BLIND_MIN: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| std::env::var("HLA_BLINDMIN").ok().and_then(|v| v.parse().ok()).unwrap_or(200));
+static SHARE: std::sync::LazyLock<f64> = std::sync::LazyLock::new(|| std::env::var("HLA_SHARE").ok().and_then(|v| v.parse().ok()).unwrap_or(0.3));
 static NOV_EDGE: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| std::env::var("HLA_NOV_EDGE").ok().and_then(|v| v.parse().ok()).unwrap_or(15));
 use crate::align::{aligner, Preset};
 use crate::stageb::Ctx;
@@ -423,7 +424,11 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             if *p < own_s + 2 || *p + 2 > own_e {
                 continue;
             }
-            if n < nmin || ((n as f64) < need && !ownall) || ds + dsh > 2 * med {
+            // reads that fit both alleles hold about half of each: a base in nearly a third of them is
+            // still hardly an error, so the fourth field is not verified, but the protein stands
+            // (HG02841 DRA 5190:T>C in 11 of 33). HLA_SHARE: that share, 0.35 = old behaviour
+            let low = w.contains('>') && (hom || *cs == 0) && n >= 6 && (n as f64) < need && (n as f64) >= if hom { *SHARE * (ds + dsh) as f64 } else { 0.7 * ds as f64 + *SHARE * dsh as f64 };
+            if n < nmin || ((n as f64) < need && !ownall && !low) || ds + dsh > 2 * med {
                 continue;
             }
             // the allele's own reads carry the base of the record: the new base is on the other allele
@@ -433,8 +438,9 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             }
             // the first and last bases of a gene attract reads of related genes: ask for near-unanimous reads
             // where the flanks of the related genes compete for those reads (class I, db::FLANKS), a base
-            // exchange needs no more than anywhere else (HG02257 B*41:01:01:01, 4070:A>G). HLA_EDGESUB=0: off
-            let edgesub = w.contains('>') && n >= 6 && *p >= own_s + 8 && *p + 8 <= own_e && crate::db::FLANK_GENES.contains(&g) && std::env::var("HLA_EDGESUB").map_or(true, |v| v != "0");
+            // exchange needs no more than anywhere else at the 3' end (HG00323 E*01:01:01:01, 3810:C>G; the 5' end of HLA-F is a
+            // repeat in which the aligner misplaces bases). HLA_EDGESUB=0: off
+            let edgesub = w.contains('>') && n >= 6 && *p > own_s + *NOV_EDGE && *p + 8 <= own_e && crate::db::FLANK_GENES.contains(&g) && std::env::var("HLA_EDGESUB").map_or(true, |v| v != "0");
             if !edgesub && (*p < own_s + *NOV_EDGE || *p + *NOV_EDGE > own_e) && (n as f64) < 0.9 * (ds + dsh) as f64 {
                 continue;
             }
@@ -448,7 +454,7 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             }
             // thin coverage: enough to doubt the fourth field, not enough to doubt the protein
             let thin = ((ds + dsh) as f64) < 0.4 * med as f64;
-            v.push(Site { pos: *p, what: w.clone(), alt: n as usize, depth: (ds + dsh) as usize, exon: !thin && ex.iter().any(|&(s, e)| *p >= s && *p < e), either: !hom && *cs == 0 });
+            v.push(Site { pos: *p, what: w.clone(), alt: n as usize, depth: (ds + dsh) as usize, exon: !thin && !low && ex.iter().any(|&(s, e)| *p >= s && *p < e), either: !hom && *cs == 0 });
         }
         // alt[k] is a hash map: in a fixed order, so that every run names the same site of a repeat
         v.sort_by(|a, b| (a.pos, &a.what).cmp(&(b.pos, &b.what)));
@@ -471,7 +477,7 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
                 // too few reads for a new variant, but most of the reads that span the repeat show another
                 // length than the allele has: the length is not verified, and so is the fourth field not
                 let c0 = replen[k][ri].get(&0).map_or(0, |(a, b)| a + b);
-                if std::env::var("HLA_REPJOIN").map_or(true, |v| v != "0") && n >= 3 && (n > 2 * c0 || (*REPHALF && !hom && n >= 4 && n >= c0)) && (hom || cs > 0) && ns + nsh <= 2 * med && !v.iter().any(|s| s.pos + 1 >= rs && s.pos <= re) {
+                if std::env::var("HLA_REPJOIN").map_or(true, |v| v != "0") && n >= 3 && (n > 2 * c0 || (*REPHALF && !hom && n >= 4 && n > c0)) && (hom || cs > 0) && ns + nsh <= 2 * med && !v.iter().any(|s| s.pos + 1 >= rs && s.pos <= re) {
                     v.push(Site { pos: rs, what: format!("repunverified{}bp", re - rs), alt: c0 as usize, depth: (ns + nsh) as usize, exon: false, either: false });
                 }
                 continue;

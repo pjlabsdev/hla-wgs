@@ -54,6 +54,36 @@ pub fn measured_error(g: &str, k: usize) -> Option<serde_json::Value> {
     })
 }
 
+type Typed = AHashMap<String, (StageB, Option<Vec<String>>, RMarg)>;
+
+/// reads of HLA-H and HLA-K relative to F, G and V, 1 per copy
+fn hk_ratio(g: &str, res: &Typed) -> Option<f64> {
+    if g != "H" && g != "K" {
+        return None;
+    }
+    let refs: Vec<usize> = ["F", "G", "V"].iter().filter_map(|x| res.get(*x).map(|t| t.0.nreads as usize)).collect();
+    let own = res.get(g).map(|t| t.0.nreads as usize).unwrap_or(0);
+    let tot: usize = refs.iter().sum();
+    if refs.len() == 3 && tot > 0 { Some(own as f64 / tot as f64 / 0.2) } else { None }
+}
+
+fn hk_count(rt: f64) -> i32 {
+    if rt < 0.4 { 0 } else if rt >= 1.45 { 2 } else { 1 }
+}
+
+fn drb_count(rt: f64) -> i32 {
+    if rt < 0.35 { 0 } else if rt >= 1.65 { 2 } else { 1 }
+}
+
+/// Is there one copy of this gene (DRB3, DRB4, DRB5, HLA-H, HLA-K)? The typing always works with a pair of
+/// alleles; the second one is then not reported.
+pub fn one_copy(g: &str, res: &Typed, drb: &AHashMap<String, f64>) -> bool {
+    match hk_ratio(g, res) {
+        Some(rt) => hk_count(rt) == 1,
+        None => ["DRB3", "DRB4", "DRB5"].contains(&g) && drb_count(drb.get(g).copied().unwrap_or(0.0)) == 1,
+    }
+}
+
 pub fn write(
     prefix: &str,
     genes: &[&str],
@@ -81,14 +111,7 @@ pub fn write(
         // HPRC samples); copies = reads relative to the always-diploid neighbours F, G, V
         // (not E: its introns collect repeat reads, which made the ratio input-dependent).
         // On assembly truth: 1 copy 0.84-1.16, 2 copies 1.72-2.22 after scaling by 0.2.
-        let hk_ratio = if g == "H" || g == "K" {
-            let refs: Vec<usize> = ["F", "G", "V"].iter().filter_map(|x| res.get(*x).map(|t| t.0.nreads as usize)).collect();
-            let own = res.get(g).map(|t| t.0.nreads as usize).unwrap_or(0);
-            let tot: usize = refs.iter().sum();
-            if refs.len() == 3 && tot > 0 { Some(own as f64 / tot as f64 / 0.2) } else { None }
-        } else {
-            None
-        };
+        let hk_ratio = hk_ratio(g, res);
         if let Some(rt) = hk_ratio {
             if rt < 0.4 {
                 let n = res.get(g).map(|t| t.0.nreads as usize).unwrap_or_else(|| depth.get(g).copied().unwrap_or(0));
@@ -128,14 +151,14 @@ pub fn write(
         if ["DRB3", "DRB4", "DRB5"].contains(&g) {
             let rt = drb.get(g).copied().unwrap_or(0.0);
             ratio = Some(rt);
-            copies = if rt < 0.35 { 0 } else if rt >= 1.65 { 2 } else { 1 };
+            copies = drb_count(rt);
             if copies == 1 {
                 a2 = "-".to_string();
             }
         }
         if let Some(rt) = hk_ratio {
             ratio = Some(rt);
-            copies = if rt >= 1.45 { 2 } else { 1 };
+            copies = hk_count(rt);
             if copies == 1 {
                 a2 = "-".to_string();
             }

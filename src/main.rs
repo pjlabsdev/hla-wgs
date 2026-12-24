@@ -336,19 +336,7 @@ fn main() {
             runlog::progress("typing", ndone.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1, ntot, t_typing);
         };
         let dg: usize;
-        let qn_a: &Vec<usize> = p.assign.get(*g).unwrap_or(&empty);
-        let mut qn: Vec<usize> = qn_a.clone();
-        if !related(g).is_empty() {
-            let mut set: std::collections::BTreeSet<&str> = qn_a.iter().map(|&q| reads.names[q].as_str()).collect();
-            let mut byname: AHashMap<&str, usize> = AHashMap::new();
-            for x in std::iter::once(*g).chain(related(g).iter().copied()) {
-                for &q in p.assign.get(x).unwrap_or(&empty) {
-                    set.insert(reads.names[q].as_str());
-                    byname.insert(reads.names[q].as_str(), q);
-                }
-            }
-            qn = set.into_iter().map(|n| byname[n]).collect();
-        }
+        let qn = gene_pairs(g, &p.assign, &reads);
         dg = qn.len();
         if qn.len() < 20 {
             runlog::decision("typing", g, "not typed", "fewer than 20 read pairs for the gene and its relatives", serde_json::json!({"pairs": qn.len(), "minimum": 20}));
@@ -358,7 +346,7 @@ fn main() {
         let al = &db.ref_[*g];
         if std::env::var("HLA_TDBG").is_ok() { log(format!("{g} stagea start")); }
         let idx = stagea::build_index(al);
-        let sa = stagea::run(g, al, &idx, reads, qn_a);
+        let sa = stagea::run(g, al, &idx, reads, p.assign.get(*g).unwrap_or(&empty));
         log(sa.log.clone());
         log(format!("{} reads {} candidates {}", g, qn.len(), sa.cand.len()));
         if std::env::var("DUMPA").is_ok() {
@@ -519,6 +507,35 @@ fn main() {
     let st = runlog::begin("drb_copies");
     let drb = drb_copies(&ctx, &res, &p.assign, &log);
     st.end(serde_json::json!(drb.iter().map(|(g, v)| (g.clone(), (v * 1000.0).round() / 1000.0)).collect::<std::collections::BTreeMap<_, _>>()));
+    // A gene with one copy was typed as a pair like every other gene, and a new site seen in pairs that fit
+    // both alleles may have gone to the second one, which is not reported (HG02257, DRB3). Its sites are
+    // therefore searched again with the reported allele alone. HLA_ONECOPY=0: off
+    if std::env::var("HLA_ONECOPY").map_or(true, |v| v != "0") && std::env::var("HLA_NONOVEL").is_err() {
+        for &g in genes.iter().filter(|g| output::one_copy(g, &res, &drb)) {
+            let Some((r, names, _)) = res.get(g) else { continue };
+            if known.get(g).map_or(false, |k| k[0].is_some()) { continue; }
+            let a = names.as_ref().map_or_else(|| ctx.al(g)[r.cand[r.pair.0]].name.clone(), |v| v[0].clone());
+            let Some(at) = ctx.al(g).iter().position(|x| x.name == a) else { continue };
+            let rv = vec![r.sib[0].as_ref().map_or_else(|| r.bmargin[0].1[2].clone(), |x| x.1.clone())];
+            let qn = gene_pairs(g, &p.assign, &reads);
+            let [_, mut v] = novel::sites_with(&ctx, g, &qn, [a.as_str(), a.as_str()], [&rv, &rv]);
+            // nearly every read shows a site of the only copy; without the second allele the reads of related
+            // genes that it took are among them (HG00408 DRB5, half of the reads). In a repeat, where only
+            // reads that span it count, half of them are enough. The sites found before stay.
+            let reps = novel::join_repeats(novel::repeats(&ctx.al(g)[at].genomic));
+            let near = |s: &novel::Site| reps.iter().any(|&(rs, re)| s.pos + 1 >= rs && s.pos <= re + 1);
+            v.retain(|s| 10 * s.alt >= 8 * s.depth.max(1) || (near(s) && (2 * s.alt >= s.depth || s.what.starts_with("repunverified"))));
+            let old = nov.remove(g).map(|[a, _]| a).unwrap_or_default();
+            let n0 = old.len();
+            v.retain(|s| !old.iter().any(|o| o.pos == s.pos || (near(s) && o.pos.abs_diff(s.pos) < 60)));
+            if !v.is_empty() {
+                log(format!("{g} one copy: {a} {} sites besides {n0}", v.len()));
+            }
+            v.extend(old);
+            v.sort_by(|a, b| (a.pos, &a.what).cmp(&(b.pos, &b.what)));
+            nov.insert(g.to_string(), [v, vec![]]);
+        }
+    }
     let grp = groups::Groups::load(std::path::Path::new(&a[1]).parent().unwrap_or(std::path::Path::new(".")));
     let st = runlog::begin("write_results");
     output::write(&out, &genes, &ctx, &res, &depth, &drb, &nov, &known, &grp, &log);
@@ -533,6 +550,24 @@ fn main() {
     log("total".to_string());
     if std::env::var("HLA_ALNSTAT").is_ok() { eprintln!("[aln] {}", aln::stat()); }
     runlog::finish(true, outputs);
+}
+
+/// the read pairs a gene is typed with: its own and those of its related genes, in the order of the names
+fn gene_pairs(g: &str, assign: &AHashMap<String, Vec<usize>>, reads: &panel::Reads) -> Vec<usize> {
+    let empty = vec![];
+    let own = assign.get(g).unwrap_or(&empty);
+    if related(g).is_empty() {
+        return own.clone();
+    }
+    let mut set: std::collections::BTreeSet<&str> = own.iter().map(|&q| reads.names[q].as_str()).collect();
+    let mut byname: AHashMap<&str, usize> = AHashMap::new();
+    for x in std::iter::once(g).chain(related(g).iter().copied()) {
+        for &q in assign.get(x).unwrap_or(&empty) {
+            set.insert(reads.names[q].as_str());
+            byname.insert(reads.names[q].as_str(), q);
+        }
+    }
+    set.into_iter().map(|n| byname[n]).collect()
 }
 
 /// joint DRB model: copies of DRB3/4/5 = uniquely explained depth per bp relative to one DRB1 copy
