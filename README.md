@@ -226,7 +226,7 @@ Linux run it with `bash`; on Windows use `start/hla-wgs-start.bat`, which runs
 `start/hla-wgs-start.ps1` in PowerShell). It asks for the input; drag the BAM, CRAM or FASTQ file into the window,
 which inserts its path, or type the path, then press Enter. If the reference is missing it sets it up
 once in `ref/` next to the start file (download of hla.dat 3.66, `build-db`, the WMDA G/P files and
-the repeat mask `data/panel_mask_3.66.bed`; `HLA_WGS_DB` points to another one), then runs
+the repeat mask `data/panel_mask_3.66_v3.bed`; `HLA_WGS_DB` points to another one), then runs
 hla-wgs into `~/Downloads/hla-wgs-<sample>` (a new folder if one with results exists) and shows the
 result table with an animated progress display, and opens the result page `PREFIX.html`. For PacBio HiFi reads start it with `--long` (or `HLA_WGS_LONG=1`). It looks for the `hla-wgs` program next to itself, in `../target/release` or in PATH.
 
@@ -279,8 +279,9 @@ hla-wgs hladb sample.cram out/sample 4   # GRCh38/GRCh37 built in; other referen
 ```
 
 From BAM/CRAM the program reads the MHC region (GRCh38 chr6:28,510,120-33,480,577 or GRCh37
-6:28,477,797-33,448,354), all ALT and HLA contigs, and the unmapped reads. The last argument is the
-number of threads.
+6:28,477,797-33,448,354), all ALT and HLA contigs, and the unmapped reads; in a GRCh38 file without ALT
+contigs also the [places on decoy contigs and other chromosomes](docs/manual/places.md) where
+aligners put HLA reads. The last argument is the number of threads.
 
 ### Long reads (experimental, since 1.1)
 

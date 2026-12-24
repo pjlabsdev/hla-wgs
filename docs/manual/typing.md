@@ -22,7 +22,10 @@ reads (2x100 to 2x150, about 15x or more).
 | `--trace GENE[,GENE]` | detailed `trace` events in the [run log](log.md) for these genes (also `HLA_TRACE`) |
 
 From BAM or CRAM the program reads the MHC region (GRCh38 chr6:28,510,120-33,480,577 or GRCh37
-6:28,477,797-33,448,354), all ALT and HLA contigs, and the unmapped reads.
+6:28,477,797-33,448,354), all ALT and HLA contigs, and the unmapped reads. A read whose primary
+record lies elsewhere is taken from its supplementary record on an ALT or HLA contig. In a GRCh38
+file without ALT contigs the program also reads the [places outside the MHC](places.md) where
+aligners put HLA reads.
 
 ## What happens
 

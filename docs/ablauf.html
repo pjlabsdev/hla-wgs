@@ -92,7 +92,7 @@ html{scroll-padding-top:20px}
 <text x="657" y="86" font-weight="500">hla-wgs build-db</text>
 <text x="657" y="104" font-size="11" opacity=".7">read alleles, exons, introns</text>
 <text x="657" y="119" font-size="11" opacity=".7">add flanks to short alleles</text>
-<text x="657" y="134" font-size="11" opacity=".7">panel: 1195 group sequences</text>
+<text x="657" y="134" font-size="11" opacity=".7">panel: 225 group sequences</text>
 <text x="657" y="148" font-size="11" opacity=".7">hla.dat deleted afterwards</text>
 <text x="967" y="86" font-weight="500">Reference ref/hladb</text>
 <text x="967" y="108" font-size="11" opacity=".7">hladb.json.gz  all alleles</text>
@@ -218,21 +218,21 @@ html{scroll-padding-top:20px}
 <tbody>
 <tr><td><code>hla.dat</code></td><td>IPD-IMGT/HLA on GitHub, release 3.66 (choose with <code>HLA_WGS_RELEASE</code>)</td><td class="n">45 MB ZIP, 353 MB unpacked</td><td>all known alleles with exons and introns; needed only for the build, deleted afterwards. An existing file can be dragged in.</td></tr>
 <tr><td><code>freq_1000g_2field.json</code></td><td>Repo pjlabsdev/hla-wgs</td><td class="n">13 KB</td><td>allele frequencies as weak priors for ties</td></tr>
-<tr><td><code>panel_mask_3.66.bed</code></td><td>Repo pjlabsdev/hla-wgs</td><td class="n">68 KB</td><td>stretches of the alleles that recur elsewhere in the genome (Alu, L1); reads only from these do not count</td></tr>
+<tr><td><code>panel_mask_3.66_v3.bed</code></td><td>Repo pjlabsdev/hla-wgs</td><td class="n">184 KB</td><td>stretches of the alleles that recur elsewhere in the genome (Alu, L1); reads only from these do not count</td></tr>
 <tr><td><code>hla_nom_g.txt</code>, <code>hla_nom_p.txt</code></td><td>WMDA files of the same release</td><td class="n">1 MB</td><td>G and P groups in the report</td></tr>
 <tr><td><code>rel_dna_ser.txt</code>, <code>rel_ser_ser.txt</code></td><td>WMDA files of the same release</td><td class="n">1 MB</td><td>serological antigens in the report</td></tr>
 </tbody></table>
 <h3>What build-db builds</h3>
-<p>From hla.dat, <code>hla-wgs build-db</code> reads every allele of the 26 typed genes and of the related genes and pseudogenes (47 together) with its exons. Many alleles are known only as exons; they get the introns and flanks of the most closely related complete allele, so that every allele of a group covers the same length. For this, build-db aligns alleles against each other. The result is <code>hladb.json.gz</code> (all alleles) and <code>panel.fa</code> with 1195 sequences, one per allele group, against which the reads are aligned later. In the cloud the build took 110 s.</p>
+<p>From hla.dat, <code>hla-wgs build-db</code> reads every allele of the 26 typed genes and of the related genes and pseudogenes (47 together) with its exons. Many alleles are known only as exons; they get the introns and flanks of the most closely related complete allele, so that every allele of a group covers the same length. For this, build-db aligns alleles against each other. The result is <code>hladb.json.gz</code> (all alleles) and <code>panel.fa</code> with 225 sequences: per gene up to 60 full-length alleles that occur in the population and differ most from each other, introns included. The reads are aligned to them later. In the cloud the build took 110 s.</p>
 
 <h2 id="lauf">Run per sample</h2>
 <ul class="steps">
-<li><span>Read</span><span>BAM and CRAM are read through the index only in the MHC region, its ALT and HLA contigs and the unplaced reads; CRAM with the built-in piece of GRCh38 or GRCh37 (MHC with 100 kb margin, ALT and HLA contigs), without a reference FASTA. For FASTQ the program reads the whole genome and keeps only pairs that carry a 21-mer of the panel outside the mask.</span></li>
-<li><span>Panel alignment</span><span>Every pair is aligned against the 1195 panel sequences with the own aligner (section below). If a mate has no hit in the gene of its partner, it is searched for next to the partner (rescue); a proper pair in the same gene gets a bonus as in minimap2.</span></li>
+<li><span>Read</span><span>BAM and CRAM are read through the index only in the MHC region, its ALT and HLA contigs and the unplaced reads; CRAM with the built-in piece of GRCh38 or GRCh37 (MHC with 100 kb margin, ALT and HLA contigs), without a reference FASTA. A read whose primary record lies elsewhere is taken from its supplementary record on an ALT or HLA contig. In a GRCh38 file without ALT contigs the program also reads the places on decoy contigs and other chromosomes where aligners put HLA reads. For FASTQ the program reads the whole genome and keeps only pairs that carry a 21-mer of the panel outside the mask.</span></li>
+<li><span>Panel alignment</span><span>Every pair is aligned against the 225 panel sequences with the own aligner (section below). If a mate has no hit in the gene of its partner, it is searched for next to the partner (rescue); a proper pair in the same gene gets a bonus as in minimap2.</span></li>
 <li><span>Gene assignment</span><span>A pair counts for the gene that explains it best; in a tie for all genes involved. A pair aligned only in masked repeats counts for no gene. For A, DQA1, DQB1, DPA1 and DPB1 the pairs of the related genes (HLA-Y, -H, -J; DQA2, DQB2, DPA2, DPB2) are included in the scoring, and their alleles act as decoys: a pair that the related gene explains better supports no allele of the gene.</span></li>
 <li><span>Stage A</span><span>Per gene: the exon 31-mers of the reads against all alleles, expectation maximisation over equivalence classes, giving the allele groups and up to about 100 candidates.</span></li>
 <li><span>Stage B</span><span>Every read pair against every candidate with bit-parallel edit distance (Myers). A mixture model with priors chooses the allele pair that explains all reads together best. Pass 2 repeats this with all alleles of the best three-field groups.</span></li>
-<li><span>Exon refinement</span><span>Reads over the exons decide between alleles that differ only there; a phase check tests whether another pair distributes the same variants differently.</span></li>
+<li><span>Exon refinement</span><span>Reads over the exons decide between alleles that differ only there; a phase check tests whether another pair distributes the same variants differently. Where the refinement replaces an allele, the whole gene decides again between the alleles with the same first three fields.</span></li>
 <li><span>New sites</span><span>Where the reads consistently differ from the chosen allele, there is a new allele: site, region, effect on the protein and which copy carries it. Homopolymers and short tandem repeats are handled separately.</span></li>
 <li><span>Certainty per field</span><span>For every field the lead over the next competitor against a threshold; only the fields that the reads carry are reported. Fields 2 and 3 are certain from a lead of 4. Four fields need 6 at fields 2 and 3 and 4 at the fourth field (1 if the fourth field is 01). DMB and TAP2 at most three fields.</span></li>
 </ul>

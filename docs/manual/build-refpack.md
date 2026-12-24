@@ -11,15 +11,16 @@ reference FASTA.
 This command builds that file from the assemblies' FASTA files (each with its `.fai` index). The
 shipped file was built from GRCh38 with ALT and HLA contigs (`Homo_sapiens_assembly38.fasta`, the
 same sequences as `GRCh38_full_analysis_set_plus_decoy_hla` and hs38DH) and from GRCh37
-(`Homo_sapiens_assembly19.fasta`, chromosome 6, the same sequence as hs37d5 and hg19):
+(`hs37d5.fa`; its chromosome 6 is the same sequence as in hg19):
 
 | Contigs | What is kept |
 |---|---|
 | chr6 / 6 | the MHC window that hla-wgs reads, plus 100 kb on each side |
 | HLA-* | whole contig (525) |
 | chr6 ALT contigs of the MHC | whole contig (16) |
+| decoy contigs and other chromosomes | the [places outside the MHC](places.md), plus 400 bases on each side |
 
-10.9 MB, 543 contigs. For every contig the file also holds its length and the MD5 of its whole
+11.7 MB, 605 contigs. For every contig the file also holds its length and the MD5 of its whole
 sequence, so the contigs of a CRAM header are recognised by their `M5` tag (by name and length
 when the tag is missing), with and without `chr`.
 

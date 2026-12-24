@@ -42,12 +42,18 @@ pub fn truth4(eight: bool) {
     }
     // the 2-field groups each haplotype carries, from the exon truth tables
     let mut tr: OMap<(String, String), OMap<String, HashSet<String>>> = OMap::default();
+    // and the 3-field groups whose exons all equal the exons of the haplotype: such a name is right to
+    // three fields, also when an allele with another exon is nearer over the whole gene
+    let mut tr3: HashMap<(String, String, String), HashSet<String>> = HashMap::new();
     if !eight {
-        for f in env_or("TRUTHSRC", "truth/truth.tsv,truth/truthx.tsv,truth/truthy.tsv").split(',') {
+        for f in env_or("TRUTHSRC", "truth/truthc.tsv,truth/truthx.tsv,truth/truthy.tsv").split(',') {
             for l in read(f).lines() {
                 let r: Vec<&str> = l.split('\t').collect();
                 if r.len() >= 6 && !r[3].is_empty() && r[3] != "-" {
                     let e = tr.entry((r[0].to_string(), r[1].to_string())).entry(r[2].to_string());
+                    if let Some(x) = r.get(6).filter(|x| !x.is_empty()) {
+                        tr3.entry((r[0].to_string(), r[1].to_string(), r[2].to_string())).or_default().extend(x.split(',').map(String::from));
+                    }
                     e.insert(cut(r[3], 2));
                     for x in r[5].split(',') {
                         if !x.is_empty() {
@@ -83,8 +89,12 @@ pub fn truth4(eight: bool) {
             // gene -> allele -> (edits, length), alleles in order of first alignment
             let mut best: HashMap<String, OMap<String, (i64, usize)>> = HashMap::new();
             for g in &want {
+                let g3 = tr3.get(&(smp.clone(), h.clone(), g.clone()));
                 for (n, sq) in gs.get(g).map(|v| v.as_slice()).unwrap_or(&[]) {
                     if !eight && !grp.get(g).unwrap().contains(&cut(n, 2)) {
+                        continue;
+                    }
+                    if g3.map_or(false, |x| !x.contains(&cut(n, 3))) {
                         continue;
                     }
                     for p in map_primary(&ix, sq, n) {
@@ -98,6 +108,13 @@ pub fn truth4(eight: bool) {
             }
             for g in &want {
                 let Some(bg) = best.get(g).filter(|b| b.len() > 0) else {
+                    // the exons match only alleles without a genomic sequence: three fields are known, no more
+                    if let Some(x) = tr3.get(&(smp.clone(), h.clone(), g.clone())).filter(|x| !x.is_empty()) {
+                        let mut v: Vec<&String> = x.iter().collect();
+                        v.sort();
+                        writeln!(out, "{smp}\t{h}\t{g}\t99\t{}\t0", v.iter().map(|x| x.as_str()).collect::<Vec<_>>().join(",")).unwrap();
+                        continue;
+                    }
                     writeln!(out, "{smp}\t{h}\t{g}\t-\t-\t-").unwrap();
                     continue;
                 };
@@ -262,20 +279,32 @@ fn project(a: &DatAllele, h: &Hit, ctg: &str) -> Vec<(i64, String)> {
     out
 }
 
-/// truth-exon x|y|z FA...: place the full-length alleles on the haplotype, read the assembly's own
+/// truth-exon c|x|y|z FA...: place the full-length alleles on the haplotype, read the assembly's own
 /// exons and look them up among all alleles (also exon-only ones) -> S.hap.exon{x,y,z}.tsv
 pub fn truth_exon(v: &str, fas: &[&str]) {
     let gl: &[&str] = match v {
+        "c" => &["A", "B", "C", "DRB1", "DRB3", "DRB4", "DRB5", "DQA1", "DQB1", "DPA1", "DPB1"],
         "x" => &["DRA", "E", "F", "G"],
         "y" => &["H", "K", "V"],
         "z" => &["DMA", "DMB", "DOA", "DOB", "MICA", "MICB", "TAP1", "TAP2"],
-        _ => panic!("truth-exon x|y|z"),
+        _ => panic!("truth-exon c|x|y|z"),
     };
     let w = work();
     let refd = read_dat(&env_or("HLA_DAT", &format!("{w}/hla.dat")));
     let none: Vec<DatAllele> = vec![];
     let gal = |g: &str| refd.get(&g.to_string()).unwrap_or(&none);
-    let full: Vec<Vec<&DatAllele>> = gl.iter().map(|g| gal(g).iter().filter(|a| !a.imputed && a.feat.first().map_or(false, |f| f.0 == "UTR") && a.feat.last().map_or(false, |f| f.0 == "UTR")).collect()).collect();
+    let mut full: Vec<Vec<&DatAllele>> = gl.iter().map(|g| gal(g).iter().filter(|a| !a.imputed && a.feat.first().map_or(false, |f| f.0 == "UTR") && a.feat.last().map_or(false, |f| f.0 == "UTR")).collect()).collect();
+    if v == "c" {
+        // the classical genes have thousands of full alleles: six two-field groups per allele group are
+        // enough to place the locus, the names come from the exons read off the assembly
+        for f in full.iter_mut() {
+            let mut seen: HashMap<String, HashSet<String>> = HashMap::new();
+            f.retain(|a| {
+                let e = seen.entry(cut(&a.name, 1)).or_default();
+                e.len() < 6 && e.insert(cut(&a.name, 2))
+            });
+        }
+    }
     println!("{{{}}}", gl.iter().zip(&full).map(|(g, f)| format!("'{g}': {}", f.len())).collect::<Vec<_>>().join(", "));
     // per gene: exon number -> sequence -> allele names
     let ext: Vec<HashMap<i64, HashMap<&str, Vec<&str>>>> = gl
@@ -355,7 +384,7 @@ fn fields(a: &str, n: usize) -> String {
     cut(a, n)
 }
 
-/// truth-table x|y|z: truth/truth{v}.tsv (sample hap gene allele edits set2 set3) and
+/// truth-table c|x|y|z: truth/truth{v}.tsv (sample hap gene allele edits set2 set3) and
 /// truth/novel{v}.tsv from the exon projections truth/*.exon{v}.tsv
 pub fn truth_table(v: &str) {
     let mut out = std::io::BufWriter::new(std::fs::File::create(format!("truth/truth{v}.tsv")).unwrap());

@@ -13,7 +13,7 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `GENES` | comma-separated genes to type (default: all 26) |
 | `HLA_TGRP` | lead a certain two- or three-field call needs (default 4; `6` as before 1.2) |
 | `HLA_F401=0` | fourth field 01 needs the full lead of 4 like any other allele |
-| `HLA_FIELD1=0` | the allele group is not withheld when a competitor of another group is nearly as good |
+| `HLA_FIELD1=0` | the allele group is not withheld when a competitor of another group is nearly as good (lead below 1, or below 4 with a new base inside an exon) |
 | `HLA_DRBREL=0` | the DRB1 exon refinement does not see the reads of DRB3/4/5 |
 | `HLA_REP4=0` | a fourth field that differs from its nearest four-field rival only in the length of a repeat is released even without reads that span the repeat (the behaviour of 1.2.0); with the rule on, it needs at least 3 spanning reads with its length and three times as many as with the rival's, except for a fourth field 01 while `HLA_F401` is on |
 | `HLA_KEEP_DELETED=1` | keep the names that hla.dat lists without sequence (deleted or renamed). Before 1.3, build-db imputed each of them as a copy of the first full allele of its gene (198 in IPD-IMGT/HLA 3.66, e.g. C*15:05:02:02 = C*01:02:01:01), which took the second field from carriers of that allele; they are now left out when building and when loading an older database |
@@ -39,6 +39,26 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `HLA_REPV` | `MINLEN:FRAC[:MINSPAN[:GENES]]` marks long repeats whose length too few reads confirm as unverified (caps the call at 3 fields); default `20:0:1:DRB1`, `0` = off (old behaviour) |
 | `HLA_FULLKMERS` | use all panel 21-mers in the FASTQ prefilter, also those inside the repeat mask (slower, the behaviour before 1.1) |
 | `HLA_MASK` | repeat mask file instead of `panel.fa.mask.bed` |
+| `HLA_MASKUNIQ` | 21-mers that occur nowhere else in the genome (lines `own` of the mask) a read pair needs so that it counts for a gene although both mates lie in a repeat; default 3, `0` = off (old behaviour) |
+| `HLA_MASKUNIQ_MM` | mismatches such a pair may have on the gene, both mates together (default 3) |
+| `HLA_SUPP=0` | BAM/CRAM: leave out supplementary records on the ALT and HLA contigs (old behaviour); by default they stand in for a mate whose primary record lies outside the regions |
+| `HLA_PLACES=0` | GRCh38 BAM/CRAM without ALT contigs, GRCh37 BAM/CRAM: do not read the [places outside the MHC](places.md) (old behaviour) |
+| `HLA_REPJOIN=0` | look at repeats that touch each other, such as (GT)n(GA)n, one by one only (old behaviour) |
+| `HLA_PHPRIOR=0` | two phases that the reads hardly tell apart have no lead at fields 2 and 3 (old behaviour); by default the lead is what reads and allele frequencies say together |
+| `HLA_SIBLEAD=0` | an allele the exon refinement put in place of the one of stage B has no lead at field 4 (old behaviour); by default its lead against the alleles with the same first three fields counts |
+| `HLA_PAIRALT=X` | a rival pair that differs in both alleles, such as the same sites handed out the other way round, counts in the lead when it is less than X behind the call (default 0.5; 0: never, old behaviour). It does not count when assembled haplotypes (`data/f4_counts.tsv`, 296 haplotypes) carry the alleles of the call clearly more often than those of the rival |
+| `HLA_SWAP=0` | do not compare a call with the same bases handed out the other way round where the record of the other allele is borrowed from a relative, or where that allele has new sites (old behaviour). By default a tie stops at three fields, and a sibling that fits clearly better is named |
+| `HLA_PSEUDO=0` | alleles whose record holds a stretch of a pseudogene (`data/pseudogene_like.tsv`) are as likely as any other of their group (old behaviour) |
+| `HLA_ONECOPY=0` | a gene with one copy (DRB3, DRB4, DRB5, HLA-H, HLA-K) keeps the new sites found with the pair of alleles it was typed with (old behaviour); by default they are searched again with the reported allele alone |
+| `HLA_SHARE=X` | share of the reads that fit both alleles from which on a base exchange is a new site (default 0.3; 0.35: old behaviour). Below 0.35 it withholds the fourth field only, also inside an exon |
+| `HLA_OWNREF=0` | report a new base also for an allele whose own reads do not carry it (at most a quarter of at least five) |
+| `HLA_OWNALL=0` | a new base that all of at least four own reads of an allele carry needs the usual share of all reads (old behaviour) |
+| `HLA_EDGESUB=0` | base exchanges among the last 15 bases of a class I gene need 90 % of the reads (old behaviour) |
+| `HLA_REPLOSE=0` | do not doubt a repeat length that no read of this allele spans while at least seven others show another length, nor, in the DRB genes, one that most of the few spanning reads contradict (old behaviour) |
+| `HLA_REPHALF=0` | do not doubt a repeat length that fewer than half of the reads show (old behaviour) |
+| `HLA_BLINDMIN=N` | bases of a gene without any read from which on the fourth field is withheld (default 200; up to 1.4.0: 300); 60 for alleles that assembled haplotypes mostly carry with a change (`data/f4_changed.tsv`) |
+| `HLA_FLANKS=0` | without the bases around the class I genes of GRCh38 (`data/flanks_class1.fa`) as decoys (old behaviour); with them a read from just outside HLA-B no longer counts as a new site of HLA-C |
+| `HLA_PARTRIVAL=1` | an allele described only in part whose bases all stand in the called allele counts as its rival (old behaviour) |
 | `HLA_DECOYS` | repeat element file instead of `repeat_decoys.fa` |
 | `HLA_PANEL_N` | alignments per read against the panel (default 100) |
 | `HLA_PANEL_G` | chained sequences per gene (default 25) |

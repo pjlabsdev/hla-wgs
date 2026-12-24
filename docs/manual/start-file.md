@@ -18,7 +18,7 @@ Or in one line on macOS and Linux, installing to `~/hla-wgs`:
 2. Checks for a newer release and offers the update.
 3. On the first start: downloads `hla.dat` of IPD-IMGT/HLA 3.66, unpacks it with
    [unzip](unzip.md), builds the database with [build-db](build-db.md) in `ref/hladb`, copies the
-   repeat mask `data/panel_mask_3.66.bed` and fetches the four WMDA files
+   repeat mask `data/panel_mask_3.66_v3.bed` and fetches the four WMDA files
    ([database folder](database.md)). Once, a few minutes.
 4. Asks for the input: drag the FASTQ R1, BAM or CRAM into the window, or type the path.
 5. Types into `~/Downloads/hla-wgs-<sample>` (a new folder if one with results exists), shows the

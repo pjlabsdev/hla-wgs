@@ -205,7 +205,7 @@ fn main() {
         }
         db_format = Some(f);
         if f < builddb::DB_FORMAT {
-            eprintln!("[db] {d} was built by an older version (format {f}, current {}): results for DMB, DOB, MICA, MICB, TAP1 and TAP2 are better after rebuilding it with build-db", builddb::DB_FORMAT);
+            eprintln!("[db] {d} was built by an older version (format {f}, current {}): results, above all for DRB1, DRB3 and DRB4, are better after rebuilding it with build-db", builddb::DB_FORMAT);
         }
         a[1] = format!("{d}/hladb.json.gz");
         a.insert(2, format!("{d}/panel.fa"));
@@ -266,7 +266,7 @@ fn main() {
         );
     }
     if db_format.map_or(false, |f| f < builddb::DB_FORMAT) {
-        runlog::warn("database", &format!("built by an older version (format {}, current {}): results for DMB, DOB, MICA, MICB, TAP1 and TAP2 are better after rebuilding it with build-db", db_format.unwrap_or(0), builddb::DB_FORMAT));
+        runlog::warn("database", &format!("built by an older version (format {}, current {}): results, above all for DRB1, DRB3 and DRB4, are better after rebuilding it with build-db", db_format.unwrap_or(0), builddb::DB_FORMAT));
     }
     let t0 = Instant::now();
     let log = |s: String| {
@@ -336,19 +336,7 @@ fn main() {
             runlog::progress("typing", ndone.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1, ntot, t_typing);
         };
         let dg: usize;
-        let qn_a: &Vec<usize> = p.assign.get(*g).unwrap_or(&empty);
-        let mut qn: Vec<usize> = qn_a.clone();
-        if !related(g).is_empty() {
-            let mut set: std::collections::BTreeSet<&str> = qn_a.iter().map(|&q| reads.names[q].as_str()).collect();
-            let mut byname: AHashMap<&str, usize> = AHashMap::new();
-            for x in std::iter::once(*g).chain(related(g).iter().copied()) {
-                for &q in p.assign.get(x).unwrap_or(&empty) {
-                    set.insert(reads.names[q].as_str());
-                    byname.insert(reads.names[q].as_str(), q);
-                }
-            }
-            qn = set.into_iter().map(|n| byname[n]).collect();
-        }
+        let qn = gene_pairs(g, &p.assign, &reads);
         dg = qn.len();
         if qn.len() < 20 {
             runlog::decision("typing", g, "not typed", "fewer than 20 read pairs for the gene and its relatives", serde_json::json!({"pairs": qn.len(), "minimum": 20}));
@@ -358,7 +346,7 @@ fn main() {
         let al = &db.ref_[*g];
         if std::env::var("HLA_TDBG").is_ok() { log(format!("{g} stagea start")); }
         let idx = stagea::build_index(al);
-        let sa = stagea::run(g, al, &idx, reads, qn_a);
+        let sa = stagea::run(g, al, &idx, reads, p.assign.get(*g).unwrap_or(&empty));
         log(sa.log.clone());
         log(format!("{} reads {} candidates {}", g, qn.len(), sa.cand.len()));
         if std::env::var("DUMPA").is_ok() {
@@ -417,9 +405,9 @@ fn main() {
             ncand2 = cand2.len();
             if tdbg { log(format!("{g} pad {}", stageb::Ctx::pad_stat())); }
         }
-        if let Some(r) = r1 {
-            let n = |k: usize| al[r.cand[k]].name.as_str();
+        if let Some(mut r) = r1 {
             if std::env::var("DUMPB").is_ok() {
+                let n = |k: usize| al[r.cand[k]].name.as_str();
                 println!("{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}", g, n(r.pair.0), n(r.pair.1), r.ll, r.gap, r.nreads, r.ties.len());
             }
             if tdbg { log(format!("{g} refine start")); }
@@ -438,18 +426,34 @@ fn main() {
             } else {
                 qn.clone()
             };
-            let names = refine::exon_refine(&ctx, g, &qn_ex, &r, &mut rm, &log);
+            let mut names = refine::exon_refine(&ctx, g, &qn_ex, &r, &mut rm, &log);
+            if let Some(v) = names.as_mut() {
+                r.sib = refine::siblings(&ctx, g, &qn, &r, v, &log);
+            }
             let fin: [String; 2] = match &names {
                 Some(v) => [v[0].clone(), v[1].clone()],
                 None => [al[r.cand[r.pair.0]].name.clone(), al[r.cand[r.pair.1]].name.clone()],
             };
             if tdbg { log(format!("{g} novel start")); }
-            let nv = if std::env::var("HLA_NONOVEL").is_ok() { None } else { {
+            let mut nv = if std::env::var("HLA_NONOVEL").is_ok() { None } else { {
                 // the fourth-field rivals of stage B: a call that differs from its rival only in a
                 // repeat length needs reads that span the repeat (novel::sites_with)
-                let rv: [Vec<String>; 2] = [vec![r.bmargin[0].1[2].clone()], vec![r.bmargin[1].1[2].clone()]];
+                let rv = [0, 1].map(|k| vec![r.sib[k].as_ref().map_or_else(|| r.bmargin[k].1[2].clone(), |x| x.1.clone())]);
                 Some(novel::sites_with(&ctx, g, &qn, [fin[0].as_str(), fin[1].as_str()], [&rv[0], &rv[1]]))
             } };
+            let (swap, better) = refine::swaps(&ctx, g, &qn, &fin, nv.as_ref(), &log);
+            r.swap = swap;
+            if better[0] || better[1] {
+                let mut v = fin.clone();
+                for k in (0..2).filter(|&k| better[k]) {
+                    if let Some((d, n)) = r.swap[k].take() {
+                        log(format!("{g} slot {} {} -> {n}, lead {d:.1}", k + 1, v[k]));
+                        r.sib[k] = Some((d, std::mem::replace(&mut v[k], n)));
+                    }
+                }
+                nv = Some(novel::sites_with(&ctx, g, &qn, [v[0].as_str(), v[1].as_str()], [&[], &[]]));
+                names = Some(v.to_vec());
+            }
             if let Some(n) = &nv {
                 for (k, v) in n.iter().enumerate() {
                     if !v.is_empty() {
@@ -458,6 +462,7 @@ fn main() {
                 }
             }
             log(format!("{} done", g));
+            let n = |k: usize| al[r.cand[k]].name.as_str();
             runlog::trace(g, "stage B best pair and ties", serde_json::json!({"pair": [n(r.pair.0), n(r.pair.1)], "log_likelihood": r.ll, "gap": r.gap, "reads_scored": r.nreads,
                 "ties": r.ties.iter().take(10).map(|p| [n(p.0), n(p.1)]).collect::<Vec<_>>(), "final": names}));
             tick(serde_json::json!({"pairs": qn.len(), "candidates_stage_a": ncand1, "candidates_pass2": ncand2, "reads_scored": r.nreads, "typed": true,
@@ -502,6 +507,35 @@ fn main() {
     let st = runlog::begin("drb_copies");
     let drb = drb_copies(&ctx, &res, &p.assign, &log);
     st.end(serde_json::json!(drb.iter().map(|(g, v)| (g.clone(), (v * 1000.0).round() / 1000.0)).collect::<std::collections::BTreeMap<_, _>>()));
+    // A gene with one copy was typed as a pair like every other gene, and a new site seen in pairs that fit
+    // both alleles may have gone to the second one, which is not reported (HG02257, DRB3). Its sites are
+    // therefore searched again with the reported allele alone. HLA_ONECOPY=0: off
+    if std::env::var("HLA_ONECOPY").map_or(true, |v| v != "0") && std::env::var("HLA_NONOVEL").is_err() {
+        for &g in genes.iter().filter(|g| output::one_copy(g, &res, &drb)) {
+            let Some((r, names, _)) = res.get(g) else { continue };
+            if known.get(g).map_or(false, |k| k[0].is_some()) { continue; }
+            let a = names.as_ref().map_or_else(|| ctx.al(g)[r.cand[r.pair.0]].name.clone(), |v| v[0].clone());
+            let Some(at) = ctx.al(g).iter().position(|x| x.name == a) else { continue };
+            let rv = vec![r.sib[0].as_ref().map_or_else(|| r.bmargin[0].1[2].clone(), |x| x.1.clone())];
+            let qn = gene_pairs(g, &p.assign, &reads);
+            let [_, mut v] = novel::sites_with(&ctx, g, &qn, [a.as_str(), a.as_str()], [&rv, &rv]);
+            // nearly every read shows a site of the only copy; without the second allele the reads of related
+            // genes that it took are among them (HG00408 DRB5, half of the reads). In a repeat, where only
+            // reads that span it count, half of them are enough. The sites found before stay.
+            let reps = novel::join_repeats(novel::repeats(&ctx.al(g)[at].genomic));
+            let near = |s: &novel::Site| reps.iter().any(|&(rs, re)| s.pos + 1 >= rs && s.pos <= re + 1);
+            v.retain(|s| 10 * s.alt >= 8 * s.depth.max(1) || (near(s) && (2 * s.alt >= s.depth || s.what.starts_with("repunverified"))));
+            let old = nov.remove(g).map(|[a, _]| a).unwrap_or_default();
+            let n0 = old.len();
+            v.retain(|s| !old.iter().any(|o| o.pos == s.pos || (near(s) && o.pos.abs_diff(s.pos) < 60)));
+            if !v.is_empty() {
+                log(format!("{g} one copy: {a} {} sites besides {n0}", v.len()));
+            }
+            v.extend(old);
+            v.sort_by(|a, b| (a.pos, &a.what).cmp(&(b.pos, &b.what)));
+            nov.insert(g.to_string(), [v, vec![]]);
+        }
+    }
     let grp = groups::Groups::load(std::path::Path::new(&a[1]).parent().unwrap_or(std::path::Path::new(".")));
     let st = runlog::begin("write_results");
     output::write(&out, &genes, &ctx, &res, &depth, &drb, &nov, &known, &grp, &log);
@@ -516,6 +550,24 @@ fn main() {
     log("total".to_string());
     if std::env::var("HLA_ALNSTAT").is_ok() { eprintln!("[aln] {}", aln::stat()); }
     runlog::finish(true, outputs);
+}
+
+/// the read pairs a gene is typed with: its own and those of its related genes, in the order of the names
+fn gene_pairs(g: &str, assign: &AHashMap<String, Vec<usize>>, reads: &panel::Reads) -> Vec<usize> {
+    let empty = vec![];
+    let own = assign.get(g).unwrap_or(&empty);
+    if related(g).is_empty() {
+        return own.clone();
+    }
+    let mut set: std::collections::BTreeSet<&str> = own.iter().map(|&q| reads.names[q].as_str()).collect();
+    let mut byname: AHashMap<&str, usize> = AHashMap::new();
+    for x in std::iter::once(g).chain(related(g).iter().copied()) {
+        for &q in assign.get(x).unwrap_or(&empty) {
+            set.insert(reads.names[q].as_str());
+            byname.insert(reads.names[q].as_str(), q);
+        }
+    }
+    set.into_iter().map(|n| byname[n]).collect()
 }
 
 /// joint DRB model: copies of DRB3/4/5 = uniquely explained depth per bp relative to one DRB1 copy

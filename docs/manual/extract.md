@@ -4,7 +4,8 @@
 
 Writes the read pairs that hla-wgs takes from a BAM or CRAM to standard output as interleaved
 FASTQ (R1, R2, R1, R2, ...), in the order the typing sees them: the MHC region, its ALT and HLA
-contigs and the unmapped reads, without secondary and supplementary records, mates paired by name.
+contigs, the [places outside the MHC](places.md) and the unmapped reads, mates paired by name. Secondary
+records are left out; a supplementary record is used only for a read without a primary record there.
 The counts go to standard error.
 
 Used to check that a CRAM decodes to the same reads with the [built-in reference](build-refpack.md)

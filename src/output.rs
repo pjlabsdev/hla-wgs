@@ -54,6 +54,36 @@ pub fn measured_error(g: &str, k: usize) -> Option<serde_json::Value> {
     })
 }
 
+type Typed = AHashMap<String, (StageB, Option<Vec<String>>, RMarg)>;
+
+/// reads of HLA-H and HLA-K relative to F, G and V, 1 per copy
+fn hk_ratio(g: &str, res: &Typed) -> Option<f64> {
+    if g != "H" && g != "K" {
+        return None;
+    }
+    let refs: Vec<usize> = ["F", "G", "V"].iter().filter_map(|x| res.get(*x).map(|t| t.0.nreads as usize)).collect();
+    let own = res.get(g).map(|t| t.0.nreads as usize).unwrap_or(0);
+    let tot: usize = refs.iter().sum();
+    if refs.len() == 3 && tot > 0 { Some(own as f64 / tot as f64 / 0.2) } else { None }
+}
+
+fn hk_count(rt: f64) -> i32 {
+    if rt < 0.4 { 0 } else if rt >= 1.45 { 2 } else { 1 }
+}
+
+fn drb_count(rt: f64) -> i32 {
+    if rt < 0.35 { 0 } else if rt >= 1.65 { 2 } else { 1 }
+}
+
+/// Is there one copy of this gene (DRB3, DRB4, DRB5, HLA-H, HLA-K)? The typing always works with a pair of
+/// alleles; the second one is then not reported.
+pub fn one_copy(g: &str, res: &Typed, drb: &AHashMap<String, f64>) -> bool {
+    match hk_ratio(g, res) {
+        Some(rt) => hk_count(rt) == 1,
+        None => ["DRB3", "DRB4", "DRB5"].contains(&g) && drb_count(drb.get(g).copied().unwrap_or(0.0)) == 1,
+    }
+}
+
 pub fn write(
     prefix: &str,
     genes: &[&str],
@@ -81,14 +111,7 @@ pub fn write(
         // HPRC samples); copies = reads relative to the always-diploid neighbours F, G, V
         // (not E: its introns collect repeat reads, which made the ratio input-dependent).
         // On assembly truth: 1 copy 0.84-1.16, 2 copies 1.72-2.22 after scaling by 0.2.
-        let hk_ratio = if g == "H" || g == "K" {
-            let refs: Vec<usize> = ["F", "G", "V"].iter().filter_map(|x| res.get(*x).map(|t| t.0.nreads as usize)).collect();
-            let own = res.get(g).map(|t| t.0.nreads as usize).unwrap_or(0);
-            let tot: usize = refs.iter().sum();
-            if refs.len() == 3 && tot > 0 { Some(own as f64 / tot as f64 / 0.2) } else { None }
-        } else {
-            None
-        };
+        let hk_ratio = hk_ratio(g, res);
         if let Some(rt) = hk_ratio {
             if rt < 0.4 {
                 let n = res.get(g).map(|t| t.0.nreads as usize).unwrap_or_else(|| depth.get(g).copied().unwrap_or(0));
@@ -128,14 +151,14 @@ pub fn write(
         if ["DRB3", "DRB4", "DRB5"].contains(&g) {
             let rt = drb.get(g).copied().unwrap_or(0.0);
             ratio = Some(rt);
-            copies = if rt < 0.35 { 0 } else if rt >= 1.65 { 2 } else { 1 };
+            copies = drb_count(rt);
             if copies == 1 {
                 a2 = "-".to_string();
             }
         }
         if let Some(rt) = hk_ratio {
             ratio = Some(rt);
-            copies = if rt >= 1.45 { 2 } else { 1 };
+            copies = hk_count(rt);
             if copies == 1 {
                 a2 = "-".to_string();
             }
@@ -172,6 +195,18 @@ pub fn write(
                     if *n >= lv {
                         m[ni] = if *n == 4 { 0.0 } else { 999.0 };
                     }
+                }
+                // the refinement chose another allele than stage B: its lead at field 4 was measured
+                // against its own siblings (refine::siblings)
+                if let Some((d, n)) = &r.sib[sl] {
+                    m[2] = *d;
+                    alt[2] = n.clone();
+                }
+            }
+            if let Some((d, n)) = &r.swap[sl] {
+                if *d < m[2] {
+                    m[2] = d.max(0.0);
+                    alt[2] = n.clone();
                 }
             }
             // DRB1: a competitor that differs in the first two fields differs in the exons, and the exon
@@ -229,7 +264,11 @@ pub fn write(
             // in 3 of 7 alleles at 30x and 6 of 23 at 10x; a lead up to 6 would also have withheld many
             // right groups (137 right for 20 wrong at 10x). HLA_FIELD1=0: group always named.
             let group = |n: &str| n.split('*').nth(1).and_then(|x| x.split(':').next()).unwrap_or("").to_string();
-            if res_full == 1 && m[0] < 1.0 && !renamed && alt[0].contains('*') && group(&alt[0]) != group(shown) && std::env::var("HLA_FIELD1").map_or(true, |v| v != "0") {
+            // With a new base inside an exon neither name fits, so a lead below the threshold of field 2 does
+            // not settle the group either (NA20346 DPA1*01:11:01, record without introns: named DPA1*03
+            // with a lead of 3.2, 50 new sites).
+            let gmin = if new_cap == 1 { t_group() } else { 1.0 };
+            if res_full == 1 && m[0] < gmin && !renamed && alt[0].contains('*') && group(&alt[0]) != group(shown) && std::env::var("HLA_FIELD1").map_or(true, |v| v != "0") {
                 res_ = 0;
             }
             let safe = if res_ == 0 { g.to_string() } else { format!("{}*{}", g, f[..res_.min(f.len()).max(1)].join(":")) };
@@ -238,7 +277,7 @@ pub fn write(
                 let tg = t_group();
                 let lead = |k: usize| if m[k] >= 999.0 { "no competitor".to_string() } else { format!("{:.1}", m[k]) };
                 let why = if res_ == 0 {
-                    format!("allele group withheld: lead at field 2 {} below 1 against {} of another group", lead(0), alt[0])
+                    format!("allele group withheld: lead at field 2 {} below {} against {} of another group", lead(0), if new_cap == 1 { t_group() } else { 1.0 }, alt[0])
                 } else if res_ < res_full && res_ == max_res(g) {
                     format!("gene limit: {g} is reported to {} fields at most", max_res(g))
                 } else if res_ < res_full.min(max_res(g)) && res_ == new_cap {

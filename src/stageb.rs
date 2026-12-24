@@ -104,11 +104,32 @@ pub struct StageB {
     pub alts: Vec<String>,
     /// per slot: margins at fields 2/3/4 and the alternative names
     pub bmargin: [([f64; 3], [String; 3]); 2],
+    /// log likelihood of every candidate pair, by candidate index (smaller first)
+    pub scores: AHashMap<(usize, usize), f64>,
+    /// per slot whose allele the exon refinement replaced: lead at field 4 and the next sibling
+    pub sib: [Option<(f64, String)>; 2],
+    /// per slot: lead over a sibling with the bases of a site handed out the other way round (refine::swaps)
+    pub swap: [Option<(f64, String)>; 2],
     pub ll: f64,
     pub gap: f64,
     pub nreads: usize,
     pub cand: Vec<usize>,
 }
+
+/// partly described rivals further behind than this need no look, every threshold is below
+const PART_MAX: f64 = 12.0;
+
+/// A rival pair that differs in both alleles counts when it is within this lead of the call
+/// (HLA_PAIRALT=0: never). The reads mostly say nothing between such pairs, so the lead is what the
+/// allele frequencies say, and the call was right in all 38 pairs at 0.4 or more on 148 genomes of
+/// which the truth has both alleles.
+pub fn pairalt() -> f64 {
+    std::env::var("HLA_PAIRALT").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5)
+}
+
+/// Closer than that, the pair stays without rival when assembled haplotypes carry its alleles clearly
+/// more often than those of the other pair (E*01:01:01:03/01:03:01:01 against 01:01:01:01/01:03:01:04).
+const SEEN_ODDS: f64 = 1.0;
 
 impl<'a> Ctx<'a> {
     pub fn new(db: &'a Db, reads: &'a Reads) -> Self {
@@ -346,6 +367,18 @@ impl<'a> Ctx<'a> {
             .collect()
     }
 
+    /// Allele `k` is described only in part, and that part stands base for base in allele `x`: DQA1*03:100N
+    /// (2,371 bases) in DQA1*03:01:01:01. Reads can never speak for `k` against `x`, and an assembly gets
+    /// the name of `x` too, so `k` is no rival of `x`. HLA_PARTRIVAL=1: it is one (old behaviour)
+    pub fn part_of(&self, g: &str, k: usize, x: usize) -> bool {
+        let al = self.al(g);
+        if al[k].imputed || al[x].imputed || std::env::var("HLA_PARTRIVAL").map_or(false, |v| v != "0") {
+            return false;
+        }
+        let (a, b) = (self.orig_seq(g, k), self.orig_seq(g, x));
+        a.len() + *PAD_MIN < b.len() && a.len() >= 21 && b.windows(a.len()).any(|w| w[..21] == a[..21] && w == a)
+    }
+
     /// per read: best pair edit distance to any decoy allele (computed once per gene)
     pub fn decoy_min(&self, g: &str, qnames: &[usize]) -> AHashMap<usize, f64> {
         if let Some(v) = self.decoy.lock().unwrap().get(g) {
@@ -381,6 +414,22 @@ impl<'a> Ctx<'a> {
             + self.pri.freq_prior(g, &a.name)
             + self.pri.sub_prior(g, &a.name)
             + self.pri.f4_prior(&a.name)
+            + crate::prior::pseudo_prior(&a.name)
+    }
+
+    /// does the pair (k, l), d behind the pair (x, y), both alleles different, count as a rival?
+    pub fn pair_rival(&self, g: &str, d: f64, call: (usize, usize), other: (usize, usize)) -> bool {
+        if d >= pairalt() {
+            return false;
+        }
+        let al = self.al(g);
+        let nm = |i: usize| al[i].name.as_str();
+        let f4 = |p: (usize, usize)| self.pri.f4_prior(nm(p.0)) + self.pri.f4_prior(nm(p.1));
+        match Priors::seen_odds([nm(call.0), nm(call.1)], [nm(other.0), nm(other.1)]) {
+            // the counts replace the weak prior that only knows the number in the fourth field
+            Some(o) => d - (f4(call) - f4(other)) + o < SEEN_ODDS,
+            None => true,
+        }
     }
 
     /// reads kept for scoring: best cell <= 10 edits and not explained better by a decoy
@@ -489,6 +538,9 @@ impl<'a> Ctx<'a> {
                     continue;
                 }
                 let d = ll0 - sc(k, y);
+                if d < PART_MAX && self.part_of(g, cand[k], cand[x]) {
+                    continue;
+                }
                 for (ni, n) in [2u32, 3, 4].iter().enumerate() {
                     if lv <= *n && d < m[ni] {
                         m[ni] = d;
@@ -497,6 +549,35 @@ impl<'a> Ctx<'a> {
                 }
             }
             bmargin[sl] = (m, alt);
+        }
+        // rivals that differ in both alleles: two sites further apart than a read pair, and the same bases
+        // handed out the other way round (HG00731 DQA1*05:05:01:01/05:05:01:15 against :09/:06). Up to
+        // 1.4 only one allele at a time was exchanged, so such a pair had a high lead and could be wrong
+        // in both. HLA_PAIRALT=0: off
+        if pairalt() > 0.0 {
+            let (x, y) = best;
+            let nm = |k: usize| &al[cand[k]].name;
+            for (q, &(k, l)) in pairs.iter().enumerate() {
+                let d = ll0 - lls[q];
+                if k == x || k == y || l == x || l == y || !self.pair_rival(g, d, (cand[x], cand[y]), (cand[k], cand[l])) {
+                    continue;
+                }
+                let lv = |a: usize, b: usize| diff_level(nm(a), nm(b));
+                let (o1, o2) = ((lv(k, x), lv(l, y)), (lv(l, x), lv(k, y)));
+                let (a, b, l1, l2) = if o1.0 + o1.1 >= o2.0 + o2.1 { (k, l, o1.0, o1.1) } else { (l, k, o2.0, o2.1) };
+                let part = |k: usize, x: usize| k == x || self.part_of(g, cand[k], cand[x]);
+                if part(a, x) && part(b, y) {
+                    continue;
+                }
+                for (sl, w, lv) in [(0, a, l1), (1, b, l2)] {
+                    for (ni, n) in [2u32, 3, 4].iter().enumerate() {
+                        if lv <= *n && d < bmargin[sl].0[ni] {
+                            bmargin[sl].0[ni] = d;
+                            bmargin[sl].1[ni] = nm(w).clone();
+                        }
+                    }
+                }
+            }
         }
         let mut alts = vec![];
         for sl in 0..2 {
@@ -516,6 +597,6 @@ impl<'a> Ctx<'a> {
             alts.extend(seen);
         }
         if std::env::var("HLA_TDBG").is_ok() { eprintln!("TDBG {g} rest {:.2}s", t2.elapsed().as_secs_f64()); }
-        Some(StageB { pair: best, ties, near, alts, bmargin, ll: ll0, gap: ll0 - second, nreads: nr, cand: cand.to_vec() })
+        Some(StageB { pair: best, ties, near, alts, bmargin, ll: ll0, gap: ll0 - second, nreads: nr, cand: cand.to_vec(), scores, sib: [None, None], swap: [None, None] })
     }
 }

@@ -24,6 +24,7 @@ pub const PAGES: &[(&str, &str)] = &[
     ("build-db", include_str!("../docs/manual/build-db.md")),
     ("build-mask", include_str!("../docs/manual/build-mask.md")),
     ("build-refpack", include_str!("../docs/manual/build-refpack.md")),
+    ("places", include_str!("../docs/manual/places.md")),
     ("extract", include_str!("../docs/manual/extract.md")),
     ("html", include_str!("../docs/manual/html.md")),
     ("report", include_str!("../docs/manual/report.md")),

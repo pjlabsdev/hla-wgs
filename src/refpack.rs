@@ -26,6 +26,8 @@ const MAGIC: &[u8; 8] = b"PJREFPK1";
 /// bases kept beyond each region end: reads reaching out of the MHC window (150 bp short reads,
 /// up to a few kb for clipped long reads) must still decode from known bases
 pub const MARGIN: usize = 100_000;
+/// the same for the places outside the MHC
+const PLACE_MARGIN: usize = 400;
 static PACK: &[u8] = include_bytes!("../data/refpack.bin.gz");
 
 pub struct Contig {
@@ -110,7 +112,20 @@ fn wanted(name: &str, len: usize) -> Vec<(usize, usize)> {
         let (s, e): (usize, usize) = (s.parse().unwrap(), e.parse().unwrap());
         out.push((s.saturating_sub(1 + MARGIN), (e + MARGIN).min(len)));
     }
-    out
+    // the places outside the MHC (bamin::places), which only short reads are read from
+    for (_, _, s, e) in crate::bamin::place_lines().filter(|p| p.0 == name && p.1 == len) {
+        out.push((s.saturating_sub(1 + PLACE_MARGIN), (e + PLACE_MARGIN).min(len)));
+    }
+    out.sort_unstable();
+    // windows that touch become one
+    let mut one: Vec<(usize, usize)> = vec![];
+    for (s, e) in out {
+        match one.last_mut() {
+            Some(w) if s <= w.1 => w.1 = w.1.max(e),
+            _ => one.push((s, e)),
+        }
+    }
+    one
 }
 
 /// read the FASTA files (each with .fai) and write the pack
@@ -141,7 +156,7 @@ pub fn build(out: &str, fastas: &[String]) -> io::Result<()> {
                 eprintln!("{fa}: {name} = {} (same sequence)", c.names[0]);
                 continue;
             }
-            let windows: Vec<(usize, Vec<u8>)> = want.iter().map(|&(s, e)| (s, bases[s..e].to_vec())).collect();
+            let windows: Vec<(usize, Vec<u8>)> = want.iter().map(|&(s, e)| (s, bases[s..e].to_ascii_uppercase())).collect();
             let kb: usize = windows.iter().map(|w| w.1.len()).sum::<usize>() / 1000;
             eprintln!("{fa}: {name} len {len} md5 {} {kb} kb", hex(&md5));
             contigs.push(Contig { names: vec![name], len, md5, windows });

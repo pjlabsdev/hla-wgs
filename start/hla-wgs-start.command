@@ -13,7 +13,7 @@ esac
 # release the shipped repeat mask belongs to; HLA_WGS_RELEASE selects another one
 BASE_REL="3.66"
 FREQ_URL="https://raw.githubusercontent.com/pjlabsdev/hla-wgs/main/data/freq_1000g_2field.json"
-MASK_URL="https://raw.githubusercontent.com/pjlabsdev/hla-wgs/main/data/panel_mask_3.66.bed"
+MASK_URL="https://raw.githubusercontent.com/pjlabsdev/hla-wgs/main/data/panel_mask_3.66_v3.bed"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
 # language: HLA_WGS_LANG=de|en wins, otherwise German on a German system, otherwise English
@@ -314,7 +314,7 @@ build_ref() {  # build_ref DIR RELEASE ASK: download hla.dat of the release (ASK
 }
 shipped_mask() {  # repeat mask of the 3.66 panel (allele names and intervals only): next to this file, in the repository, or downloaded
   local c
-  for c in "$HERE/panel_mask_3.66.bed" "$HERE/../data/panel_mask_3.66.bed"; do
+  for c in "$HERE/panel_mask_3.66_v3.bed" "$HERE/../data/panel_mask_3.66_v3.bed"; do
     if [ -s "$c" ]; then cp "$c" "$1/panel.fa.mask.bed"; break; fi
   done
   [ -s "$1/panel.fa.mask.bed" ] || http "$MASK_URL" "$1/panel.fa.mask.bed" || rm -f "$1/panel.fa.mask.bed"
@@ -328,12 +328,12 @@ if [ ! -f "$DB/hladb.json.gz" ] || [ ! -f "$DB/panel.fa" ] || [ "$DBOLD" = 1 ]; 
   printf '\n'
   if [ "$DBOLD" = 1 ]; then
     row 2 "$(tr_ "Referenz wird erneuert" "Reference is renewed")" "IPD-IMGT/HLA $REL" "$ACC"
-    printf '  %s%s%s\n' "$MUT" "$(tr_ "Diese Programmversion baut die Referenz genauer (DMB, DOB, MICA, MICB, TAP1, TAP2)." "This program version builds a more accurate reference (DMB, DOB, MICA, MICB, TAP1, TAP2).")" "$RST"
+    printf '  %s%s%s\n' "$MUT" "$(tr_ "Diese Programmversion baut die Referenz genauer (Introns aller Allelgruppen, vor allem DRB1, DRB3, DRB4)." "This program version builds a more accurate reference (introns of all allele groups, above all DRB1, DRB3, DRB4).")" "$RST"
   else
     row 2 "$(tr_ "Einmalige Einrichtung" "One-time setup")" "IPD-IMGT/HLA $REL" "$ACC"
   fi
-  # a rebuilt panel needs its mask again when the release is not the shipped one
-  [ "$REL" = "$BASE_REL" ] || rm -f "$DB/panel.fa.mask.bed"
+  # a rebuilt panel needs its own mask (build-db writes the one of 3.66, the others follow below)
+  rm -f "$DB/panel.fa.mask.bed"
   if [ "$REL" = "$BASE_REL" ]; then build_ref "$DB" "$REL" 1; else build_ref "$DB" "$REL" 0; fi
 fi
 # G and P groups (WMDA files of the same release); without them the groups stay empty
@@ -365,7 +365,7 @@ if [ ! -f "$DB/panel.fa.mask.bed" ]; then
   if [ "$REL" = "$BASE_REL" ]; then
     shipped_mask "$DB" && result ok "$(tr_ "Wiederholungsmaske" "Repeat mask")" "IMGT $BASE_REL" "$(secs "$T0")"
   else
-    if [ ! -f "$BASE_DB/panel.fa" ]; then
+    if [ ! -f "$BASE_DB/panel.fa" ] || [ "$(dbformat "$BASE_DB")" -lt "$DBFMT_NEED" ]; then
       row 2 "$(tr_ "Vorlage für die Wiederholungsmaske" "Template for the repeat mask")" "IPD-IMGT/HLA $BASE_REL" "$ACC"
       build_ref "$BASE_DB" "$BASE_REL" 0
     fi

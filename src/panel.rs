@@ -60,7 +60,7 @@ fn load_mask(panel: &str) -> AHashMap<String, Vec<(i64, i64)>> {
     if let Ok(t) = std::fs::read_to_string(&p) {
         for l in t.lines() {
             let f: Vec<&str> = l.split('\t').collect();
-            if f.len() >= 3 {
+            if f.len() >= 3 && f.get(3) != Some(&"own") {
                 if let (Ok(a), Ok(b)) = (f[1].parse(), f[2].parse()) {
                     m.entry(f[0].to_string()).or_default().push((a, b));
                 }
@@ -100,7 +100,12 @@ pub fn run(panel: &str, input: &Input, threads: usize) -> PanelResult {
     // gene only if one mate aligns with at least MASK_ANCHOR bases outside the mask, so reads of repeat copies
     // from other chromosomes cannot enter through an intronic Alu or L1 copy
     let mask = load_mask(panel);
-    let set = panel_kmers(panel, &mask);
+    // 21-mers inside the mask that occur nowhere else in the genome: a pair that carries some of them and
+    // fits the gene almost without a difference comes from this repeat copy (HLA_MASKUNIQ=0: off)
+    let uniq_min = envn("HLA_MASKUNIQ", 3);
+    let uniq_mm = envn("HLA_MASKUNIQ_MM", 3) as i32;
+    let (set, uniq) = panel_kmers(panel, &mask, uniq_min > 0);
+    let in_uniq = std::sync::atomic::AtomicU64::new(0);
     // read the next batch while the current one is mapped
     let (tx, rx) = std::sync::mpsc::sync_channel::<(Vec<crate::util::Fq>, Vec<crate::util::Fq>)>(2);
     let inp = match input {
@@ -323,6 +328,22 @@ pub fn run(panel: &str, input: &Input, threads: usize) -> PanelResult {
                         sq[mate] = Some(s.clone());
                     }
                 }
+                if !uniq.set.is_empty() && anchor.iter().any(|a| !a[0] && !a[1]) {
+                    let mut n = 0usize;
+                    for q in [&x.seq, &y.seq] {
+                        for_kmers(q, |k| { if uniq.contains(k) { n += 1; } false });
+                    }
+                    if n >= uniq_min {
+                        // both mates on the gene, together at most `uniq_mm` mismatches (match 2, mismatch -8)
+                        let lim = 2 * (x.seq.len() + y.seq.len()) as i64 - 10 * uniq_mm as i64;
+                        for (g, a) in gs.iter().zip(anchor.iter_mut()) {
+                            if !a[0] && !a[1] && g.1[0] > 0 && g.1[1] > 0 && g.1[0] + g.1[1] >= lim {
+                                *a = [true, true];
+                                in_uniq.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            }
+                        }
+                    }
+                }
                 if !mask.is_empty() {
                     let mut k = anchor.iter();
                     let mut k2 = anchor.iter();
@@ -389,6 +410,7 @@ pub fn run(panel: &str, input: &Input, threads: usize) -> PanelResult {
     stats.no_hit = no_hit.into_inner();
     stats.in_mask = in_mask.into_inner();
     stats.mate_rule = mate_rule.into_inner();
+    eprintln!("[mask] {} pairs kept inside repeats by gene-specific 21-mers", in_uniq.into_inner());
     PanelResult { stats, reads: Reads { names, seq: seqs }, assign }
 }
 
@@ -428,7 +450,7 @@ fn for_kmers(s: &[u8], mut f: impl FnMut(u64) -> bool) -> bool {
 /// left out: a pair needs 40 aligned bases outside the mask to count for a gene, so a pair whose only
 /// seeds are repeat 21-mers (Alu, L1 copies from all over the genome) would be aligned and then
 /// dropped. Without them the prefilter passes far fewer pairs of a whole-genome FASTQ.
-fn panel_kmers(panel: &str, mask: &AHashMap<String, Vec<(i64, i64)>>) -> KSet {
+fn panel_kmers(panel: &str, mask: &AHashMap<String, Vec<(i64, i64)>>, use_uniq: bool) -> (KSet, KSet) {
     let mut fa = String::new();
     open_reader(panel).read_to_string(&mut fa).unwrap();
     let mut set = AHashSet::with_capacity(8 << 20);
@@ -460,15 +482,17 @@ fn panel_kmers(panel: &str, mask: &AHashMap<String, Vec<(i64, i64)>>) -> KSet {
         }
     }
     let n = set.len();
+    // of the masked 21-mers those that occur nowhere else in the genome stay
+    let mut own: AHashSet<u64> = AHashSet::new();
+    if use_uniq {
+        let list = crate::mask::own_set(panel, &std::env::var("HLA_MASK").unwrap_or_else(|_| format!("{panel}.mask.bed")));
+        own = rep.iter().copied().filter(|k| list.contains(k)).collect();
+        rep.retain(|k| !list.contains(k));
+    }
     set.retain(|k| !rep.contains(k));
     eprintln!("[prefilter] {} panel 21-mers, {} inside the repeat mask left out", n, n - set.len());
-    set.shrink_to_fit();
-    let mut bits = vec![0u64; KSET_BITS / 64];
-    for &k in &set {
-        let b = kset_bit(k);
-        bits[b / 64] |= 1 << (b % 64);
-    }
-    KSet { bits, set }
+    eprintln!("[prefilter] {} gene-specific 21-mers inside the repeat mask", own.len());
+    (KSet::new(set), KSet::new(own))
 }
 
 /// the prefilter's 21-mers with a bit array in front: almost every 21-mer of a read is not in the
@@ -485,6 +509,16 @@ fn kset_bit(k: u64) -> usize {
 }
 
 impl KSet {
+    fn new(mut set: AHashSet<u64>) -> KSet {
+        set.shrink_to_fit();
+        let mut bits = vec![0u64; KSET_BITS / 64];
+        for &k in &set {
+            let b = kset_bit(k);
+            bits[b / 64] |= 1 << (b % 64);
+        }
+        KSet { bits, set }
+    }
+
     fn contains(&self, k: u64) -> bool {
         let b = kset_bit(k);
         self.bits[b / 64] >> (b % 64) & 1 == 1 && self.set.contains(&k)

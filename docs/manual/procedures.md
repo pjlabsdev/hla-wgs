@@ -7,8 +7,8 @@ With the start file nothing needs to be prepared ([start file](start-file.md)). 
 1. Build the program (`cargo build --release`) or take it from a release package.
 2. `hla-wgs unzip hla.dat.zip .` and `hla-wgs build-db hla.dat data/freq_1000g_2field.json hladb`
    ([build-db](build-db.md)).
-3. `hla-wgs build-mask hladb GRCh38.fa`, or copy `data/panel_mask_3.66.bed` to
-   `hladb/panel.fa.mask.bed` for release 3.66 ([build-mask](build-mask.md)).
+3. `hla-wgs build-mask hladb GRCh38.fa`, or for release 3.66 nothing: `build-db` writes
+   `hladb/panel.fa.mask.bed` itself ([build-mask](build-mask.md)).
 4. Optional: the four WMDA files of the same release into `hladb/` ([database folder](database.md)).
 
 ## Type a sample
