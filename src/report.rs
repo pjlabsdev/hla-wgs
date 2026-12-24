@@ -74,6 +74,9 @@ const MSG: &[(&str, &str, &str)] = &[
     ("qc-mask", "Wiederholungsmaske verwendet", "Repeat mask used"),
     ("qc-mask-req", "nötig, damit Reads aus anderen Teilen des Genoms nicht mitzählen", "needed so that reads from elsewhere in the genome do not count"),
     ("qc-release", "IPD-IMGT/HLA-Version", "IPD-IMGT/HLA release"),
+    ("hla-db-length", "{ $allele }: weicht vom Datenbankeintrag ab (Länge von Wiederholungen außerhalb der Exons, Abweichungen: { $sites })", "{ $allele }: differs from the database entry (length of repeats outside the exons, differences: { $sites })"),
+    ("hla-new-allele-either", "{ $gene }: mögliches neues Allel auf einer der beiden Kopien, die Reads lassen offen auf welcher (Abweichungen: { $sites }, davon mit Folge für das Protein: { $coding })", "{ $gene }: possible new allele on one of the two copies, the reads leave open on which (differences: { $sites }, of them changing the protein: { $coding })"),
+    ("hla-db-length-either", "{ $gene }: eine der beiden Kopien weicht vom Datenbankeintrag ab, die Reads lassen offen welche (Länge von Wiederholungen außerhalb der Exons, Abweichungen: { $sites })", "{ $gene }: one of the two copies differs from the database entry, the reads leave open which (length of repeats outside the exons, differences: { $sites })"),
     ("qc-release-req", "Version der Datenbank bekannt", "release of the database known"),
     ("qc-groups", "G- und P-Gruppen geladen", "G and P groups loaded"),
     ("qc-serology", "Serologie geladen", "Serology loaded"),
@@ -255,15 +258,25 @@ pub fn build(prefix: &str) -> Result<Value, String> {
         }
         findings.push(f);
     }
+    // differences from the database: stretches and repeat lengths that could not be checked are none
+    let changing = |v: &[&Value]| v.iter().filter(|x| { let e = s(&x["effect"]); !(e.is_empty() || e == "-" || e == "non-coding" || e.starts_with("synonymous")) }).count();
     for (gi, g) in genes.iter().enumerate() {
-        for (ai, a) in g["alleles"].as_array().unwrap_or(&empty).iter().enumerate() {
-            let sites: Vec<&Value> = a["new_sites"].as_array().map(|v| v.iter().filter(|x| !s(&x["change"]).starts_with("blind") && !x["either_allele"].as_bool().unwrap_or(false)).collect()).unwrap_or_default();
+        let als: Vec<&Value> = g["alleles"].as_array().unwrap_or(&empty).iter().collect();
+        for (ai, a) in als.iter().enumerate() {
+            let sites: Vec<&Value> = a["new_sites"].as_array().into_iter().flatten().filter(|x| !crate::html::unchecked(x) && x["either_allele"] != true).collect();
             if sites.is_empty() {
                 continue;
             }
-            let coding = sites.iter().filter(|x| { let e = s(&x["effect"]); !(e.is_empty() || e == "-" || e == "non-coding" || e.starts_with("synonymous")) }).count();
-            findings.push(json!({"id": format!("new-{}-{}", s(&g["gene"]), ai + 1), "text": tx("hla-new-allele", json!({"allele": s(&a["allele"]), "sites": sites.len(), "coding": coding})),
+            let key = if crate::html::length_only(&sites) { "hla-db-length" } else { "hla-new-allele" };
+            findings.push(json!({"id": format!("new-{}-{}", s(&g["gene"]), ai + 1), "text": tx(key, json!({"allele": s(&a["allele"]), "sites": sites.len(), "coding": changing(&sites)})),
                 "certainty": {"level": "partial"}, "source": {"file": format!("{sample}.json"), "path": format!("genes[{gi}].alleles[{ai}].new_sites")}}));
+        }
+        // a site that fits both alleles is one difference of the gene
+        let sites = crate::html::either_sites(&als);
+        if !sites.is_empty() {
+            let key = if crate::html::length_only(&sites) { "hla-db-length-either" } else { "hla-new-allele-either" };
+            findings.push(json!({"id": format!("new-{}-either", s(&g["gene"])), "text": tx(key, json!({"gene": g["gene"], "sites": sites.len(), "coding": changing(&sites)})),
+                "certainty": {"level": "partial"}, "source": {"file": format!("{sample}.json"), "path": format!("genes[{gi}].alleles")}}));
         }
     }
 
@@ -276,7 +289,7 @@ pub fn build(prefix: &str) -> Result<Value, String> {
         for (ai, a) in g["alleles"].as_array().unwrap_or(&empty).iter().enumerate() {
             let r = a["resolution"].as_u64().unwrap_or(0).min(4);
             by_res[r as usize] += 1;
-            rows.push(json!([g["gene"], ai + 1, a["allele"], a["safe_call"], r, a["g_group"], a["p_group"], a["serology"], a["ligand"], a["new_sites"].as_array().map(|v| v.len())]));
+            rows.push(json!([g["gene"], ai + 1, a["allele"], a["safe_call"], r, a["g_group"], a["p_group"], a["serology"], a["ligand"], a["new_sites"].as_array().map(|v| v.iter().filter(|x| !crate::html::unchecked(x)).count())]));
         }
     }
     let col = |ks: &[&str]| ks.iter().map(|k| tx(k, json!({}))).collect::<Vec<_>>();
@@ -489,6 +502,13 @@ mod tests {
                     {"allele": "A*24:02:01:01", "safe_call": "A*24:02:01:01", "resolution": 4, "margin": {"2": 50.0, "3": 40.0, "4": 30.0}, "alternative": {"2": "A*24:09N", "3": "A*24:02:192", "4": "A*24:02:01:36"}, "new_sites": []},
                     {"allele": "A*02:01:01:01", "safe_call": "A*02:01", "resolution": 2, "margin": {"2": 9.0, "3": 2.0, "4": 1.0}, "alternative": {"2": "A*02:09", "3": "A*02:01:02", "4": "A*02:01:01:02L"},
                      "new_sites": [{"pos": 100, "change": "C>T", "exon": true, "either_allele": false, "effect": "missense"}]}]},
+                {"gene": "MICB", "called": true, "copies": 2, "reads": 300, "alleles": [
+                    {"allele": "MICB*002:01:17", "safe_call": "MICB*002", "resolution": 1, "margin": {}, "alternative": {}, "new_sites": [
+                        {"pos": 6047, "change": "rep+2", "exon": false, "either_allele": false, "repeat_length": true, "effect": "non-coding"},
+                        {"pos": 6362, "change": "repunverified25bp", "exon": false, "either_allele": false, "effect": "non-coding"},
+                        {"pos": 11927, "change": "T>C", "exon": true, "either_allele": true, "effect": "missense p.V354A"}]},
+                    {"allele": "MICB*002:01:32", "safe_call": "MICB*002", "resolution": 1, "margin": {}, "alternative": {}, "new_sites": [
+                        {"pos": 11924, "change": "T>C", "exon": true, "either_allele": true, "effect": "missense p.V354A"}]}]},
                 {"gene": "DRB4", "called": true, "copies": 0, "reads": 3, "alleles": []},
                 {"gene": "DPB1", "called": false, "copies": 2, "reads": 12, "alleles": []},
                 {"gene": "DQB1", "called": true, "copies": 1, "reads": 300, "alleles": [{"allele": "DQB1*06:02:01:01", "safe_call": "DQB1*06:02:01", "resolution": 3, "margin": {"2": 9.0, "3": 8.0, "4": 1.0}, "alternative": {"4": "DQB1*06:02:01:02"}, "new_sites": []}]}
@@ -535,6 +555,11 @@ mod tests {
         assert!(en.contains("Carrier of HLA-B*57:01") && en.contains("Do not use abacavir"), "{en}");
         assert!(en.contains("Not a carrier of HLA-A*31:01"), "{en}");
         assert!(en.contains("possible new allele (differences: 1, of them changing the protein: 1)"), "{en}");
+        // a repeat length outside the exons is no new allele, an unchecked length no difference, and a
+        // site that fits both alleles counts once
+        assert!(en.contains("MICB*002:01:17: differs from the database entry (length of repeats outside the exons, differences: 1)"), "{en}");
+        assert!(en.contains("MICB: possible new allele on one of the two copies, the reads leave open on which (differences: 1, of them changing the protein: 1)"), "{en}");
+        assert!(!en.contains("MICB*002:01:32: "), "{en}");
         assert!(en.contains("below 18x"), "{en}");
         assert!(en.contains("10.1038/clpt.2014.38") && !en.contains("PMC5847474"), "{en}");
         assert_eq!(part["quality"]["ok"], false);

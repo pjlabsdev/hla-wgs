@@ -464,12 +464,39 @@ pub(crate) fn gl_string(genes: &[Value]) -> String {
     loci.join("^")
 }
 
+/// A line that says a stretch or a repeat length could not be checked: no difference that was seen.
+pub(crate) fn unchecked(x: &Value) -> bool {
+    let c = x["change"].as_str().unwrap_or("");
+    c.starts_with("blind") || c.starts_with("repunverified")
+}
+
+/// Sites that fit both alleles of a gene, each once. Every slot lists such a site at its own position,
+/// so the same change on both slots is one difference.
+pub(crate) fn either_sites<'a>(als: &[&'a Value]) -> Vec<&'a Value> {
+    let mut by: std::collections::BTreeMap<&str, Vec<&Value>> = Default::default();
+    for a in als {
+        let mut own: std::collections::BTreeMap<&str, Vec<&Value>> = Default::default();
+        for x in a["new_sites"].as_array().into_iter().flatten().filter(|x| x["either_allele"] == true && !unchecked(x)) {
+            own.entry(x["change"].as_str().unwrap_or("")).or_default().push(x);
+        }
+        for (c, v) in own {
+            let e = by.entry(c).or_default();
+            if v.len() > e.len() { *e = v; }
+        }
+    }
+    by.into_values().flatten().collect()
+}
+
+/// Only lengths of repeats outside the exons differ: the record may count them otherwise, so this is
+/// named as a difference from the entry and not as a new allele.
+pub(crate) fn length_only(sites: &[&Value]) -> bool {
+    !sites.is_empty() && sites.iter().all(|x| x["exon"] != true && x["effect"] != "splice site"
+        && (x["repeat_length"] == true || x["change"].as_str().map_or(false, |c| c.starts_with("rep"))))
+}
+
 /// what a new allele differs in, from the annotated sites: count, nearest allele, effect on the protein
-fn new_allele_note(a: &Value, i: usize, either: &std::collections::BTreeSet<i64>, t: &dyn Fn(&'static str, &'static str) -> &'static str) -> Option<String> {
-    let sites: Vec<&Value> = a["new_sites"].as_array().map(|v| v.iter().filter(|x| {
-        let c = x["change"].as_str().unwrap_or("");
-        !c.starts_with("blind") && !either.contains(&x["pos"].as_i64().unwrap_or(-1))
-    }).collect()).unwrap_or_default();
+fn new_allele_note(a: &Value, i: usize, t: &dyn Fn(&'static str, &'static str) -> &'static str) -> Option<String> {
+    let sites: Vec<&Value> = a["new_sites"].as_array().map(|v| v.iter().filter(|x| !unchecked(x) && x["either_allele"] != true).collect()).unwrap_or_default();
     if sites.is_empty() {
         return None;
     }
@@ -486,7 +513,7 @@ fn new_allele_note(a: &Value, i: usize, either: &std::collections::BTreeSet<i64>
         "<span class=\"warn\">{} {}: {} · {} {} {} · {impact}</span>",
         t("Allel", "Allele"),
         i + 1,
-        t("neues Allel", "new allele"),
+        if length_only(&sites) { t("nur Länge von Wiederholungen", "only lengths of repeats") } else { t("neues Allel", "new allele") },
         sites.len(),
         t(if sites.len() == 1 { "Abweichung zu" } else { "Abweichungen zu" }, if sites.len() == 1 { "difference from" } else { "differences from" }),
         esc(a["allele"].as_str().unwrap_or(""))
@@ -911,7 +938,7 @@ fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>, det: Opt
                 a["new_sites"].as_array().map(|v| v.iter().map(|x| (x["pos"].as_i64().unwrap_or(-1), x["change"].as_str().unwrap_or("").to_string(), x["either_allele"].as_bool().unwrap_or(false))).collect()).unwrap_or_default()
             };
             let used: Vec<&Value> = als.iter().take(copies.min(2) as usize).collect();
-            let either: std::collections::BTreeSet<i64> = used.iter().flat_map(|a| sites_of(a)).filter(|x| x.2).map(|x| x.0).collect();
+            let either = either_sites(&used);
             let blind = used.iter().flat_map(|a| sites_of(a)).filter_map(|x| x.1.strip_prefix("blind").and_then(|b| b.trim_end_matches("bp").parse::<u64>().ok())).max();
             let mut gene_new = false;
             for (i, a) in als.iter().take(copies.min(2) as usize).enumerate() {
@@ -932,7 +959,7 @@ fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>, det: Opt
                 if let Some(x) = a["expression"].as_str() {
                     notes.push(format!("<span class=\"pos\">{}: {}</span>", esc(full), esc(x)));
                 }
-                if let Some(n) = new_allele_note(a, i, &either, &t) {
+                if let Some(n) = new_allele_note(a, i, &t) {
                     gene_new = true;
                     notes.push(n);
                 }
@@ -1260,6 +1287,7 @@ fn gene_details(g: &Value, t: &dyn Fn(&'static str, &'static str) -> &'static st
                 if let Some(e) = x["effect"].as_str().filter(|e| *e != "-" && seen) { nt.push(effect_text(e, t)); }
                 if x["either_allele"].as_bool().unwrap_or(false) { nt.push(t("keiner Kopie sicher zuzuordnen", "cannot be assigned to one copy").to_string()); }
                 if ch.starts_with("blind") { nt.push(t("Strecke ohne eindeutig zuordenbare Reads", "stretch without uniquely placed reads").to_string()); }
+                if ch.starts_with("repunverified") { nt.push(t("Länge der Wiederholung nicht prüfbar", "length of the repeat cannot be checked").to_string()); }
                 if ch.contains("unsupported") { nt.push(t("Datenbank-Base von keinem Read gestützt", "database base backed by no read").to_string()); }
                 let rd = if ch.starts_with("blind") { "–".to_string() } else { format!("{} / {}", x["reads"], x["depth"]) };
                 o.push_str(&format!("<tr><td>{}</td><td>{}</td><td>{rd}</td><td>{}</td></tr>", x["pos"], esc(ch), nt.join(", ")));
