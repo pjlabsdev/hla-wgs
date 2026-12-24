@@ -125,6 +125,10 @@ pub fn pairalt() -> f64 {
     std::env::var("HLA_PAIRALT").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5)
 }
 
+/// Closer than that, the pair stays without rival when assembled haplotypes carry its alleles clearly
+/// more often than those of the other pair (E*01:01:01:03/01:03:01:01 against 01:01:01:01/01:03:01:04).
+const SEEN_ODDS: f64 = 1.0;
+
 impl<'a> Ctx<'a> {
     pub fn new(db: &'a Db, reads: &'a Reads) -> Self {
         Ctx { db, reads, pri: Priors::new(db), pad: Mutex::new(AHashMap::new()), donor: Mutex::new(AHashMap::new()), pair_nm: Mutex::new(AHashMap::new()), fit: Mutex::new(AHashMap::new()), fresh: std::sync::atomic::AtomicUsize::new(0), decoy: Mutex::new(AHashMap::new()) }
@@ -410,6 +414,21 @@ impl<'a> Ctx<'a> {
             + self.pri.f4_prior(&a.name)
     }
 
+    /// does the pair (k, l), d behind the pair (x, y), both alleles different, count as a rival?
+    pub fn pair_rival(&self, g: &str, d: f64, call: (usize, usize), other: (usize, usize)) -> bool {
+        if d >= pairalt() {
+            return false;
+        }
+        let al = self.al(g);
+        let nm = |i: usize| al[i].name.as_str();
+        let f4 = |p: (usize, usize)| self.pri.f4_prior(nm(p.0)) + self.pri.f4_prior(nm(p.1));
+        match Priors::seen_odds([nm(call.0), nm(call.1)], [nm(other.0), nm(other.1)]) {
+            // the counts replace the weak prior that only knows the number in the fourth field
+            Some(o) => d - (f4(call) - f4(other)) + o < SEEN_ODDS,
+            None => true,
+        }
+    }
+
     /// reads kept for scoring: best cell <= 10 edits and not explained better by a decoy
     pub fn keep_rows(&self, g: &str, qnames: &[usize], e: &[Vec<f64>], used: &[usize]) -> Vec<bool> {
         let mut keep: Vec<bool> = e.iter().map(|r| r.iter().cloned().fold(f64::INFINITY, f64::min) <= 10.0).collect();
@@ -532,13 +551,12 @@ impl<'a> Ctx<'a> {
         // handed out the other way round (HG00731 DQA1*05:05:01:01/05:05:01:15 against :09/:06). Up to
         // 1.4 only one allele at a time was exchanged, so such a pair had a high lead and could be wrong
         // in both. HLA_PAIRALT=0: off
-        let pmax = pairalt();
-        if pmax > 0.0 {
+        if pairalt() > 0.0 {
             let (x, y) = best;
             let nm = |k: usize| &al[cand[k]].name;
             for (q, &(k, l)) in pairs.iter().enumerate() {
                 let d = ll0 - lls[q];
-                if d >= pmax || k == x || k == y || l == x || l == y {
+                if k == x || k == y || l == x || l == y || !self.pair_rival(g, d, (cand[x], cand[y]), (cand[k], cand[l])) {
                     continue;
                 }
                 let lv = |a: usize, b: usize| diff_level(nm(a), nm(b));

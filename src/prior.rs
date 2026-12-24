@@ -88,8 +88,39 @@ impl<'a> Priors<'a> {
         -W4 * (1.0 + f[3].parse::<f64>().unwrap()).log2()
     }
 
+    /// How much more often the pair (a, b) is seen than the pair (c, d) on assembled haplotypes
+    /// (data/f4_counts.tsv), as a natural logarithm. None when neither pair has been seen.
+    pub fn seen_odds(a: [&str; 2], c: [&str; 2]) -> Option<f64> {
+        static N: std::sync::LazyLock<AHashMap<&'static str, f64>> = std::sync::LazyLock::new(|| {
+            include_str!("../data/f4_counts.tsv").lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once('\t')).filter_map(|(n, c)| Some((n, c.trim().parse().ok()?))).collect()
+        });
+        let n = |x: &str| N.get(x).copied().unwrap_or(0.0);
+        let both = |p: [&str; 2]| n(p[0]) > 0.0 && n(p[1]) > 0.0;
+        if !both(a) && !both(c) {
+            return None;
+        }
+        let v = |p: [&str; 2]| p.iter().map(|x| (n(x) + 0.5).ln()).sum::<f64>();
+        Some(v(a) - v(c))
+    }
+
     /// prior used in exon refinement and phase check
     pub fn name_prior(&self, gene: &str, name: &str) -> f64 {
         self.freq_prior(gene, name) + self.sub_prior(gene, name) - if is_null_like(name) { PRIOR_NULL } else { 0.0 }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Priors;
+
+    #[test]
+    fn seen_pairs() {
+        // both orders of the same sites: one is common, the other nearly unseen
+        let (a, b) = (["E*01:01:01:03", "E*01:03:01:01"], ["E*01:01:01:01", "E*01:03:01:04"]);
+        assert!(Priors::seen_odds(a, b).unwrap() > 1.0);
+        assert!((Priors::seen_odds(a, b).unwrap() + Priors::seen_odds(b, a).unwrap()).abs() < 1e-9);
+        // about equally common: no decision
+        assert!(Priors::seen_odds(["DQA1*05:05:01:01", "DQA1*05:05:01:15"], ["DQA1*05:05:01:09", "DQA1*05:05:01:06"]).unwrap() < 1.0);
+        assert!(Priors::seen_odds(["E*01:01:01:999", "E*01:03:01:01"], ["E*01:01:01:998", "E*01:03:01:01"]).is_none());
     }
 }

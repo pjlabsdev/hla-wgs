@@ -547,7 +547,6 @@ pub fn siblings(ctx: &Ctx, g: &str, qnames: &[usize], r: &StageB, names: &mut [S
         if !new[k] {
             continue;
         }
-        let pmax = crate::stageb::pairalt();
         let mut lead = (999.0, String::new());
         for &x in gr[k].iter().filter(|&&x| x != pick[k] && !ctx.part_of(g, x, pick[k])) {
             for &y in &gr[1 - k] {
@@ -556,7 +555,7 @@ pub fn siblings(ctx: &Ctx, g: &str, qnames: &[usize], r: &StageB, names: &mut [S
                     continue;
                 }
                 let d = best.0 - sc(x, y);
-                if y != pick[1 - k] && d >= pmax {
+                if y != pick[1 - k] && !ctx.pair_rival(g, d, (pick[k], pick[1 - k]), (x, y)) {
                     continue;
                 }
                 if d < lead.0 {
