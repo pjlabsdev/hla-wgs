@@ -685,7 +685,7 @@ pub fn swaps(ctx: &Ctx, g: &str, qnames: &[usize], fin: &[String; 2], new: Optio
             }
         }
         let gy = &gy;
-        let mut alts: Vec<(usize, usize, f64)> = vec![];
+        let mut alts: Vec<(usize, usize, f64, bool)> = vec![];
         'z: for z in 0..al.len() {
             if z == x || z == y || al[z].imputed || diff_level(&al[z].name, &al[x].name) < 4 || diff_level(&al[z].name, &al[x].name) == 9 || ctx.part_of(g, z, x) {
                 continue;
@@ -696,6 +696,7 @@ pub fn swaps(ctx: &Ctx, g: &str, qnames: &[usize], fin: &[String; 2], new: Optio
             // z, and y with the bases of x and with those of z
             let (mut zs, mut yx, mut yz) = (seqs[0].clone(), seqs[1].clone(), seqs[1].clone());
             let mut cost = 0.0;
+            let mut borrowed = false;
             for &(i0, i1, j0, j1) in &sites {
                 if i0 < F || i1 + F > gx.len() || j0 < F || j1 + F > gz.len() { continue 'z; }
                 let (cx, cz) = (&gx[i0 - F..i1 + F], &gz[j0 - F..j1 + F]);
@@ -711,6 +712,8 @@ pub fn swaps(ctx: &Ctx, g: &str, qnames: &[usize], fin: &[String; 2], new: Optio
                         continue;
                     }
                     cost += SWAP_NEW;
+                } else {
+                    borrowed = true;
                 }
                 if cost > 2.0 * SWAP_NEW { continue 'z; }
                 let (py, l) = match (find(&yz, cz).or_else(|| near(&yz, cz, F)), find(&yz, cx).or_else(|| near(&yz, cx, F))) {
@@ -727,7 +730,7 @@ pub fn swaps(ctx: &Ctx, g: &str, qnames: &[usize], fin: &[String; 2], new: Optio
             }
             let n = seqs.len();
             seqs.extend([zs, yx, yz]);
-            alts.push((z, n, cost));
+            alts.push((z, n, cost, borrowed));
             if alts.len() >= 40 { break; }
         }
         if alts.is_empty() { continue; }
@@ -739,7 +742,8 @@ pub fn swaps(ctx: &Ctx, g: &str, qnames: &[usize], fin: &[String; 2], new: Optio
         let ll = |i: usize, j: usize| -> f64 { e.iter().zip(&keep).filter(|r| *r.1).map(|(r, _)| (0.5 * pr(r[i]) + 0.5 * pr(r[j]) + bg).ln()).sum() };
         let mut lead = (f64::INFINITY, String::new());
         let mut next = 0.0f64; // the call itself
-        for (z, n, cost) in alts {
+        let mut lent = false;
+        for (z, n, cost, borrowed) in alts {
             let nm = [al[x].name.as_str(), al[z].name.as_str()];
             let yn = al[y].name.as_str();
             let odds = ((crate::prior::Priors::seen_count(nm[0]) + 0.5) / (crate::prior::Priors::seen_count(nm[1]) + 0.5)).ln();
@@ -749,11 +753,14 @@ pub fn swaps(ctx: &Ctx, g: &str, qnames: &[usize], fin: &[String; 2], new: Optio
             if d < lead.0 {
                 next = next.min(lead.0);
                 lead = (d, al[z].name.clone());
+                lent = borrowed;
             } else {
                 next = next.min(d);
             }
         }
-        better[k] = lead.0 <= -6.0 && next - lead.0 >= 4.0;
+        // Where the record of the other allele is borrowed, its flank can be wrong in more than one place
+        // and pull reads to z (NA18906 C*04:01:01:75 next to C*02:10:04): the name stays, three fields.
+        better[k] = !lent && lead.0 <= -6.0 && next - lead.0 >= 4.0;
         if better[k] {
             lead.0 = next - lead.0;
         }
