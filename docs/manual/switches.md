@@ -39,6 +39,15 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `HLA_REPV` | `MINLEN:FRAC[:MINSPAN[:GENES]]` marks long repeats whose length too few reads confirm as unverified (caps the call at 3 fields); default `20:0:1:DRB1`, `0` = off (old behaviour) |
 | `HLA_FULLKMERS` | use all panel 21-mers in the FASTQ prefilter, also those inside the repeat mask (slower, the behaviour before 1.1) |
 | `HLA_MASK` | repeat mask file instead of `panel.fa.mask.bed` |
+| `HLA_MASKUNIQ` | 21-mers that occur nowhere else in the genome (lines `own` of the mask) a read pair needs so that it counts for a gene although both mates lie in a repeat; default 3, `0` = off (old behaviour) |
+| `HLA_MASKUNIQ_MM` | mismatches such a pair may have on the gene, both mates together (default 3) |
+| `HLA_SUPP=0` | BAM/CRAM: leave out supplementary records on the ALT and HLA contigs (old behaviour); by default they stand in for a mate whose primary record lies outside the regions |
+| `HLA_PLACES=0` | GRCh38 BAM/CRAM without ALT contigs: do not read the [places outside the MHC](places.md) (old behaviour) |
+| `HLA_REPJOIN=0` | look at repeats that touch each other, such as (GT)n(GA)n, one by one only (old behaviour) |
+| `HLA_PHPRIOR=0` | two phases that the reads hardly tell apart have no lead at fields 2 and 3 (old behaviour); by default the lead is what reads and allele frequencies say together |
+| `HLA_SIBLEAD=0` | an allele the exon refinement put in place of the one of stage B has no lead at field 4 (old behaviour); by default its lead against the alleles with the same first three fields counts |
+| `HLA_PAIRALT=0` | leads only against pairs that differ in one allele (old behaviour); by default also against pairs that differ in both, such as the same sites handed out the other way round |
+| `HLA_PARTRIVAL=1` | an allele described only in part whose bases all stand in the called allele counts as its rival (old behaviour) |
 | `HLA_DECOYS` | repeat element file instead of `repeat_decoys.fa` |
 | `HLA_PANEL_N` | alignments per read against the panel (default 100) |
 | `HLA_PANEL_G` | chained sequences per gene (default 25) |

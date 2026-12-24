@@ -205,7 +205,7 @@ fn main() {
         }
         db_format = Some(f);
         if f < builddb::DB_FORMAT {
-            eprintln!("[db] {d} was built by an older version (format {f}, current {}): results for DMB, DOB, MICA, MICB, TAP1 and TAP2 are better after rebuilding it with build-db", builddb::DB_FORMAT);
+            eprintln!("[db] {d} was built by an older version (format {f}, current {}): results, above all for DRB1, DRB3 and DRB4, are better after rebuilding it with build-db", builddb::DB_FORMAT);
         }
         a[1] = format!("{d}/hladb.json.gz");
         a.insert(2, format!("{d}/panel.fa"));
@@ -266,7 +266,7 @@ fn main() {
         );
     }
     if db_format.map_or(false, |f| f < builddb::DB_FORMAT) {
-        runlog::warn("database", &format!("built by an older version (format {}, current {}): results for DMB, DOB, MICA, MICB, TAP1 and TAP2 are better after rebuilding it with build-db", db_format.unwrap_or(0), builddb::DB_FORMAT));
+        runlog::warn("database", &format!("built by an older version (format {}, current {}): results, above all for DRB1, DRB3 and DRB4, are better after rebuilding it with build-db", db_format.unwrap_or(0), builddb::DB_FORMAT));
     }
     let t0 = Instant::now();
     let log = |s: String| {
@@ -417,9 +417,9 @@ fn main() {
             ncand2 = cand2.len();
             if tdbg { log(format!("{g} pad {}", stageb::Ctx::pad_stat())); }
         }
-        if let Some(r) = r1 {
-            let n = |k: usize| al[r.cand[k]].name.as_str();
+        if let Some(mut r) = r1 {
             if std::env::var("DUMPB").is_ok() {
+                let n = |k: usize| al[r.cand[k]].name.as_str();
                 println!("{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}", g, n(r.pair.0), n(r.pair.1), r.ll, r.gap, r.nreads, r.ties.len());
             }
             if tdbg { log(format!("{g} refine start")); }
@@ -438,7 +438,10 @@ fn main() {
             } else {
                 qn.clone()
             };
-            let names = refine::exon_refine(&ctx, g, &qn_ex, &r, &mut rm, &log);
+            let mut names = refine::exon_refine(&ctx, g, &qn_ex, &r, &mut rm, &log);
+            if let Some(v) = names.as_mut() {
+                r.sib = refine::siblings(&ctx, g, &qn, &r, v, &log);
+            }
             let fin: [String; 2] = match &names {
                 Some(v) => [v[0].clone(), v[1].clone()],
                 None => [al[r.cand[r.pair.0]].name.clone(), al[r.cand[r.pair.1]].name.clone()],
@@ -447,7 +450,7 @@ fn main() {
             let nv = if std::env::var("HLA_NONOVEL").is_ok() { None } else { {
                 // the fourth-field rivals of stage B: a call that differs from its rival only in a
                 // repeat length needs reads that span the repeat (novel::sites_with)
-                let rv: [Vec<String>; 2] = [vec![r.bmargin[0].1[2].clone()], vec![r.bmargin[1].1[2].clone()]];
+                let rv = [0, 1].map(|k| vec![r.sib[k].as_ref().map_or_else(|| r.bmargin[k].1[2].clone(), |x| x.1.clone())]);
                 Some(novel::sites_with(&ctx, g, &qn, [fin[0].as_str(), fin[1].as_str()], [&rv[0], &rv[1]]))
             } };
             if let Some(n) = &nv {
@@ -458,6 +461,7 @@ fn main() {
                 }
             }
             log(format!("{} done", g));
+            let n = |k: usize| al[r.cand[k]].name.as_str();
             runlog::trace(g, "stage B best pair and ties", serde_json::json!({"pair": [n(r.pair.0), n(r.pair.1)], "log_likelihood": r.ll, "gap": r.gap, "reads_scored": r.nreads,
                 "ties": r.ties.iter().take(10).map(|p| [n(p.0), n(p.1)]).collect::<Vec<_>>(), "final": names}));
             tick(serde_json::json!({"pairs": qn.len(), "candidates_stage_a": ncand1, "candidates_pass2": ncand2, "reads_scored": r.nreads, "typed": true,

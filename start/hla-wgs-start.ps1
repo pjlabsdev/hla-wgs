@@ -11,7 +11,7 @@ try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::
 $BaseRel = '3.66'
 $Repo = 'pjlabsdev/hla-wgs'
 $FreqUrl = "https://raw.githubusercontent.com/$Repo/main/data/freq_1000g_2field.json"
-$MaskUrl = "https://raw.githubusercontent.com/$Repo/main/data/panel_mask_3.66.bed"
+$MaskUrl = "https://raw.githubusercontent.com/$Repo/main/data/panel_mask_3.66_v3.bed"
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 # language: HLA_WGS_LANG=de|en wins, otherwise German on a German system, otherwise English
@@ -232,7 +232,7 @@ function BuildRef([string]$db, [string]$rel, [bool]$ask) {
 }
 function ShippedMask([string]$db) {
   $m = Join-Path $db 'panel.fa.mask.bed'
-  $c = Join-Path $Here 'panel_mask_3.66.bed'
+  $c = Join-Path $Here 'panel_mask_3.66_v3.bed'
   if (Test-Path $c) { Copy-Item -LiteralPath $c -Destination $m -Force } else { Download $MaskUrl $m | Out-Null }
   return ((Test-Path $m) -and (Get-Item $m).Length -gt 0)
 }
@@ -241,7 +241,8 @@ $dbOld = (Test-Path (Join-Path $Db 'hladb.json.gz')) -and ((DbFormat $Db) -lt $F
 if (-not (Test-Path (Join-Path $Db 'hladb.json.gz')) -or -not (Test-Path (Join-Path $Db 'panel.fa')) -or $dbOld) {
   Write-Host ''
   if ($dbOld) { Line (T 'Referenz wird erneuert' 'Reference is renewed') "IPD-IMGT/HLA $Rel" } else { Line (T 'Einmalige Einrichtung' 'One-time setup') "IPD-IMGT/HLA $Rel" }
-  if ($Rel -ne $BaseRel) { Remove-Item -LiteralPath (Join-Path $Db 'panel.fa.mask.bed') -ErrorAction SilentlyContinue }
+  # a rebuilt panel needs its own mask (build-db writes the one of 3.66, the others follow below)
+  Remove-Item -LiteralPath (Join-Path $Db 'panel.fa.mask.bed') -ErrorAction SilentlyContinue
   BuildRef $Db $Rel ($Rel -eq $BaseRel)
 }
 $wmda = "https://github.com/ANHIG/IMGTHLA/raw/$(RelBranch $Rel)/wmda"
@@ -259,7 +260,7 @@ if (-not (Test-Path $mask)) {
   if ($Rel -eq $BaseRel) {
     if (ShippedMask $Db) { Ok (T 'Wiederholungsmaske' 'Repeat mask') "IMGT $BaseRel" (Secs $t0) }
   } else {
-    if (-not (Test-Path (Join-Path $BaseDb 'panel.fa'))) {
+    if (-not (Test-Path (Join-Path $BaseDb 'panel.fa')) -or (DbFormat $BaseDb) -lt $FmtNeed) {
       Line (T 'Vorlage für die Wiederholungsmaske' 'Template for the repeat mask') "IPD-IMGT/HLA $BaseRel"
       BuildRef $BaseDb $BaseRel $false
     }

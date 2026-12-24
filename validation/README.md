@@ -45,8 +45,8 @@ are fetched.
 | `eval-res DIR` | certain calls right at two and three fields (depth study) |
 | `sim-eval TRUTH.tsv ASSIGN.tsv` | gene assignment of simulated read pairs |
 | `truth4`, `truth8` | best database alleles per haplotype and gene |
-| `truth-exon x\|y\|z FA...` | exon projection of the database alleles onto haplotype assemblies |
-| `truth-table x\|y\|z` | `truth/truthX.tsv` from the exon projections |
+| `truth-exon c\|x\|y\|z FA...` | exon projection of the database alleles onto haplotype assemblies (`c`: the classical genes) |
+| `truth-table c\|x\|y\|z` | `truth/truthX.tsv` from the exon projections |
 | `mhc-crop FA...` | MHC window of the MHC contigs (HLA-A to DPB1 plus 300 kb) |
 | `allele-vs-assembly S HAP GENE PREFIX...` | one allele against one assembled haplotype |
 | `mhc-contigs OUT.fa < ASSEMBLY.fa` | the MHC contigs of an assembly |

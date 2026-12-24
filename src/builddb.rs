@@ -247,8 +247,9 @@ fn percentile(v: &[usize], q: f64) -> f64 {
 }
 
 /// Layout of the built database, written to `DBDIR/format`. 2: short alleles of DMA, DMB, DOA, DOB,
-/// MICA, MICB, TAP1 and TAP2 carry donor flanks like those of the other genes (1.1).
-pub const DB_FORMAT: u32 = 2;
+/// MICA, MICB, TAP1 and TAP2 carry donor flanks like those of the other genes (1.1). 3: the panel is
+/// chosen by sequence and holds every allele group with its introns.
+pub const DB_FORMAT: u32 = 3;
 
 /// extend.py: give short alleles the 5'/3' flanks of the nearest full-span allele
 fn extend(genes: &mut [(String, Vec<Al>)]) {
@@ -363,27 +364,102 @@ fn donors(ext: &[(String, Vec<Al>)], orig: &BTreeMap<(String, String), String>) 
     out
 }
 
-/// panel.py: one representative per 2-field group (non-imputed first, by name), max 60 per gene
-fn panel(genes: &[(String, Vec<Al>)], out: &str) {
+/// The panel that reads are first aligned to. Per gene at most PANEL_MAX alleles, chosen so that together
+/// they hold as much of the gene's sequence as possible: the first full-length allele by name, then
+/// again and again the allele with the most 21-mers that no chosen one has, until none adds
+/// PANEL_GAIN of them (about five substitutions). Up to 1.4.0 the panel took the first 60 two-field
+/// names in alphabetical order; with the number of described alleles that had shrunk to A*01, B*07
+/// and DRB1*01 to *04, so the introns of DRB1*07, *08 or *09 were not in the panel at all.
+/// Only sequence that people commonly carry counts. A search for differences alone picks the odd ones
+/// first, such as A*11:335 with a stretch of another locus, and those pull foreign reads into the gene.
+/// So a gene in the frequency table takes alleles of two-field names seen there, and in the other genes
+/// a 21-mer counts only when alleles of at least two three-field names have it.
+const PANEL_MAX: usize = 60;
+const PANEL_GAIN: usize = 100;
+
+fn panel(genes: &[(String, Vec<Al>)], freq: &serde_json::Value, out: &str) {
     let mut f = std::io::BufWriter::new(std::fs::File::create(out).unwrap());
-    for (_, al) in genes {
-        let mut idx: Vec<usize> = (0..al.len()).collect();
-        idx.sort_by(|&x, &y| (al[x].imputed, al[x].name.as_bytes()).cmp(&(al[y].imputed, al[y].name.as_bytes())));
-        let mut seen = std::collections::HashSet::new();
-        let mut k = 0;
-        for i in idx {
-            let a = &al[i];
-            let two = a.name.split('*').nth(1).unwrap().split(':').take(2).collect::<Vec<_>>().join(":");
-            if !seen.insert(two) {
-                continue;
-            }
+    for (gene, al) in genes {
+        let mut idx: Vec<usize> = (0..al.len()).filter(|&i| !al[i].imputed).collect();
+        let short = |n: &str, k: usize| n.split('*').nth(1).unwrap_or("").split(':').take(k).collect::<Vec<_>>().join(":");
+        let table = freq.get(gene.as_str()).and_then(|t| t.as_object());
+        let seen: Vec<usize> = idx.iter().copied().filter(|&i| table.map_or(false, |t| t.contains_key(&short(&al[i].name, 2)))).collect();
+        let common = !seen.is_empty();
+        if common {
+            idx = seen;
+        }
+        if idx.is_empty() {
+            idx = (0..al.len()).collect();
+        }
+        idx.sort_by(|&x, &y| al[x].name.as_bytes().cmp(al[y].name.as_bytes()));
+        let seqs: Vec<&[u8]> = idx.iter().map(|&i| al[i].genomic.as_bytes()).collect();
+        let group: Vec<String> = idx.iter().map(|&i| short(&al[i].name, 3)).collect();
+        for k in pick_panel(&seqs, if common { None } else { Some(&group) }, PANEL_MAX, PANEL_GAIN) {
+            let a = &al[idx[k]];
             writeln!(f, ">{}\n{}", a.name, a.genomic).unwrap();
-            k += 1;
-            if k >= 60 {
-                break;
-            }
         }
     }
+}
+
+/// indices of the chosen sequences, in the order they were chosen; with `group`, only 21-mers count that
+/// sequences of two different groups have
+fn pick_panel(seqs: &[&[u8]], group: Option<&[String]>, max: usize, gain: usize) -> Vec<usize> {
+    const K: usize = 21;
+    let hash = |w: &[u8]| -> u64 { w.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3)) };
+    let mut kmers: Vec<Vec<u64>> = seqs
+        .par_iter()
+        .map(|s| {
+            let mut v: Vec<u64> = s.windows(K).map(hash).collect();
+            v.sort_unstable();
+            v.dedup();
+            v
+        })
+        .collect();
+    if let Some(gr) = group {
+        let mut first: ahash::AHashMap<u64, usize> = ahash::AHashMap::new();
+        let mut shared: ahash::AHashSet<u64> = ahash::AHashSet::new();
+        for (i, v) in kmers.iter().enumerate() {
+            for &k in v {
+                if gr[*first.entry(k).or_insert(i)] != gr[i] {
+                    shared.insert(k);
+                }
+            }
+        }
+        for v in kmers.iter_mut() {
+            v.retain(|k| shared.contains(k));
+        }
+    }
+    let mut have: ahash::AHashSet<u64> = ahash::AHashSet::new();
+    let mut out: Vec<usize> = vec![];
+    // the number of new 21-mers of a sequence only shrinks as others are chosen, so the last count is
+    // an upper bound and most sequences need no new count
+    let mut bound: Vec<usize> = kmers.iter().map(|k| k.len()).collect();
+    if seqs.is_empty() {
+        return out;
+    }
+    let mut next = Some(0);
+    while let Some(i) = next {
+        out.push(i);
+        have.extend(kmers[i].iter().copied());
+        bound[i] = 0;
+        if out.len() >= max {
+            break;
+        }
+        let mut order: Vec<usize> = (0..seqs.len()).filter(|&j| bound[j] >= gain).collect();
+        order.sort_by(|&a, &b| bound[b].cmp(&bound[a]).then(a.cmp(&b)));
+        let mut best: Option<(usize, usize)> = None;
+        for j in order {
+            if best.map_or(false, |(n, _)| bound[j] < n) {
+                break;
+            }
+            bound[j] = kmers[j].iter().filter(|k| !have.contains(k)).count();
+            if bound[j] >= gain && best.map_or(true, |(n, b)| bound[j] > n || (bound[j] == n && j < b)) {
+                best = Some((bound[j], j));
+            }
+        }
+        next = best.map(|x| x.1);
+    }
+    out
 }
 
 pub fn run(args: &[String]) {
@@ -398,7 +474,10 @@ pub fn run(args: &[String]) {
     eprintln!("[{:.0}s] {} alleles", t.elapsed().as_secs_f64(), alleles.len());
     let base = refbuild(alleles);
     eprintln!("[{:.0}s] genomic sequences built", t.elapsed().as_secs_f64());
-    panel(&base, &format!("{outdir}/panel.fa"));
+    // keep the frequency table as written (exact float text), not re-serialised
+    let fr_txt = std::fs::read_to_string(freq).unwrap_or_else(|e| panic!("{freq}: {e}"));
+    panel(&base, &serde_json::from_str(&fr_txt).expect("freq json"), &format!("{outdir}/panel.fa"));
+    crate::mask::mask_for_new_panel(&format!("{outdir}/panel.fa"));
     let orig: BTreeMap<(String, String), String> = base
         .iter()
         .flat_map(|(g, al)| al.iter().filter(|a| !a.imputed).map(move |a| ((g.clone(), a.name.clone()), a.genomic.clone())))
@@ -408,8 +487,6 @@ pub fn run(args: &[String]) {
     eprintln!("[{:.0}s] flanks extended", t.elapsed().as_secs_f64());
     let donor = donors(&ext, &orig);
     eprintln!("[{:.0}s] donor distances {}", t.elapsed().as_secs_f64(), donor.len());
-    // keep the frequency table as written (exact float text), not re-serialised
-    let fr_txt = std::fs::read_to_string(freq).unwrap_or_else(|e| panic!("{freq}: {e}"));
     let fr: Box<serde_json::value::RawValue> = serde_json::value::RawValue::from_string(fr_txt.trim().to_string()).expect("freq json");
     let genes: Vec<serde_json::Value> = ext
         .iter()
@@ -450,6 +527,28 @@ pub fn run(args: &[String]) {
 
 #[cfg(test)]
 mod tests {
+    /// the panel holds every distinct sequence once, not the first names
+    #[test]
+    fn panel_takes_the_different_sequences() {
+        let mut x = 7u32;
+        let mut r = |n: usize| -> Vec<u8> {
+            (0..n).map(|_| { x = x.wrapping_mul(1_103_515_245).wrapping_add(12_345); b"ACGT"[(x >> 16) as usize & 3] }).collect()
+        };
+        let (a, b, c) = (r(600), r(300), r(300));
+        let mut a2 = a.clone();
+        a2[300] = if a2[300] == b'A' { b'C' } else { b'A' };
+        let ab = [a.clone(), b.clone()].concat();
+        let ac = [a.clone(), c].concat();
+        let s: Vec<&[u8]> = vec![&a, &a2, &ab, &ab, &ac];
+        assert_eq!(super::pick_panel(&s, None, 60, 100), vec![0, 2, 4]);
+        assert_eq!(super::pick_panel(&s, None, 2, 100), vec![0, 2]);
+        assert!(super::pick_panel(&[], None, 60, 100).is_empty());
+        // b occurs in one group only and does not count; a third group with b makes it count
+        let g = |v: &[&str]| -> Vec<String> { v.iter().map(|x| x.to_string()).collect() };
+        assert_eq!(super::pick_panel(&s, Some(&g(&["1", "1", "2", "2", "3"])), 60, 100), vec![0]);
+        assert_eq!(super::pick_panel(&s, Some(&g(&["1", "1", "2", "4", "3"])), 60, 100), vec![0, 2]);
+    }
+
     /// a record with "Sequence 0 BP" (a deleted or renamed name) does not become an allele; before
     /// 1.3 it was imputed as a copy of the first full allele of its gene
     #[test]

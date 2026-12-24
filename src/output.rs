@@ -173,6 +173,12 @@ pub fn write(
                         m[ni] = if *n == 4 { 0.0 } else { 999.0 };
                     }
                 }
+                // the refinement chose another allele than stage B: its lead at field 4 was measured
+                // against its own siblings (refine::siblings)
+                if let Some((d, n)) = &r.sib[sl] {
+                    m[2] = *d;
+                    alt[2] = n.clone();
+                }
             }
             // DRB1: a competitor that differs in the first two fields differs in the exons, and the exon
             // refinement judges it with the reads that the panel gave to DRB3/4/5 (main.rs). Stage B

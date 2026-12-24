@@ -68,7 +68,7 @@ jobs:
         run: |
           cp LICENSE CHANGELOG.md CITATION.cff pkg/hla-wgs/
           cp start/README.txt pkg/hla-wgs/README.txt
-          cp data/freq_1000g_2field.json data/panel_mask_3.66.bed pkg/hla-wgs/
+          cp data/freq_1000g_2field.json data/panel_mask_3.66_v3.bed pkg/hla-wgs/
           chmod +x pkg/hla-wgs/hla-wgs pkg/hla-wgs/*.command pkg/hla-wgs/*.sh 2>/dev/null || true
       - name: ZIP (macOS, Linux)
         if: runner.os != 'Windows'

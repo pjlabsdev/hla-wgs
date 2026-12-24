@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+The database has to be built again (format 3; the start file does it, `hla-wgs build-db` by hand). Command line and output files are unchanged.
+
+- BAM/CRAM with ALT contigs: a read whose primary record lies on another chromosome is taken from its supplementary record on an ALT or HLA contig. bwa places reads from intronic Alu and L1 copies of DRB1, DRB3, DRB4 and DQA1 this way, and stretches of these genes had no read at all ("blind"). `HLA_SUPP=0` gives the old behaviour.
+- BAM/CRAM on GRCh38 without ALT contigs (with or without the hs38d1 decoys): the program also reads the places on decoy contigs and other chromosomes where aligners put HLA reads (`data/places_grch38.tsv`, positions only; [docs/manual/places.md](docs/manual/places.md)). `HLA_PLACES=0`: off. The built-in CRAM reference holds these places (`data/refpack.bin.gz`, 11.3 MB).
+- Allele panel: up to 60 alleles per gene that differ most from each other, among those seen in the frequency table (other genes: sequence that two allele groups share). Up to 1.4.0 it took the first 60 names in alphabetical order, so the introns of DRB1\*07, \*08 and \*09 were not in the panel. 225 instead of 1,172 sequences. The mask of the new panel is in the program and `build-db` writes it (`data/panel_mask_3.66_v3.bed`).
+- Repeat mask: lines `own` name stretches inside repeats whose 21-mers occur nowhere else in the genome; read pairs with at least three of them count for the gene although both mates lie in the repeat (`HLA_MASKUNIQ`, `HLA_MASKUNIQ_MM`).
+- Fourth field: when the exon refinement replaces an allele, the whole gene decides again between the alleles with the same first three fields; before, such a call always stopped at three fields (`HLA_SIBLEAD=0`: old behaviour).
+- Leads also count rival pairs that differ in both alleles, such as two distant sites handed out the other way round (`HLA_PAIRALT=0`: off). Such a call could be wrong in both alleles with a high lead.
+- Two phases that the reads hardly tell apart: the lead at fields 2 and 3 is what reads and allele frequencies say together, before it was 0 (`HLA_PHPRIOR=0`).
+- An allele described only in part whose bases all stand in the called allele is no rival (DQA1\*03:100N against 03:01:01:01; `HLA_PARTRIVAL=1`: old behaviour).
+- Repeats that touch each other, such as (GT)n(GA)n, are measured as one (`HLA_REPJOIN=0`: old behaviour).
+- New sites: a base of the called allele that no read supports is also found where the few own reads carry the other base themselves (HG04160, HLA-K).
+- Bases of a CRAM decoded with a soft-masked reference FASTA are read as upper case.
 - `hla-wgs-validate paper --preprint` writes the manuscript on US Letter paper, the size the submission form of bioRxiv asks for. The software report stays A4.
 - `CITATION.cff` lists the DOI of version 1.4.0 (10.5281/zenodo.25115405).
 

@@ -159,6 +159,23 @@ pub fn repeats(s: &[u8]) -> Vec<(usize, usize)> {
     out
 }
 
+/// Repeats that touch each other, such as (GT)n(GA)n in the DRB introns, joined into one stretch: a
+/// length change at their border is written into one or the other by the aligner, so neither shows
+/// it on its own. The joined stretch stands beside its parts.
+pub fn join_repeats(mut v: Vec<(usize, usize)>) -> Vec<(usize, usize)> {
+    let mut add = vec![];
+    let mut i = 0;
+    while i < v.len() {
+        let mut j = i;
+        while j + 1 < v.len() && v[j + 1].0 <= v[j].1 + 2 { j += 1; }
+        if j > i { add.push((v[i].0, v[j].1)); }
+        i = j + 1;
+    }
+    v.extend(add);
+    v.sort_unstable();
+    v
+}
+
 /// sites per called allele (index 0 = first name, 1 = second; identical names share one entry)
 /// Repeats in which `x` and `y` differ in length, when they differ in nothing else where both have
 /// sequence: (index into `reps`, length of y minus length of x). None when they differ elsewhere too,
@@ -234,6 +251,7 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
     let mut altl: Vec<AHashMap<(usize, String), u32>> = (0..na).map(|_| AHashMap::new()).collect();
     // repeat lengths: per repeat the length change seen in reads that span it with both flanks
     let reps: Vec<Vec<(usize, usize)>> = (0..na).map(|k| if std::env::var("HLA_NOREP").is_ok() { vec![] } else { repeats(seqs[k]) }).collect();
+    let reps: Vec<Vec<(usize, usize)>> = if std::env::var("HLA_REPJOIN").map_or(true, |v| v != "0") { reps.into_iter().map(join_repeats).collect() } else { reps };
     let mut replen: Vec<Vec<AHashMap<i64, (u32, u32)>>> = (0..na).map(|k| vec![AHashMap::new(); reps[k].len()]).collect();
     // not for HLA-V: no gain there on the development samples (one true site lost, one false removed)
     let dmin: AHashMap<usize, f64> = if std::env::var("HLA_NOPARA").is_err() && g != "V" && (!crate::stageb::decoys(g).is_empty() || ctx.db.genome_decoy.contains_key(g)) { ctx.decoy_min(g, qnames) } else { AHashMap::new() };
@@ -413,16 +431,33 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             for (_, (a, b)) in &replen[k][ri] { ns += a; nsh += b; }
             let Some((d, (cs, csh))) = replen[k][ri].iter().filter(|(d, _)| **d != 0).max_by_key(|(d, (a, b))| (a + b, -d.abs())).map(|(d, c)| (*d, *c)) else { continue };
             let n = cs + csh;
-            if n < 4 || (n as f64) < 0.6 * ns as f64 + 0.3 * nsh as f64 || ns + nsh > 2 * med { continue; }
+            if n < 4 || (n as f64) < 0.6 * ns as f64 + 0.3 * nsh as f64 || ns + nsh > 2 * med {
+                // too few reads for a new variant, but most of the reads that span the repeat show another
+                // length than the allele has: the length is not verified, and so is the fourth field not
+                let c0 = replen[k][ri].get(&0).map_or(0, |(a, b)| a + b);
+                if std::env::var("HLA_REPJOIN").map_or(true, |v| v != "0") && n >= 3 && n > 2 * c0 && (hom || cs > 0) && ns + nsh <= 2 * med && !v.iter().any(|s| s.pos + 1 >= rs && s.pos <= re) {
+                    v.push(Site { pos: rs, what: format!("repunverified{}bp", re - rs), alt: c0 as usize, depth: (ns + nsh) as usize, exon: false, either: false });
+                }
+                continue;
+            }
             if (rs < own_s + *NOV_EDGE || re + *NOV_EDGE > own_e) && (n as f64) < 0.9 * (ns + nsh) as f64 { continue; }
-            if v.iter().any(|s| s.pos + 1 >= rs && s.pos <= re) { continue; }
+            // the same change seen as an insertion or deletion: only reads that span the repeat can show it,
+            // so they are its depth
+            if let Some(x) = v.iter_mut().find(|s| s.pos + 1 >= rs && s.pos <= re) {
+                let len = if x.what.starts_with("ins") { x.what.len() as i64 - 3 } else if x.what.starts_with("del") { 3 - x.what.len() as i64 } else { 0 };
+                if std::env::var("HLA_REPJOIN").map_or(true, |v| v != "0") && len == d && (n as usize) * x.depth > x.alt * (ns + nsh) as usize {
+                    x.alt = n as usize;
+                    x.depth = (ns + nsh) as usize;
+                }
+                continue;
+            }
             v.push(Site { pos: rs, what: format!("rep{:+}", d), alt: n as usize, depth: (ns + nsh) as usize, exon: ex.iter().any(|&(s, e)| rs < e && s < re), either: !hom && cs == 0 });
         }
         if std::env::var("HLA_REPDUMP").is_ok() {
             for (ri, &(rs, re)) in reps[k].iter().enumerate() {
                 let (a0, b0) = replen[k][ri].get(&0).copied().unwrap_or((0, 0));
                 let oth: u32 = replen[k][ri].iter().filter(|(d, _)| **d != 0).map(|(_, (x, y))| x + y).sum();
-                eprintln!("REPSPAN\t{g}\t{k}\t{}\t{rs}\t{re}\t{}\t{}\t{oth}\t{med}", a.name, a0, b0);
+                eprintln!("REPSPAN\t{g}\t{k}\t{}\t{rs}\t{re}\t{}\t{}\t{oth}\t{med}\t{:?}", a.name, a0, b0, { let mut v: Vec<_> = replen[k][ri].iter().map(|(d, c)| (*d, c.0, c.1)).collect(); v.sort(); v });
             }
         }
         // long repeat whose length too few reads confirm: its length is not verified, so neither is the fourth field
@@ -458,7 +493,9 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
                 // a stretch that half the reads miss (a repeat piece whose reads the mask takes away): the few own
                 // reads left there are real support, so the allowance for stray reads shrinks with the depth
                 let tol = if 2 * (own + dlose[k][*p]) < med && std::env::var("HLA_UNSTHIN").map_or(true, |v| v != "0") { 1 } else { (med / 8).max(2) };
-                if own <= tol && *n >= 7 && (*n as f64) >= 0.7 * dlose[k][*p] as f64 && dlose[k][*p] <= 2 * med {
+                // own reads that carry the other base themselves are no support for this one
+                let back = own - alt[k].get(&(*p, w.clone())).map_or(0, |c| c.0 + c.1).min(own);
+                if back <= tol && *n >= 7 && (*n as f64) >= 0.7 * dlose[k][*p] as f64 && dlose[k][*p] <= 2 * med {
                     v.push(Site { pos: *p, what: format!("{w}(unsupported)"), alt: *n as usize, depth: (own + dlose[k][*p]) as usize, exon: ex.iter().any(|&(s, e)| *p >= s && *p < e), either: false });
                 }
             }

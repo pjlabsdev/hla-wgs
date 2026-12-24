@@ -83,13 +83,8 @@ fn read_panel(panel: &str) -> Vec<(String, Vec<u8>)> {
 fn transfer(dir: &str, old: &str) {
     let opan = read_panel(&format!("{old}/panel.fa"));
     let obed = format!("{old}/panel.fa.mask.bed");
-    let mut iv: AHashMap<String, Vec<(usize, usize)>> = AHashMap::new();
-    for l in std::fs::read_to_string(&obed).unwrap_or_else(|e| crate::errors::fail("HW-E050", &format!("{obed}: {e}"))).lines() {
-        let f: Vec<&str> = l.split('\t').collect();
-        if let (Some(n), Some(Ok(a)), Some(Ok(b))) = (f.first(), f.get(1).map(|x| x.parse::<usize>()), f.get(2).map(|x| x.parse::<usize>())) {
-            iv.entry(n.to_string()).or_default().push((a, b));
-        }
-    }
+    let otxt = std::fs::read_to_string(&obed).unwrap_or_else(|e| crate::errors::fail("HW-E050", &format!("{obed}: {e}")));
+    let iv = parse_bed(&otxt, false);
     if iv.is_empty() {
         crate::errors::fail("HW-E050", &format!("{obed}: no intervals"));
     }
@@ -141,6 +136,9 @@ fn transfer(dir: &str, old: &str) {
         }
     }
     eprintln!("[mask] carried over from {old}: {ni} intervals on {na} of {} alleles; {same} alleles unchanged, {:.3} % of the 21-mers of the others are new", pan.len(), 100.0 * unknown as f64 / total.max(1) as f64);
+    drop(o);
+    // a 21-mer of the new panel is own when it was in the old one; one that is new counts as a repeat
+    write_own(&panel, &pan, &own_of(&opan, &parse_bed(&otxt, true)));
     eprintln!("[mask] wrote {out}");
 }
 
@@ -185,6 +183,8 @@ pub fn run(args: &[String]) {
     let mut cur: Vec<(usize, usize)> = vec![];
     let (mut skip, mut pos) = (false, 0usize);
     let (mut fw, mut rv, mut n) = (0u64, 0u64, 0usize);
+    // the excluded region itself: its repeat copies outside the HLA genes count as well (`own_kmers`)
+    let mut left_out: Vec<u8> = vec![];
     let f = std::fs::File::open(genome).unwrap_or_else(|e| panic!("{genome}: {e}"));
     for l in BufReader::with_capacity(1 << 22, f).split(b'\n') {
         let l = l.unwrap();
@@ -211,6 +211,9 @@ pub fn run(args: &[String]) {
                 n = 0;
                 fw = 0;
                 rv = 0;
+                if !cur.is_empty() {
+                    left_out.push(b);
+                }
                 continue;
             }
             fw = ((fw << 2) | c) & mask;
@@ -239,11 +242,136 @@ pub fn run(args: &[String]) {
         }
     }
     eprintln!("[mask] wrote {out}: {ni} intervals on {na} alleles");
+    drop(o);
+    own_kmers(&panel, &pan, &mut cnt, &left_out);
+}
+
+/// Which 21-mers of the masked intervals occur nowhere else in the genome, the MHC outside the HLA
+/// genes included, as further lines of the mask: allele, start, end, `own`; every 21-mer that starts
+/// in [start, end) is one. An old Alu or L1 copy differs from all others in one base out of ten, so a
+/// read that carries such 21-mers comes from this copy and not from another. Like the mask itself the
+/// lines hold names and positions only, no sequence.
+fn own_kmers(panel: &str, pan: &[(String, Vec<u8>)], cnt: &mut AHashMap<u64, u32>, region: &[u8]) {
+    const W: usize = 1000;
+    // windows of the excluded region that are HLA gene sequence themselves: more than half of the
+    // 21-mers are in the panel; one window either side belongs to the gene as well
+    let gene: Vec<bool> = region
+        .chunks(W)
+        .map(|w| {
+            let (mut a, mut b) = (0usize, 0usize);
+            kmers(w, |_, k| { b += 1; if cnt.contains_key(&k) { a += 1; } });
+            2 * a > b
+        })
+        .collect();
+    let near = |i: usize| (i.saturating_sub(1)..=(i + 1).min(gene.len().saturating_sub(1))).any(|j| gene[j]);
+    for (i, w) in region.chunks(W).enumerate() {
+        if near(i) { continue; }
+        kmers(w, |_, k| { if let Some(v) = cnt.get_mut(&k) { *v = v.saturating_add(1); } });
+    }
+    let own: ahash::AHashSet<u64> = cnt.iter().filter(|(_, c)| **c == 0).map(|(k, _)| *k).collect();
+    write_own(panel, pan, &own);
+}
+
+/// append the `own` lines for the masked intervals of `PANEL.mask.bed`
+fn write_own(panel: &str, pan: &[(String, Vec<u8>)], own: &ahash::AHashSet<u64>) {
+    let bed = format!("{panel}.mask.bed");
+    let iv = parse_bed(&std::fs::read_to_string(&bed).unwrap_or_default(), false);
+    let f = std::fs::OpenOptions::new().append(true).open(&bed).unwrap_or_else(|e| crate::errors::fail("HW-E031", &format!("{bed}: {e}")));
+    let mut o = std::io::BufWriter::new(f);
+    let mut n = 0usize;
+    for (name, s) in pan {
+        for &(a, b) in iv.get(name).map(|v| v.as_slice()).unwrap_or(&[]) {
+            let mut run: Option<(usize, usize)> = None;
+            kmers(&s[a..b.min(s.len())], |i, k| {
+                if !own.contains(&k) { return; }
+                n += 1;
+                run = match run {
+                    Some((x, y)) if y == a + i => Some((x, y + 1)),
+                    r => {
+                        if let Some((x, y)) = r { writeln!(o, "{name}\t{x}\t{y}\town").unwrap(); }
+                        Some((a + i, a + i + 1))
+                    }
+                };
+            });
+            if let Some((x, y)) = run { writeln!(o, "{name}\t{x}\t{y}\town").unwrap(); }
+        }
+    }
+    eprintln!("[mask] {n} positions of the masked intervals start a 21-mer that occurs nowhere else");
+}
+
+/// the 21-mers the `own` lines of a mask name
+pub fn own_set(panel: &str, mask: &str) -> ahash::AHashSet<u64> {
+    let own = parse_bed(&std::fs::read_to_string(mask).unwrap_or_default(), true);
+    if own.is_empty() { return Default::default(); }
+    own_of(&read_panel(panel), &own)
+}
+
+fn own_of(pan: &[(String, Vec<u8>)], own: &AHashMap<String, Vec<(usize, usize)>>) -> ahash::AHashSet<u64> {
+    let mut out = ahash::AHashSet::new();
+    for (name, s) in pan {
+        for &(a, b) in own.get(name).map(|v| v.as_slice()).unwrap_or(&[]) {
+            kmers(&s[a.min(s.len())..(b + K - 1).min(s.len())], |_, k| { out.insert(k); });
+        }
+    }
+    out
+}
+
+/// the lines of a mask: the masked intervals, or with `own` the lines marked so
+fn parse_bed(t: &str, own: bool) -> AHashMap<String, Vec<(usize, usize)>> {
+    let mut iv: AHashMap<String, Vec<(usize, usize)>> = AHashMap::new();
+    for l in t.lines() {
+        let f: Vec<&str> = l.split('\t').collect();
+        if (f.get(3) == Some(&"own")) != own { continue; }
+        if let (Some(n), Some(Ok(a)), Some(Ok(b))) = (f.first(), f.get(1).map(|x| x.parse::<usize>()), f.get(2).map(|x| x.parse::<usize>())) {
+            iv.entry(n.to_string()).or_default().push((a, b));
+        }
+    }
+    iv
+}
+
+/// the mask of the 3.66 panel (allele names and intervals) and the CRC-32 of the panel it belongs to
+static SHIPPED_MASK: &str = include_str!("../data/panel_mask_3.66_v3.bed");
+const SHIPPED_PANEL_CRC: u32 = 0x4327b6a4;
+
+/// after build-db: a mask belongs to one panel. The mask of an earlier panel in the same folder goes;
+/// where the new panel is the one the built-in mask was made for, that mask is written.
+pub fn mask_for_new_panel(panel: &str) {
+    let bed = format!("{panel}.mask.bed");
+    if std::path::Path::new(&bed).exists() {
+        let _ = std::fs::remove_file(&bed);
+        eprintln!("[mask] {bed} belonged to the previous panel and was removed");
+    }
+    let mut c = flate2::Crc::new();
+    c.update(&std::fs::read(panel).unwrap_or_default());
+    if c.sum() == SHIPPED_PANEL_CRC {
+        std::fs::write(&bed, SHIPPED_MASK).unwrap_or_else(|e| crate::errors::fail("HW-E031", &format!("{bed}: {e}")));
+        eprintln!("[mask] wrote {bed} (built-in mask of this panel)");
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn own_lines_name_their_kmers() {
+        let mut x = 3u32;
+        let s: Vec<u8> = (0..400).map(|_| { x = x.wrapping_mul(1_103_515_245).wrapping_add(12_345); b"ACGT"[(x >> 16) as usize & 3] }).collect();
+        let d = std::env::temp_dir().join(format!("hla-own-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let panel = d.join("panel.fa").to_string_lossy().into_owned();
+        std::fs::write(&panel, format!(">a\n{}\n", String::from_utf8_lossy(&s))).unwrap();
+        std::fs::write(format!("{panel}.mask.bed"), "a\t100\t200\n").unwrap();
+        let mut own = ahash::AHashSet::new();
+        super::kmers(&s[110..150], |_, k| { own.insert(k); });
+        super::write_own(&panel, &super::read_panel(&panel), &own);
+        let t = std::fs::read_to_string(format!("{panel}.mask.bed")).unwrap();
+        assert_eq!(t, "a\t100\t200\na\t110\t130\town\n");
+        assert_eq!(super::own_set(&panel, &format!("{panel}.mask.bed")), own);
+        std::fs::remove_dir_all(&d).unwrap();
+        assert!(super::parse_bed(super::SHIPPED_MASK, false).len() > 100);
+        assert!(super::parse_bed(super::SHIPPED_MASK, true).len() > 100);
+    }
 
     #[test]
     fn joins_close_hits_and_drops_short_runs() {

@@ -474,7 +474,16 @@ pub fn phase_check(ctx: &Ctx, g: &str, qnames: &[usize], win: [usize; 2], names:
     }
     let Some(amb) = amb else { return names };
     let (best, other) = if amb.0 - cur.0 > PH_T || amb.0 + amb.1 > cur.0 + cur.1 { (amb.clone(), cur.clone()) } else { (cur.clone(), amb.clone()) };
-    let dm = if (amb.0 - cur.0).abs() > PH_T { (amb.0 - cur.0).abs() } else { 0.0 };
+    // reads that hardly tell the two phases apart: the lead is what reads and allele frequencies say
+    // together (two common alleles against two that were each described once: about 7). HLA_PHPRIOR=0:
+    // no lead at all in that case, as up to 1.4
+    let dm = if (amb.0 - cur.0).abs() > PH_T {
+        (amb.0 - cur.0).abs()
+    } else if std::env::var("HLA_PHPRIOR").map_or(true, |v| v != "0") {
+        (best.0 + best.1 - other.0 - other.1).max(0.0)
+    } else {
+        0.0
+    };
     for sl in 0..2 {
         let e = rmarg.entry(sl).or_insert(([999.0, 999.0], Default::default()));
         let (on, bn) = if sl == 0 { (&other.2, &best.2) } else { (&other.3, &best.3) };
@@ -488,4 +497,74 @@ pub fn phase_check(ctx: &Ctx, g: &str, qnames: &[usize], win: [usize; 2], names:
     }
     log(format!("{} phase-ambiguous: {} {} vs {} {}", g, best.2, best.3, other.2, other.3));
     vec![best.2, best.3]
+}
+
+/// The exon refinement picks alleles by their exons, often one whose whole genomic sequence stage B
+/// never compared with that of its siblings (A*11:347N was the best of stage B, A*11:01:01:01 the one
+/// of the exons). Here stage B judges the alleles with the same first three fields for the replaced
+/// slots: the best one is taken, with its lead over the next. HLA_SIBLEAD=0: names as they are, no
+/// lead at field 4.
+pub fn siblings(ctx: &Ctx, g: &str, qnames: &[usize], r: &StageB, names: &mut [String], log: &dyn Fn(String)) -> [Option<(f64, String)>; 2] {
+    let mut out = [None, None];
+    if std::env::var("HLA_SIBLEAD").map_or(false, |v| v == "0") {
+        return out;
+    }
+    let al = ctx.al(g);
+    let bn = [&al[r.cand[r.pair.0]].name, &al[r.cand[r.pair.1]].name];
+    let new = [0, 1].map(|k| diff_level(&names[k], bn[k]) <= 3 && names[k] != "-");
+    if !new[0] && !new[1] {
+        return out;
+    }
+    let group = |k: usize| -> Vec<usize> {
+        if !new[k] {
+            return al.iter().position(|a| a.name == names[k]).into_iter().collect();
+        }
+        let at = al.iter().position(|a| a.name == names[k]);
+        if at.map_or(true, |i| al[i].imputed) {
+            return at.into_iter().collect();
+        }
+        (0..al.len()).filter(|&i| !al[i].imputed && diff_level(&al[i].name, &names[k]) >= 4).take(400).collect()
+    };
+    let gr = [group(0), group(1)];
+    if gr[0].is_empty() || gr[1].is_empty() {
+        return out;
+    }
+    let cand: Vec<usize> = gr[0].iter().chain(&gr[1]).copied().collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+    let Some(b) = ctx.stage_b(g, qnames, &cand) else { return out };
+    let at = |i: usize| cand.binary_search(&i).unwrap();
+    let sc = |x: usize, y: usize| { let (x, y) = (at(x), at(y)); b.scores[&(x.min(y), x.max(y))] };
+    let mut best = (f64::NEG_INFINITY, gr[0][0], gr[1][0]);
+    for &x in &gr[0] {
+        for &y in &gr[1] {
+            let v = sc(x, y);
+            if v > best.0 {
+                best = (v, x, y);
+            }
+        }
+    }
+    let pick = [best.1, best.2];
+    for k in 0..2 {
+        if !new[k] {
+            continue;
+        }
+        let other: Vec<usize> = if std::env::var("HLA_PAIRALT").map_or(true, |v| v != "0") { gr[1 - k].clone() } else { vec![pick[1 - k]] };
+        let mut lead = (999.0, String::new());
+        for &x in gr[k].iter().filter(|&&x| x != pick[k] && !ctx.part_of(g, x, pick[k])) {
+            for &y in &other {
+                // the same pair the other way round is no rival
+                if x == pick[1 - k] && y == pick[k] {
+                    continue;
+                }
+                let d = best.0 - sc(x, y);
+                if d < lead.0 {
+                    lead = (d, al[x].name.clone());
+                }
+            }
+        }
+        let name = al[pick[k]].name.clone();
+        log(format!("{g} siblings slot {} {} -> {} lead {:.1} over {}", k + 1, names[k], name, lead.0, lead.1));
+        names[k] = name;
+        out[k] = Some(lead);
+    }
+    out
 }
