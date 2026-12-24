@@ -61,13 +61,14 @@ pub fn regions(refs: &[(String, usize)]) -> Vec<String> {
 /// chromosomes. Computed by aligning error-free read pairs from the IPD-IMGT/HLA genomic sequences and
 /// from HPRC assemblies to GRCh38 without ALT contigs plus hs38d1 (docs/manual/places.md); lines
 /// `contig length start end`, 1-based, inclusive.
-static PLACES: &str = include_str!("../data/places_grch38.tsv");
+/// The GRCh37 list is made the same way with hs37d5; the contig lengths tell the two assemblies apart.
+static PLACES: [&str; 2] = [include_str!("../data/places_grch38.tsv"), include_str!("../data/places_grch37.tsv")];
 
-/// the places of `PLACES` as query strings, for a GRCh38 file without MHC ALT contigs. With them the
+/// the places of `PLACES` as query strings, for a file without MHC ALT contigs. With them the
 /// supplementary records hold these reads already (see `Extra`). HLA_PLACES=0: off
 pub fn places(refs: &[(String, usize)]) -> Vec<String> {
     if std::env::var("HLA_PLACES").map_or(false, |v| v == "0")
-        || !refs.iter().any(|(n, l)| (n == "chr6" || n == "6") && *l == GRCH38_CHR6)
+        || !refs.iter().any(|(n, l)| (n == "chr6" || n == "6") && [GRCH38_CHR6, GRCH37_CHR6].contains(l))
         || refs.iter().any(|(n, _)| MHC_ALTS.contains(&n.as_str()))
     {
         return vec![];
@@ -75,7 +76,8 @@ pub fn places(refs: &[(String, usize)]) -> Vec<String> {
     let len: AHashMap<&str, usize> = refs.iter().map(|(n, l)| (n.as_str(), *l)).collect();
     place_lines()
         .filter_map(|(n, l, s, e)| {
-            let m = [n, n.strip_prefix("chr").unwrap_or(n)].into_iter().find(|m| len.get(m) == Some(&l))?;
+            let chr = format!("chr{n}");
+            let m = [n, n.strip_prefix("chr").unwrap_or(n), &chr].into_iter().find(|m| len.get(m) == Some(&l))?.to_string();
             Some(format!("{m}:{s}-{e}"))
         })
         .collect()
@@ -83,7 +85,7 @@ pub fn places(refs: &[(String, usize)]) -> Vec<String> {
 
 /// contig, its length, start, end
 pub fn place_lines() -> impl Iterator<Item = (&'static str, usize, usize, usize)> {
-    PLACES.lines().filter(|l| !l.starts_with('#')).filter_map(|l| {
+    PLACES.iter().flat_map(|x| x.lines()).filter(|l| !l.starts_with('#')).filter_map(|l| {
         let mut f = l.split('\t');
         let n = f.next()?;
         let mut num = || f.next()?.parse::<usize>().ok();
@@ -467,4 +469,26 @@ fn pass(path: &str, reference: Option<&str>, threads: usize, skip: u64, p: &mut 
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod place_tests {
+    use super::{places, GRCH37_CHR6, GRCH38_CHR6};
+
+    #[test]
+    fn places_of_each_assembly() {
+        let r = |v: &[(&str, usize)]| places(&v.iter().map(|(n, l)| (n.to_string(), *l)).collect::<Vec<_>>());
+        // chromosome 1 of GRCh37 with both spellings, the decoy contig of hs37d5
+        let a = r(&[("6", GRCH37_CHR6), ("1", 249_250_621), ("hs37d5", 35_477_943)]);
+        let b = r(&[("chr6", GRCH37_CHR6), ("chr1", 249_250_621)]);
+        assert!(a.iter().any(|x| x.starts_with("hs37d5:")));
+        assert!(b.iter().any(|x| x.starts_with("chr1:")));
+        assert_eq!(b, a.iter().filter(|x| !x.starts_with("hs")).map(|x| format!("chr{x}")).collect::<Vec<_>>());
+        // chromosome 1 of GRCh38 takes the places of the other list
+        let c = r(&[("chr6", GRCH38_CHR6), ("chr1", 248_956_422)]);
+        assert!(c.iter().any(|x| x.starts_with("chr1:")) && c.iter().all(|x| !b.contains(x)));
+        // unknown assembly, or ALT contigs in the header: none
+        assert!(r(&[("chr6", 172_126_628), ("chr1", 248_387_328)]).is_empty());
+        assert!(r(&[("chr6", GRCH38_CHR6), ("chr1", 248_956_422), ("chr6_GL000250v2_alt", 4_672_374)]).is_empty());
+    }
 }

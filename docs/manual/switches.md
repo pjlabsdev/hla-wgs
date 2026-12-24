@@ -42,11 +42,18 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `HLA_MASKUNIQ` | 21-mers that occur nowhere else in the genome (lines `own` of the mask) a read pair needs so that it counts for a gene although both mates lie in a repeat; default 3, `0` = off (old behaviour) |
 | `HLA_MASKUNIQ_MM` | mismatches such a pair may have on the gene, both mates together (default 3) |
 | `HLA_SUPP=0` | BAM/CRAM: leave out supplementary records on the ALT and HLA contigs (old behaviour); by default they stand in for a mate whose primary record lies outside the regions |
-| `HLA_PLACES=0` | GRCh38 BAM/CRAM without ALT contigs: do not read the [places outside the MHC](places.md) (old behaviour) |
+| `HLA_PLACES=0` | GRCh38 BAM/CRAM without ALT contigs, GRCh37 BAM/CRAM: do not read the [places outside the MHC](places.md) (old behaviour) |
 | `HLA_REPJOIN=0` | look at repeats that touch each other, such as (GT)n(GA)n, one by one only (old behaviour) |
 | `HLA_PHPRIOR=0` | two phases that the reads hardly tell apart have no lead at fields 2 and 3 (old behaviour); by default the lead is what reads and allele frequencies say together |
 | `HLA_SIBLEAD=0` | an allele the exon refinement put in place of the one of stage B has no lead at field 4 (old behaviour); by default its lead against the alleles with the same first three fields counts |
 | `HLA_PAIRALT=X` | a rival pair that differs in both alleles, such as the same sites handed out the other way round, counts in the lead when it is less than X behind the call (default 0.5; 0: never, old behaviour). It does not count when assembled haplotypes (`data/f4_counts.tsv`, 296 haplotypes) carry the alleles of the call clearly more often than those of the rival |
+| `HLA_SWAP=0` | do not compare a call with the same bases handed out the other way round where the record of the other allele is borrowed from a relative, or where that allele has new sites (old behaviour) |
+| `HLA_OWNREF=0` | report a new base also for an allele whose own reads do not carry it (at most a quarter of at least five) |
+| `HLA_OWNALL=0` | a new base that all of at least four own reads of an allele carry needs the usual share of all reads (old behaviour) |
+| `HLA_EDGESUB=0` | base exchanges in the outer 15 bases of a class I gene need 90 % of the reads (old behaviour) |
+| `HLA_REPLOSE=0` | do not doubt a repeat length that no read of this allele spans while at least seven others show another length (old behaviour) |
+| `HLA_REPHALF=0` | do not doubt a repeat length that half of the own reads or fewer show (old behaviour) |
+| `HLA_BLINDMIN=N` | bases of a gene without any read from which on the fourth field is withheld (default 200; up to 1.4.0: 300) |
 | `HLA_FLANKS=0` | without the bases around the class I genes of GRCh38 (`data/flanks_class1.fa`) as decoys (old behaviour); with them a read from just outside HLA-B no longer counts as a new site of HLA-C |
 | `HLA_PARTRIVAL=1` | an allele described only in part whose bases all stand in the called allele counts as its rival (old behaviour) |
 | `HLA_DECOYS` | repeat element file instead of `repeat_decoys.fa` |

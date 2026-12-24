@@ -453,6 +453,7 @@ fn main() {
                 let rv = [0, 1].map(|k| vec![r.sib[k].as_ref().map_or_else(|| r.bmargin[k].1[2].clone(), |x| x.1.clone())]);
                 Some(novel::sites_with(&ctx, g, &qn, [fin[0].as_str(), fin[1].as_str()], [&rv[0], &rv[1]]))
             } };
+            r.swap = refine::swaps(&ctx, g, &qn, &fin, nv.as_ref(), &log);
             if let Some(n) = &nv {
                 for (k, v) in n.iter().enumerate() {
                     if !v.is_empty() {

@@ -180,6 +180,12 @@ pub fn write(
                     alt[2] = n.clone();
                 }
             }
+            if let Some((d, n)) = &r.swap[sl] {
+                if *d < m[2] {
+                    m[2] = d.max(0.0);
+                    alt[2] = n.clone();
+                }
+            }
             // DRB1: a competitor that differs in the first two fields differs in the exons, and the exon
             // refinement judges it with the reads that the panel gave to DRB3/4/5 (main.rs). Stage B
             // without them saw 01:01/07:01 as nearly homozygous 07:01 (lead 0.9, group withheld).

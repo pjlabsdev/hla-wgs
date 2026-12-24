@@ -88,13 +88,18 @@ impl<'a> Priors<'a> {
         -W4 * (1.0 + f[3].parse::<f64>().unwrap()).log2()
     }
 
-    /// How much more often the pair (a, b) is seen than the pair (c, d) on assembled haplotypes
-    /// (data/f4_counts.tsv), as a natural logarithm. None when neither pair has been seen.
-    pub fn seen_odds(a: [&str; 2], c: [&str; 2]) -> Option<f64> {
+    /// how many assembled haplotypes carry an allele base for base (data/f4_counts.tsv)
+    pub fn seen_count(x: &str) -> f64 {
         static N: std::sync::LazyLock<AHashMap<&'static str, f64>> = std::sync::LazyLock::new(|| {
             include_str!("../data/f4_counts.tsv").lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once('\t')).filter_map(|(n, c)| Some((n, c.trim().parse().ok()?))).collect()
         });
-        let n = |x: &str| N.get(x).copied().unwrap_or(0.0);
+        N.get(x).copied().unwrap_or(0.0)
+    }
+
+    /// How much more often the pair (a, b) is seen than the pair (c, d) on assembled haplotypes
+    /// (data/f4_counts.tsv), as a natural logarithm. None when neither pair has been seen.
+    pub fn seen_odds(a: [&str; 2], c: [&str; 2]) -> Option<f64> {
+        let n = Self::seen_count;
         let both = |p: [&str; 2]| n(p[0]) > 0.0 && n(p[1]) > 0.0;
         if !both(a) && !both(c) {
             return None;

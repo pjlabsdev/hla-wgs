@@ -2,6 +2,10 @@
 //! A called allele with such a site is the nearest database allele of a new allele, so its
 //! fourth field (or more, if the site is exonic) is not an exact statement.
 /// how far from a gene end a new site needs near-unanimous reads
+/// two alleles: a repeat length that no more than half of the reads show is not verified. HLA_REPHALF=0: off
+static REPHALF: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("HLA_REPHALF").map_or(true, |v| v != "0"));
+/// bases without any read from which on the fourth field is not verified
+static BLIND_MIN: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| std::env::var("HLA_BLINDMIN").ok().and_then(|v| v.parse().ok()).unwrap_or(200));
 static NOV_EDGE: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| std::env::var("HLA_NOV_EDGE").ok().and_then(|v| v.parse().ok()).unwrap_or(15));
 use crate::align::{aligner, Preset};
 use crate::stageb::Ctx;
@@ -253,6 +257,24 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
     let reps: Vec<Vec<(usize, usize)>> = (0..na).map(|k| if std::env::var("HLA_NOREP").is_ok() { vec![] } else { repeats(seqs[k]) }).collect();
     let reps: Vec<Vec<(usize, usize)>> = if std::env::var("HLA_REPJOIN").map_or(true, |v| v != "0") { reps.into_iter().map(join_repeats).collect() } else { reps };
     let mut replen: Vec<Vec<AHashMap<i64, (u32, u32)>>> = (0..na).map(|k| vec![AHashMap::new(); reps[k].len()]).collect();
+    // the same for pairs that fit the other allele better: (this allele's length, another length)
+    let mut replose: Vec<Vec<(u32, u32)>> = (0..na).map(|k| vec![(0, 0); reps[k].len()]).collect();
+    // repeats that an alignment spans, with the length it shows less the length of the allele
+    let spans = |k: usize, a: &Aln| -> Vec<(usize, i64)> {
+        let mut out = vec![];
+        let i0 = reps[k].partition_point(|&(_, e)| e + REP_FLANK <= a.st);
+        for (ri, &(rs, re)) in reps[k].iter().enumerate().skip(i0) {
+            if rs >= a.en { break; }
+            if a.st + REP_FLANK > rs || re + REP_FLANK > a.en { continue; }
+            let mut d = 0i64;
+            for (p, w) in &a.diffs {
+                if *p + 1 < rs || *p > re { continue; }
+                if w.starts_with("ins") { d += w.len() as i64 - 3; } else if w.starts_with("del") { d -= w.len() as i64 - 3; }
+            }
+            out.push((ri, d));
+        }
+        out
+    };
     // not for HLA-V: no gain there on the development samples (one true site lost, one false removed)
     let dmin: AHashMap<usize, f64> = if std::env::var("HLA_NOPARA").is_err() && g != "V" && (!crate::stageb::decoys(g).is_empty() || ctx.db.genome_decoy.contains_key(g)) { ctx.decoy_min(g, qnames) } else { AHashMap::new() };
     // pairs that fit both alleles equally: per allele the stretches they cover and the differences they
@@ -296,6 +318,7 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
                 if *t <= bn + 3 {
                     for a in v {
                         for p in a.st..a.en.min(seqs[k].len()) { dlose[k][p] += 1; }
+                        for (ri, d) in spans(k, a) { if d == 0 { replose[k][ri].0 += 1 } else { replose[k][ri].1 += 1 } }
                         for (p, w) in &a.diffs {
                             if *p < a.st + 2 || *p + 2 > a.en { continue; }
                             *altl[k].entry((*p, w.clone())).or_insert(0) += 1;
@@ -329,15 +352,7 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
                 for p in a.st..a.en.min(seqs[k].len()) {
                     d[p] += 1;
                 }
-                let i0 = reps[k].partition_point(|&(_, e)| e + REP_FLANK <= a.st);
-                for (ri, &(rs, re)) in reps[k].iter().enumerate().skip(i0) {
-                    if rs >= a.en { break; }
-                    if a.st + REP_FLANK > rs || re + REP_FLANK > a.en { continue; }
-                    let mut d = 0i64;
-                    for (p, w) in &a.diffs {
-                        if *p + 1 < rs || *p > re { continue; }
-                        if w.starts_with("ins") { d += w.len() as i64 - 3; } else if w.starts_with("del") { d -= w.len() as i64 - 3; }
-                    }
+                for (ri, d) in spans(k, a) {
                     let e = replen[k][ri].entry(d).or_insert((0, 0));
                     if shared { e.1 += 1 } else { e.0 += 1 }
                 }
@@ -401,15 +416,26 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             // reads carrying a longer insertion or deletion are mostly cut off instead of aligned across it,
             // so far fewer of them show it
             let big = (w.starts_with("del") || w.starts_with("ins")) && w.len() >= 8;
+            // few pairs belong to this allele alone here, but all of them carry the new base, and pairs that
+            // fit both carry it too (HG00642 DRA*01:02:02:11, 644:G>A in 4 of 4 and 4 of 19). HLA_OWNALL=0: off
+            let ownall = !hom && ds >= 4 && cs * 10 >= ds * 9 && csh * 7 >= dsh && w.contains('>') && std::env::var("HLA_OWNALL").map_or(true, |v| v != "0");
             let need = if big { 0.4 * ds as f64 + 0.2 * dsh as f64 } else { 0.7 * ds as f64 + 0.35 * dsh as f64 };
             if *p < own_s + 2 || *p + 2 > own_e {
                 continue;
             }
-            if n < nmin || (n as f64) < need || ds + dsh > 2 * med {
+            if n < nmin || ((n as f64) < need && !ownall) || ds + dsh > 2 * med {
+                continue;
+            }
+            // the allele's own reads carry the base of the record: the new base is on the other allele
+            // (HG01109 B*35:01:01:05, 3745:C>T in 1 of 8 own reads, 21 of 30 that fit both). HLA_OWNREF=0: off
+            if !hom && !big && ds >= 5 && (*cs as f64) <= 0.25 * ds as f64 && std::env::var("HLA_OWNREF").map_or(true, |v| v != "0") {
                 continue;
             }
             // the first and last bases of a gene attract reads of related genes: ask for near-unanimous reads
-            if (*p < own_s + *NOV_EDGE || *p + *NOV_EDGE > own_e) && (n as f64) < 0.9 * (ds + dsh) as f64 {
+            // where the flanks of the related genes compete for those reads (class I, db::FLANKS), a base
+            // exchange needs no more than anywhere else (HG02257 B*41:01:01:01, 4070:A>G). HLA_EDGESUB=0: off
+            let edgesub = w.contains('>') && n >= 6 && *p >= own_s + 8 && *p + 8 <= own_e && crate::db::FLANK_GENES.contains(&g) && std::env::var("HLA_EDGESUB").map_or(true, |v| v != "0");
+            if !edgesub && (*p < own_s + *NOV_EDGE || *p + *NOV_EDGE > own_e) && (n as f64) < 0.9 * (ds + dsh) as f64 {
                 continue;
             }
             // length changes of single-base runs: short reads stutter there, so ask for clear support
@@ -431,13 +457,21 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             if rs < own_s + 10 || re + 10 > own_e { continue; }
             let (mut ns, mut nsh) = (0u32, 0u32);
             for (_, (a, b)) in &replen[k][ri] { ns += a; nsh += b; }
+            // no pair of this allele spans the repeat, and those that fit the other allele better show
+            // another length: nothing shows that a copy with this length is there (HG01940
+            // DRB1*14:02:01:01, 13 T). HLA_REPLOSE=0: off
+            let (l0, l1) = replose[k][ri];
+            if na == 2 && ns + nsh <= 1 && l0 == 0 && l1 >= 7 && std::env::var("HLA_REPLOSE").map_or(true, |v| v != "0") && !v.iter().any(|s| s.pos + 1 >= rs && s.pos <= re) {
+                v.push(Site { pos: rs, what: format!("repunverified{}bp", re - rs), alt: 0, depth: l1 as usize, exon: false, either: false });
+                continue;
+            }
             let Some((d, (cs, csh))) = replen[k][ri].iter().filter(|(d, _)| **d != 0).max_by_key(|(d, (a, b))| (a + b, -d.abs(), **d)).map(|(d, c)| (*d, *c)) else { continue };
             let n = cs + csh;
             if n < 4 || (n as f64) < 0.6 * ns as f64 + 0.3 * nsh as f64 || ns + nsh > 2 * med {
                 // too few reads for a new variant, but most of the reads that span the repeat show another
                 // length than the allele has: the length is not verified, and so is the fourth field not
                 let c0 = replen[k][ri].get(&0).map_or(0, |(a, b)| a + b);
-                if std::env::var("HLA_REPJOIN").map_or(true, |v| v != "0") && n >= 3 && n > 2 * c0 && (hom || cs > 0) && ns + nsh <= 2 * med && !v.iter().any(|s| s.pos + 1 >= rs && s.pos <= re) {
+                if std::env::var("HLA_REPJOIN").map_or(true, |v| v != "0") && n >= 3 && (n > 2 * c0 || (*REPHALF && !hom && n >= 4 && n >= c0)) && (hom || cs > 0) && ns + nsh <= 2 * med && !v.iter().any(|s| s.pos + 1 >= rs && s.pos <= re) {
                     v.push(Site { pos: rs, what: format!("repunverified{}bp", re - rs), alt: c0 as usize, depth: (ns + nsh) as usize, exon: false, either: false });
                 }
                 continue;
@@ -544,7 +578,8 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
                     if run > best { best = run; bstart = p + 1 - run; }
                 } else { run = 0; }
             }
-            if best >= 30 && total >= 300 {
+            if std::env::var("HLA_THINDBG").is_ok() { eprintln!("BLIND\t{g}\t{}\t{}\t{best}\t{total}\t{bstart}", k + 1, a.name); }
+            if best >= 30 && total >= *BLIND_MIN {
                 v.push(Site { pos: bstart, what: format!("blind{total}bp"), alt: 0, depth: 0, exon: false, either: false });
             }
         }

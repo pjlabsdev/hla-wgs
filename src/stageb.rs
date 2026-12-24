@@ -108,6 +108,8 @@ pub struct StageB {
     pub scores: AHashMap<(usize, usize), f64>,
     /// per slot whose allele the exon refinement replaced: lead at field 4 and the next sibling
     pub sib: [Option<(f64, String)>; 2],
+    /// per slot: lead over a sibling with the bases of a site handed out the other way round (refine::swaps)
+    pub swap: [Option<(f64, String)>; 2],
     pub ll: f64,
     pub gap: f64,
     pub nreads: usize,
@@ -594,6 +596,6 @@ impl<'a> Ctx<'a> {
             alts.extend(seen);
         }
         if std::env::var("HLA_TDBG").is_ok() { eprintln!("TDBG {g} rest {:.2}s", t2.elapsed().as_secs_f64()); }
-        Some(StageB { pair: best, ties, near, alts, bmargin, ll: ll0, gap: ll0 - second, nreads: nr, cand: cand.to_vec(), scores, sib: [None, None] })
+        Some(StageB { pair: best, ties, near, alts, bmargin, ll: ll0, gap: ll0 - second, nreads: nr, cand: cand.to_vec(), scores, sib: [None, None], swap: [None, None] })
     }
 }

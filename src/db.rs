@@ -65,7 +65,7 @@ pub struct Db {
 /// whose record reaches further: next to HLA-B*07 it gave C*07 two new sites (184:C>G, 200:T>G).
 /// Every gene but the own one has them as decoys. HLA_FLANKS=0: off.
 const FLANKS: &str = include_str!("../data/flanks_class1.fa");
-const FLANK_GENES: [&str; 9] = ["A", "B", "C", "E", "F", "G", "H", "K", "V"];
+pub const FLANK_GENES: [&str; 9] = ["A", "B", "C", "E", "F", "G", "H", "K", "V"];
 
 fn add_flanks(out: &mut AHashMap<String, Vec<Vec<u8>>>) {
     if std::env::var("HLA_FLANKS").map_or(false, |v| v == "0") {

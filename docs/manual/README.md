@@ -34,7 +34,7 @@ environment switch is documented, and that every link in the manual and in the R
 | error codes `HW-Ennn` | [Error codes](errors.md) |
 | `DBDIR/` (`hladb.json.gz`, `panel.fa`, `panel.fa.mask.bed`, `format`, `release`, WMDA files) | [Database folder](database.md) |
 | `HLA_*` environment variables | [Switches](switches.md) |
-| `data/places_grch38.tsv` (built in) | [Places outside the MHC](places.md) |
+| `data/places_grch38.tsv`, `data/places_grch37.tsv` (built in) | [Places outside the MHC](places.md) |
 
 ## Procedures
 
