@@ -54,7 +54,7 @@ the [start file](start-file.md) page, and that every switch of the first table i
 | `HLA_OWNREF=0` | report a new base also for an allele whose own reads do not carry it (at most a quarter of at least five) |
 | `HLA_OWNALL=0` | a new base that all of at least four own reads of an allele carry needs the usual share of all reads (old behaviour) |
 | `HLA_EDGESUB=0` | base exchanges among the last 15 bases of a class I gene need 90 % of the reads (old behaviour) |
-| `HLA_REPLOSE=0` | do not doubt a repeat length that no read of this allele spans while at least seven others show another length (old behaviour) |
+| `HLA_REPLOSE=0` | do not doubt a repeat length that no read of this allele spans while at least seven others show another length, nor, in the DRB genes, one that most of the few spanning reads contradict (old behaviour) |
 | `HLA_REPHALF=0` | do not doubt a repeat length that fewer than half of the reads show (old behaviour) |
 | `HLA_BLINDMIN=N` | bases of a gene without any read from which on the fourth field is withheld (default 200; up to 1.4.0: 300); 60 for alleles that assembled haplotypes mostly carry with a change (`data/f4_changed.tsv`) |
 | `HLA_FLANKS=0` | without the bases around the class I genes of GRCh38 (`data/flanks_class1.fa`) as decoys (old behaviour); with them a read from just outside HLA-B no longer counts as a new site of HLA-C |

@@ -11,8 +11,8 @@ pub const PRIOR_NULL: f64 = 3.0;
 pub const PRIOR_IMPUTED: f64 = 1.0;
 /// Penalty for an allele whose record holds a stretch of a pseudogene (data/pseudogene_like.tsv): reads of the
 /// pseudogene made it the call of HG02056 (A*33:03:01:15 for 33:03:01:01, lead 12). A genome that really
-/// carries it has 20 and more read pairs across the stretch, each worth several times this. HLA_PSEUDO=0: off
-const PRIOR_PSEUDO: f64 = 20.0;
+/// carries it has 20 and more read pairs across the stretch, each with several bases worth 3 apiece. HLA_PSEUDO=0: off
+const PRIOR_PSEUDO: f64 = 40.0;
 
 pub fn pseudo_prior(name: &str) -> f64 {
     static N: std::sync::LazyLock<ahash::AHashSet<&'static str>> = std::sync::LazyLock::new(|| {

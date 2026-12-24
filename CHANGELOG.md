@@ -15,7 +15,7 @@ The database has to be built again (format 3; the start file does it, `hla-wgs b
   - which of the two alleles carries which base is open, because no read pair links the site and the database record of the other allele is borrowed or incomplete there (`HLA_SWAP=0`: off);
   - 200 instead of 300 bases of the gene have no read at all (`HLA_BLINDMIN`), or 60 where assembled haplotypes mostly carry the allele with a change (`data/f4_changed.tsv`);
   - no read of its own shows the length of a repeat, or fewer than half of the reads do (`HLA_REPLOSE=0`, `HLA_REPHALF=0`: off);
-  - all of the few reads that belong to this allele alone carry a new base (`HLA_OWNALL=0`: off), or it lies among the last 15 bases of a class I gene (`HLA_EDGESUB=0`: off);
+  - all of the few reads (at least four) that belong to this allele alone carry a new base (`HLA_OWNALL=0`: off), or it lies among the last 15 bases of a class I gene (`HLA_EDGESUB=0`: off);
   - at least 30 instead of 35 % of the reads that fit both alleles carry a new base (`HLA_SHARE`).
 - Genes with one copy (DRB3, DRB4, DRB5, HLA-H, HLA-K): new sites are searched with the reported allele alone. Before, a site could go to the second allele of the typed pair, which is not reported (`HLA_ONECOPY=0`: old behaviour).
 - When new sites of one allele explain the reads better with a sibling of the other allele, the sibling is named (HG04115, HLA-F).

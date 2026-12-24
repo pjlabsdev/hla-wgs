@@ -418,7 +418,7 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             // so far fewer of them show it
             let big = (w.starts_with("del") || w.starts_with("ins")) && w.len() >= 8;
             // few pairs belong to this allele alone here, but all of them carry the new base, and pairs that
-            // fit both carry it too (HG00642 DRA*01:02:02:11, 644:G>A in 4 of 4 and 4 of 19). HLA_OWNALL=0: off
+            // fit both carry it too (HG00642 DRA*01:02:02:11, 644:G>A in 4 of 4 and 4 of 19; NA19468 DRB1*10:01:01:03, 3325:G>A in 4 of 4). HLA_OWNALL=0: off
             let ownall = !hom && ds >= 4 && cs * 10 >= ds * 9 && csh * 7 >= dsh && w.contains('>') && std::env::var("HLA_OWNALL").map_or(true, |v| v != "0");
             let need = if big { 0.4 * ds as f64 + 0.2 * dsh as f64 } else { 0.7 * ds as f64 + 0.35 * dsh as f64 };
             if *p < own_s + 2 || *p + 2 > own_e {
@@ -428,7 +428,7 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             // still hardly an error, so the fourth field is not verified, but the protein stands
             // (HG02841 DRA 5190:T>C in 11 of 33). HLA_SHARE: that share, 0.35 = old behaviour
             let low = w.contains('>') && (hom || *cs == 0) && n >= 6 && (n as f64) < need && (n as f64) >= if hom { *SHARE * (ds + dsh) as f64 } else { 0.7 * ds as f64 + *SHARE * dsh as f64 };
-            if n < nmin || ((n as f64) < need && !ownall && !low) || ds + dsh > 2 * med {
+            if (n < nmin && !ownall) || ((n as f64) < need && !ownall && !low) || ds + dsh > 2 * med {
                 continue;
             }
             // the allele's own reads carry the base of the record: the new base is on the other allele
@@ -467,8 +467,12 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
             // another length: nothing shows that a copy with this length is there (HG01940
             // DRB1*14:02:01:01, 13 T). HLA_REPLOSE=0: off
             let (l0, l1) = replose[k][ri];
-            if na == 2 && ns + nsh <= 1 && l0 == 0 && l1 >= 7 && std::env::var("HLA_REPLOSE").map_or(true, |v| v != "0") && !v.iter().any(|s| s.pos + 1 >= rs && s.pos <= re) {
-                v.push(Site { pos: rs, what: format!("repunverified{}bp", re - rs), alt: 0, depth: l1 as usize, exon: false, either: false });
+            // DRB genes: the few reads that span it mostly show other lengths (NA18945 DRB1*13:02:01:02,
+            // (GT)n at 9013: one read each with 0, 2 and 4 bases more)
+            let c0 = replen[k][ri].get(&0).map_or(0, |(a, b)| a + b);
+            let few = !hom && g.starts_with("DRB") && ns + nsh >= 2 && ns + nsh < 4 + 2 * c0 && ns + nsh > 2 * c0;
+            if na == 2 && (few || (ns + nsh <= 1 && l0 == 0 && l1 >= 7)) && std::env::var("HLA_REPLOSE").map_or(true, |v| v != "0") && !v.iter().any(|s| s.pos + 1 >= rs && s.pos <= re) {
+                v.push(Site { pos: rs, what: format!("repunverified{}bp", re - rs), alt: c0 as usize, depth: if few { ns + nsh } else { l1 } as usize, exon: false, either: false });
                 continue;
             }
             let Some((d, (cs, csh))) = replen[k][ri].iter().filter(|(d, _)| **d != 0).max_by_key(|(d, (a, b))| (a + b, -d.abs(), **d)).map(|(d, c)| (*d, *c)) else { continue };
