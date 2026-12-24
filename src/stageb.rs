@@ -414,6 +414,7 @@ impl<'a> Ctx<'a> {
             + self.pri.freq_prior(g, &a.name)
             + self.pri.sub_prior(g, &a.name)
             + self.pri.f4_prior(&a.name)
+            + crate::prior::pseudo_prior(&a.name)
     }
 
     /// does the pair (k, l), d behind the pair (x, y), both alleles different, count as a rival?

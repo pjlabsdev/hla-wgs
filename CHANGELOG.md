@@ -13,9 +13,11 @@ The database has to be built again (format 3; the start file does it, `hla-wgs b
 - Leads also count rival pairs that differ in both alleles and fit about as well (less than 0.5 behind), such as two distant sites handed out the other way round (`HLA_PAIRALT=0`: off); between two such pairs the counts on 296 assembled haplotypes decide (`data/f4_counts.tsv`). Such a call could be wrong in both alleles with a high lead.
 - A certain fourth field now stops in these cases, all found by reading the wrong ones of 148 genomes read by read:
   - which of the two alleles carries which base is open, because no read pair links the site and the database record of the other allele is borrowed or incomplete there (`HLA_SWAP=0`: off);
-  - 200 instead of 300 bases of the gene have no read at all (`HLA_BLINDMIN`);
+  - 200 instead of 300 bases of the gene have no read at all (`HLA_BLINDMIN`), or 60 where assembled haplotypes mostly carry the allele with a change (`data/f4_changed.tsv`);
   - no read of its own shows the length of a repeat, or no more than half of them do (`HLA_REPLOSE=0`, `HLA_REPHALF=0`: off);
   - all of the few reads that belong to this allele alone carry a new base (`HLA_OWNALL=0`: off), or it lies in the last 15 bases of a class I gene (`HLA_EDGESUB=0`: off).
+- When new sites of one allele explain the reads better with a sibling of the other allele, the sibling is named (HG04115, HLA-F).
+- 15 alleles whose record holds a stretch of a pseudogene need clear support (`data/pseudogene_like.tsv`, `HLA_PSEUDO=0`: off): HG02056 was called A\*33:03:01:15, whose record holds HLA-Y bases, for 33:03:01:01.
 - A new base that the allele's own reads do not carry is no longer reported for it (`HLA_OWNREF=0`: off).
 - Exon refinement with the joint pair: the same two names in exchanged order no longer count as a rival; two- and three-field calls of DRB1\*04:01/04:05 were withheld for it.
 - Two phases that the reads hardly tell apart: the lead at fields 2 and 3 is what reads and allele frequencies say together, before it was 0 (`HLA_PHPRIOR=0`).

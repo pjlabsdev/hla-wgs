@@ -579,7 +579,10 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
                 } else { run = 0; }
             }
             if std::env::var("HLA_THINDBG").is_ok() { eprintln!("BLIND\t{g}\t{}\t{}\t{best}\t{total}\t{bstart}", k + 1, a.name); }
-            if best >= 30 && total >= *BLIND_MIN {
+            // an allele that genomes mostly carry with a change (DRB1*09:01:02:08, 4279:T>C in 11 of 12
+            // haplotypes) needs reads nearly everywhere
+            let min = if crate::prior::Priors::mostly_changed(&a.name) { (*BLIND_MIN).min(60) } else { *BLIND_MIN };
+            if best >= 30 && total >= min {
                 v.push(Site { pos: bstart, what: format!("blind{total}bp"), alt: 0, depth: 0, exon: false, either: false });
             }
         }

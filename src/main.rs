@@ -447,13 +447,25 @@ fn main() {
                 None => [al[r.cand[r.pair.0]].name.clone(), al[r.cand[r.pair.1]].name.clone()],
             };
             if tdbg { log(format!("{g} novel start")); }
-            let nv = if std::env::var("HLA_NONOVEL").is_ok() { None } else { {
+            let mut nv = if std::env::var("HLA_NONOVEL").is_ok() { None } else { {
                 // the fourth-field rivals of stage B: a call that differs from its rival only in a
                 // repeat length needs reads that span the repeat (novel::sites_with)
                 let rv = [0, 1].map(|k| vec![r.sib[k].as_ref().map_or_else(|| r.bmargin[k].1[2].clone(), |x| x.1.clone())]);
                 Some(novel::sites_with(&ctx, g, &qn, [fin[0].as_str(), fin[1].as_str()], [&rv[0], &rv[1]]))
             } };
-            r.swap = refine::swaps(&ctx, g, &qn, &fin, nv.as_ref(), &log);
+            let (swap, better) = refine::swaps(&ctx, g, &qn, &fin, nv.as_ref(), &log);
+            r.swap = swap;
+            if better[0] || better[1] {
+                let mut v = fin.clone();
+                for k in (0..2).filter(|&k| better[k]) {
+                    if let Some((d, n)) = r.swap[k].take() {
+                        log(format!("{g} slot {} {} -> {n}, lead {d:.1}", k + 1, v[k]));
+                        r.sib[k] = Some((d, std::mem::replace(&mut v[k], n)));
+                    }
+                }
+                nv = Some(novel::sites_with(&ctx, g, &qn, [v[0].as_str(), v[1].as_str()], [&[], &[]]));
+                names = Some(v.to_vec());
+            }
             if let Some(n) = &nv {
                 for (k, v) in n.iter().enumerate() {
                     if !v.is_empty() {

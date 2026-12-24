@@ -644,19 +644,21 @@ const SWAP_NEW: f64 = 9.0;
 /// x (same three fields, at most four small changes) whose bases at these sites are the ones of y, this
 /// compares (x, y) with (z, y carrying the bases of x), each with the bases of y that suit it best. Returned per slot: the smallest lead and the
 /// sibling. A site inside the described part of y costs the pair SWAP_NEW, one in a borrowed part nothing.
-/// HLA_SWAP=0: off.
+/// HLA_SWAP=0: off. A lead of -6 or less means that the sibling fits better: it is named when it leads the
+/// other siblings by 4 as well.
 ///
 /// New sites found on y are written into it first, and then every sibling of x counts: HG04115
 /// F*01:01:01:28 with 832:T>C next to F*01:01:01:01, read as 01:01:01:59 because 834:C fitted neither.
-pub fn swaps(ctx: &Ctx, g: &str, qnames: &[usize], fin: &[String; 2], new: Option<&[Vec<crate::novel::Site>; 2]>, log: &dyn Fn(String)) -> [Option<(f64, String)>; 2] {
+pub fn swaps(ctx: &Ctx, g: &str, qnames: &[usize], fin: &[String; 2], new: Option<&[Vec<crate::novel::Site>; 2]>, log: &dyn Fn(String)) -> ([Option<(f64, String)>; 2], [bool; 2]) {
     const F: usize = 14;
     let mut out = [None, None];
+    let mut better = [false, false];
     if fin[0] == fin[1] || std::env::var("HLA_SWAP").map_or(false, |v| v == "0") {
-        return out;
+        return (out, better);
     }
     let al = ctx.al(g);
     let at = |n: &str| al.iter().position(|a| a.name == n && !a.imputed);
-    let (Some(a), Some(b)) = (at(&fin[0]), at(&fin[1])) else { return out };
+    let (Some(a), Some(b)) = (at(&fin[0]), at(&fin[1])) else { return (out, better) };
     let find = |h: &[u8], n: &[u8]| h.windows(n.len()).position(|w| w == n);
     for (k, (x, y)) in [(a, b), (b, a)].into_iter().enumerate() {
         // a slot with new sites stops at three fields anyway
@@ -736,6 +738,7 @@ pub fn swaps(ctx: &Ctx, g: &str, qnames: &[usize], fin: &[String; 2], new: Optio
         let pr = |v: f64| (-LAM * v.min(12.0)).exp();
         let ll = |i: usize, j: usize| -> f64 { e.iter().zip(&keep).filter(|r| *r.1).map(|(r, _)| (0.5 * pr(r[i]) + 0.5 * pr(r[j]) + bg).ln()).sum() };
         let mut lead = (f64::INFINITY, String::new());
+        let mut next = 0.0f64; // the call itself
         for (z, n, cost) in alts {
             let nm = [al[x].name.as_str(), al[z].name.as_str()];
             let yn = al[y].name.as_str();
@@ -743,11 +746,20 @@ pub fn swaps(ctx: &Ctx, g: &str, qnames: &[usize], fin: &[String; 2], new: Optio
             let raw = ll(0, n + 2).max(ll(0, n + 1) - cost) - ll(n, n + 2).max(ll(n, n + 1) - cost);
             let d = raw + odds;
             log(format!("{g} swap slot {} {} against {} with {yn} changed: reads {raw:.1} cost {cost:.1} seen {odds:.1}", k + 1, nm[0], nm[1]));
-            if d < lead.0 { lead = (d, al[z].name.clone()); }
+            if d < lead.0 {
+                next = next.min(lead.0);
+                lead = (d, al[z].name.clone());
+            } else {
+                next = next.min(d);
+            }
+        }
+        better[k] = lead.0 <= -6.0 && next - lead.0 >= 4.0;
+        if better[k] {
+            lead.0 = next - lead.0;
         }
         out[k] = Some(lead);
     }
-    out
+    (out, better)
 }
 
 #[cfg(test)]

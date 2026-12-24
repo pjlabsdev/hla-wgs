@@ -9,6 +9,18 @@ const W3: f64 = 1.0;
 const W4: f64 = 0.3;
 pub const PRIOR_NULL: f64 = 3.0;
 pub const PRIOR_IMPUTED: f64 = 1.0;
+/// Penalty for an allele whose record holds a stretch of a pseudogene (data/pseudogene_like.tsv): reads of the
+/// pseudogene made it the call of HG02056 (A*33:03:01:15 for 33:03:01:01, lead 12). A genome that really
+/// carries it has 20 and more read pairs across the stretch, each worth several times this. HLA_PSEUDO=0: off
+const PRIOR_PSEUDO: f64 = 20.0;
+
+pub fn pseudo_prior(name: &str) -> f64 {
+    static N: std::sync::LazyLock<ahash::AHashSet<&'static str>> = std::sync::LazyLock::new(|| {
+        if std::env::var("HLA_PSEUDO").map_or(false, |v| v == "0") { return Default::default(); }
+        include_str!("../data/pseudogene_like.tsv").lines().filter(|l| !l.starts_with('#')).collect()
+    });
+    if N.contains(name) { -PRIOR_PSEUDO } else { 0.0 }
+}
 static NOFREQ: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("HLA_NOFREQ").map_or(false, |v| v != "0"));
 
 pub struct Priors<'a> {
@@ -88,6 +100,14 @@ impl<'a> Priors<'a> {
         -W4 * (1.0 + f[3].parse::<f64>().unwrap()).log2()
     }
 
+    /// assembled haplotypes carry this allele more often with a change than as described (data/f4_changed.tsv)
+    pub fn mostly_changed(x: &str) -> bool {
+        static N: std::sync::LazyLock<ahash::AHashSet<&'static str>> = std::sync::LazyLock::new(|| {
+            include_str!("../data/f4_changed.tsv").lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split('\t').next()).collect()
+        });
+        N.contains(x)
+    }
+
     /// how many assembled haplotypes carry an allele base for base (data/f4_counts.tsv)
     pub fn seen_count(x: &str) -> f64 {
         static N: std::sync::LazyLock<AHashMap<&'static str, f64>> = std::sync::LazyLock::new(|| {
@@ -110,13 +130,20 @@ impl<'a> Priors<'a> {
 
     /// prior used in exon refinement and phase check
     pub fn name_prior(&self, gene: &str, name: &str) -> f64 {
-        self.freq_prior(gene, name) + self.sub_prior(gene, name) - if is_null_like(name) { PRIOR_NULL } else { 0.0 }
+        self.freq_prior(gene, name) + self.sub_prior(gene, name) + pseudo_prior(name) - if is_null_like(name) { PRIOR_NULL } else { 0.0 }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::Priors;
+
+    #[test]
+    fn tables() {
+        assert!(Priors::mostly_changed("DRB1*09:01:02:08") && !Priors::mostly_changed("DRB1*07:01:01:01"));
+        assert_eq!(super::pseudo_prior("A*33:03:01:01"), 0.0);
+        assert!(super::pseudo_prior("A*33:03:01:15") < 0.0);
+    }
 
     #[test]
     fn seen_pairs() {
