@@ -34,6 +34,61 @@ fn max_res(g: &str) -> usize {
     }
 }
 
+/// Genes whose third field does not follow the coding sequence: in release 3.66 of the database 385 of
+/// 386 three-field groups of MICA, all 335 of MICB and all 3 of HFE share every exon with another group
+/// of the same two fields and differ from it only in introns and flanks; in the other 38 genes there is
+/// no such pair. There field 3 needs the proof that field 4 needs elsewhere. HLA_MICF3=0: off.
+pub fn noncoding_field3(g: &str) -> bool {
+    matches!(g, "MICA" | "MICB" | "HFE") && std::env::var("HLA_MICF3").map_or(true, |v| v != "0")
+}
+
+/// Other pairs of database alleles with the same exon bases as the called pair, only combined
+/// differently, show how many fields hold without the phase between the exons: the smallest number
+/// of fields that slot 1 and slot 2 share with such a pair. None: no such pair. TAP2*01:02:02 with
+/// 02:01:03 and TAP2*01:02:01 with 02:01:02 have the same exon bases.
+pub fn phase_free(al: &[crate::db::Allele], a: &str, b: &str) -> Option<[usize; 2]> {
+    let ex = |n: &str| al.iter().find(|x| x.name == n).map(|x| x.exons.iter().map(|e| e.1.as_slice()).collect::<Vec<&[u8]>>());
+    let (ea, eb) = (ex(a)?, ex(b)?);
+    if ea.is_empty() || ea.len() != eb.len() || ea == eb {
+        return None;
+    }
+    let shared = |x: &str, y: &str| match diff_level(x, y) { 9 => 4, 2 if fields(x)[0] != fields(y)[0] => 0, l => l as usize - 1 };
+    // the alleles built only from exons of the pair, with the pattern of slot 1 (true) and slot 2
+    let mut pat: AHashMap<Vec<Option<bool>>, Vec<&str>> = AHashMap::new();
+    for x in al.iter().filter(|x| !x.partial && x.exons.len() == ea.len()) {
+        let p: Option<Vec<Option<bool>>> = x.exons.iter().zip(ea.iter().zip(eb.iter())).map(|(e, (p, q))| {
+            let e = e.1.as_slice();
+            if p == q { (e == *p).then_some(None) } else if e == *p { Some(Some(true)) } else if e == *q { Some(Some(false)) } else { None }
+        }).collect();
+        if let Some(p) = p {
+            pat.entry(p).or_default().push(&x.name);
+        }
+    }
+    let mut out: Option<[usize; 2]> = None;
+    for (p, c) in &pat {
+        if p.iter().flatten().all(|&v| v) || p.iter().flatten().all(|&v| !v) {
+            continue;
+        }
+        let inv: Vec<Option<bool>> = p.iter().map(|v| v.map(|v| !v)).collect();
+        let Some(d) = pat.get(&inv) else { continue };
+        let best = |n: &str, v: &[&str]| v.iter().map(|m| shared(n, m)).max().unwrap_or(0);
+        let (s, t) = ([best(a, c), best(b, d)], [best(a, d), best(b, c)]);
+        let o = if s[0] + s[1] >= t[0] + t[1] { s } else { t };
+        out = Some(out.map_or(o, |m| [m[0].min(o[0]), m[1].min(o[1])]));
+    }
+    out
+}
+
+/// new sites of both alleles together from which the introns no longer tell which exons belong
+/// together. HLA_PHASEMIN: other number, 0 = off
+const PHASE_SITES: usize = 8;
+
+/// genes checked for a pair of other names with the same exon bases, and where every differing base
+/// inside an exon counts, also one that thin or shared reads show (8 genes, 224 assembled genomes)
+pub fn extra_gene(g: &str) -> bool {
+    matches!(g, "DMA" | "DMB" | "DOA" | "DOB" | "MICA" | "MICB" | "TAP1" | "TAP2")
+}
+
 /// Error rates of released calls measured against assembly truth (`hla-wgs-validate calib`, 169
 /// genomes: 80 HPRC development, 59 HGSVC3, 30 held-out HPRC): gene and fields -> (released,
 /// wrong, upper end of the 95 % Wilson interval in percent).
@@ -179,6 +234,12 @@ pub fn write(
             known.get(g).and_then(|k| k[sl].clone()).unwrap_or_else(|| n.clone())
         };
         let (s1, s2) = (kn(0, &a1), kn(1, &a2));
+        let psites = std::env::var("HLA_PHASEMIN").ok().and_then(|v| v.parse().ok()).unwrap_or(PHASE_SITES);
+        let nsites = nov.get(g).map_or(0, |v| v[0].len() + v[1].len());
+        let phase = if psites > 0 && nsites >= psites && a2 != "-" && (extra_gene(g) || std::env::var("HLA_PHASEALL").is_ok()) { phase_free(al, &a1, &a2) } else { None };
+        if let Some(p) = phase {
+            log(format!("{g} {a1} {a2}: other pair with the same exons, {nsites} new sites, fields that hold {} {}", p[0], p[1]));
+        }
         let mut safes = [String::from("-"), String::from("-")];
         let (b1, b2) = (al[cand[i]].name.clone(), al[cand[j]].name.clone());
         let mut jal = vec![];
@@ -237,9 +298,13 @@ pub fn write(
             // against a rarer sibling a lead of 1 at field 4 is enough. 80 HPRC samples: 38 more exact
             // four-field calls, 2 wrong; 59 unseen HGSVC3 samples: 22 more exact, 1 wrong. HLA_F401=0: off.
             let f401 = std::env::var("HLA_F401").map_or(true, |v| v != "0") && fields(shown).get(3).map_or(false, |x| x == "01") && m[2] >= 1.0;
-            let res_full = if (m[2] >= T[2] || f401) && m[1] >= T[1] && m[0] >= T[0] {
+            // MICA, MICB, HFE: field 3 is certain only with the leads of a four-field call
+            let nc3 = noncoding_field3(g);
+            let t3 = if nc3 { T[1] } else { t_group() };
+            let m3 = if nc3 { m[1].min(m[2]) } else { m[1] };
+            let res_full = if (m[2] >= T[2] || f401) && m[1] >= T[1] && m[0] >= T[0] && m3 >= t3 {
                 4
-            } else if m[1] >= t_group() && m[0] >= t_group() {
+            } else if m3 >= t3 && m[0] >= t_group() {
                 3
             } else if m[0] >= t_group() {
                 2
@@ -247,14 +312,18 @@ pub fn write(
                 1
             };
             // a new variant makes the name the nearest known allele: outside the exons the first three
-            // fields still hold, inside an exon only the allele group does
+            // fields still hold (two where field 3 is not coding), inside an exon only the allele group does
             let ns: Option<&Vec<crate::novel::Site>> = nov.get(g).map(|v| &v[sl]);
             let new_cap = match ns {
                 _ if renamed => 4,
                 Some(v) if v.iter().any(|s| s.exon) => 1,
-                Some(v) if !v.is_empty() => 3,
+                Some(v) if !v.is_empty() => if nc3 { 2 } else { 3 },
                 _ => 4,
             };
+            // the exons of the two alleles could be combined to other names, and with this many new sites the
+            // introns do not settle the phase: only the fields common to both readings hold
+            let phase_cap = phase.map_or(4, |p| p[sl]);
+            let new_cap = new_cap.min(phase_cap);
             // resolution never exceeds the gene cap or the number of fields the allele name has
             let mut res_ = res_full.min(max_res(g)).min(f.len().max(1)).min(new_cap);
             let gene_cap = res_full.min(f.len().max(1)).min(new_cap) > res_;
@@ -280,15 +349,17 @@ pub fn write(
                     format!("allele group withheld: lead at field 2 {} below {} against {} of another group", lead(0), if new_cap == 1 { t_group() } else { 1.0 }, alt[0])
                 } else if res_ < res_full && res_ == max_res(g) {
                     format!("gene limit: {g} is reported to {} fields at most", max_res(g))
+                } else if res_ < res_full.min(max_res(g)) && res_ == phase_cap {
+                    format!("another pair of alleles has the same exon bases, combined differently, and {nsites} new sites leave the phase open")
                 } else if res_ < res_full.min(max_res(g)) && res_ == new_cap {
-                    if new_cap == 1 { "new variant inside an exon: only the allele group holds".to_string() } else { "new variant outside the exons: three fields hold".to_string() }
+                    if new_cap == 1 { "new variant inside an exon: only the allele group holds".to_string() } else if new_cap == 2 { "new variant outside the exons: two fields hold, field 3 of this gene is not coding".to_string() } else { "new variant outside the exons: three fields hold".to_string() }
                 } else if res_ < res_full && res_ == f.len().max(1) {
                     format!("the allele name has {} fields", f.len())
                 } else {
                     match res_full {
                         4 => if f401 && m[2] < T[2] { format!("four fields: fourth field 01 with lead {} at field 4 (at least 1)", lead(2)) } else { "four fields: all leads above their thresholds".to_string() },
                         3 => if m[1] < T[1] || m[0] < T[0] { format!("three fields: a four-field call needs leads of {} at fields 2 and 3, found {} and {}", T[0], lead(0), lead(1)) } else { format!("three fields: lead at field 4 {} below {} (best other: {})", lead(2), T[2], alt[2]) },
-                        2 => format!("two fields: lead at field 3 {} below {tg} (best other: {})", lead(1), alt[1]),
+                        2 => format!("two fields: lead at field 3 {} below {t3} (best other: {})", if m3 >= 999.0 { lead(1) } else { format!("{m3:.1}") }, if m3 < m[1] { &alt[2] } else { &alt[1] }),
                         _ => format!("allele group only: lead at field 2 {} below {tg} (best other: {})", lead(0), alt[0]),
                     }
                 };
@@ -296,7 +367,7 @@ pub fn write(
                 crate::runlog::decision("certainty", &format!("{g} slot {}", sl + 1), &format!("{safe} ({res_} fields)"), &why, serde_json::json!({
                     "allele": shown, "renamed_from": if renamed { Some(fin.as_str()) } else { None }, "resolution": res_, "resolution_by_leads": res_full,
                     "lead": {"2": mv(m[0]), "3": mv(m[1]), "4": mv(m[2])}, "alternative": {"2": alt[0], "3": alt[1], "4": alt[2]},
-                    "thresholds": {"2": tg, "3": tg, "4": T[2], "4_needs_2_3": T[0], "4_01": f401}, "gene_limit": max_res(g), "new_variant_limit": new_cap,
+                    "thresholds": {"2": tg, "3": t3, "4": T[2], "4_needs_2_3": T[0], "4_01": f401}, "gene_limit": max_res(g), "new_variant_limit": new_cap,
                     "new_sites": ns.map(|v| v.len()),
                 }));
             }
@@ -323,7 +394,7 @@ pub fn write(
             }
             called.push((shown.clone(), res_));
             safes[sl] = safe.split('*').nth(1).unwrap_or("?").to_string();
-            jal.push(serde_json::json!({
+            let mut entry = serde_json::json!({
                 "allele": shown, "safe_call": safe, "resolution": res_, "gene_cap": gene_cap,
                 "g_group": grp.g(shown), "p_group": grp.p(shown),
                 "expression": crate::groups::expression(shown),
@@ -350,7 +421,12 @@ pub fn write(
                         "repeat_length": fa.map(|a| repeat_length(&a.genomic, s.pos, &s.what)),
                         "region": an.as_ref().map(|x| x.region.clone()), "effect": an.as_ref().map(|x| x.effect.clone())})
                 }).collect::<Vec<_>>()) },
-            }));
+            });
+            // only when it set the number of fields: another pair of alleles has the same exon bases
+            if res_ == phase_cap && res_ < res_full {
+                entry["phase_open"] = serde_json::json!(true);
+            }
+            jal.push(entry);
         }
         // call1/call2: the safe call (the fields the reads support), without the gene prefix
         writeln!(fh, "{g}\t{s1}\t{s2}\t{}\t{}\t{:.1}\t{}\t{copies}", safes[0], safes[1], r.gap, r.nreads).unwrap();
@@ -362,7 +438,7 @@ pub fn write(
     }
     let rep = serde_json::json!({
         "tool": "hla-wgs", "version": env!("CARGO_PKG_VERSION"), "schema": "genome.hla.v1",
-        "thresholds": {"2": t_group(), "3": t_group(), "4": T[2], "4_lead_2_3": T[0], "4_01": if std::env::var("HLA_F401").map_or(true, |v| v != "0") { serde_json::json!(1.0) } else { serde_json::Value::Null }}, "genes": js,
+        "thresholds": {"2": t_group(), "3": t_group(), "4": T[2], "4_lead_2_3": T[0], "3_noncoding": T[1], "4_01": if std::env::var("HLA_F401").map_or(true, |v| v != "0") { serde_json::json!(1.0) } else { serde_json::Value::Null }}, "genes": js,
         "database_release": DB_RELEASE.get(),
         "input": INPUTS.get(),
         "analysis_time": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),

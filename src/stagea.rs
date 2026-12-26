@@ -231,6 +231,27 @@ pub fn run(gene: &str, al: &[Allele], idx: &Index, reads: &Reads, qnames: &[usiz
     StageA { cand, log }
 }
 
+/// Alleles whose whole genomic sequence the reads of the gene show best: the number of its 31-mers that
+/// no read carries, smallest first. The exon classes above lose an allele when another one explains
+/// the same exon reads and a few more: MICA*017:01:01 is annotated with an exon 4 one base shorter than
+/// MICA*257, whose introns are borrowed, and never became a candidate.
+pub fn by_genomic(al: &[Allele], reads: &Reads, qnames: &[usize], take: usize) -> Vec<(usize, usize)> {
+    let mut seen: ahash::AHashSet<u64> = ahash::AHashSet::new();
+    for &q in qnames {
+        for s in reads.get(q).into_iter().flat_map(|r| r.iter().flatten()) {
+            seen.extend(kmers(s).into_iter().flatten());
+            seen.extend(kmers(&revcomp(s)).into_iter().flatten());
+        }
+    }
+    let mut v: Vec<(usize, usize)> = al.iter().enumerate().filter(|(_, a)| !a.imputed && !a.partial).map(|(i, a)| {
+        let g = if a.extended { a.orig.as_deref().unwrap_or(&a.genomic) } else { &a.genomic };
+        (kmers(g).into_iter().flatten().filter(|k| !seen.contains(k)).count(), i)
+    }).collect();
+    v.sort();
+    v.truncate(take);
+    v
+}
+
 /// numpy-style pairwise summation (blocks of 8, unrolled) for bit-closer parity with np.sum
 pub fn np_sum(it: impl Iterator<Item = f64>) -> f64 {
     let v: Vec<f64> = it.collect();

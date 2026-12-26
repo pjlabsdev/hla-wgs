@@ -53,7 +53,8 @@ A run that ends without `end_run` was interrupted (killed, power loss). A run th
 - `certainty`: for every reported allele, why its certain call stops where it does: the leads at
   fields 2, 3 and 4, the thresholds that applied, the best competing allele at each field, a gene
   limit (DMB and TAP2 to three fields), a new variant (inside an exon: allele group only, outside:
-  three fields) or a withheld allele group. Example:
+  three fields, in MICA and MICB two), another pair of alleles with the same exon bases, or a
+  withheld allele group. Example:
 
       decision certainty DRB1 slot 1: DRB1*04:05:01 (3 fields) (new variant outside the exons: three fields hold)
 

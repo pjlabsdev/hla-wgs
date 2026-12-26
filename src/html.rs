@@ -168,11 +168,11 @@ fn name_html(full: &str, res: u64) -> String {
 fn legend(t: &dyn Fn(&'static str, &'static str) -> &'static str, example: &(String, u64, Value), thr: &dyn Fn(&str) -> f64) -> String {
     let labels: Vec<String> = (1..=4u64).map(|k| {
         if k <= example.1 {
-            format!("{} · {}", field_meaning(t, k as usize), t("✓ gesichert", "✓ supported"))
+            format!("{} · {}", field_meaning(t, &example.0, k as usize), t("✓ gesichert", "✓ supported"))
         } else if k == example.1 + 1 {
-            format!("{} · {}: {}", field_meaning(t, k as usize), t("? nicht gesichert", "? not supported"), short_reason(&example.2, t, thr))
+            format!("{} · {}: {}", field_meaning(t, &example.0, k as usize), t("? nicht gesichert", "? not supported"), short_reason(&example.2, t, thr))
         } else {
-            format!("{} · {}", field_meaning(t, k as usize), t("? nicht gesichert", "? not supported"))
+            format!("{} · {}", field_meaning(t, &example.0, k as usize), t("? nicht gesichert", "? not supported"))
         }
     }).collect();
     format!("<div class=\"legend\"><h3>{}</h3>{}<p class=\"note\">{}</p></div>\n", t("So liest man einen Allelnamen", "How to read an allele name"), field_diagram(&example.0, example.1, &labels), t(
@@ -180,9 +180,16 @@ fn legend(t: &dyn Fn(&'static str, &'static str) -> &'static str, example: &(Str
         "Example from this sample. ✓ supported: the reads prove the field. ? not supported: the field belongs to the nearest database allele and the reads cannot check it; the reason is given. In the table supported fields are coloured, unsupported ones grey."))
 }
 
+/// does the third field of this allele stand for a change outside the exons (MICA, MICB, HFE)?
+fn noncoding3(allele: &str) -> bool {
+    crate::output::noncoding_field3(allele.split('*').next().unwrap_or(""))
+}
+
 /// threshold of a field for this allele: the fourth field 01 has its own (JSON "4_01") when the run used it.
 /// For JSON files of 1.1 runs before that key existed, the run-wide rule is inferred when the page is made.
 fn eff_thr(a: &Value, k: &str, thr: &dyn Fn(&str) -> f64) -> f64 {
+    // MICA, MICB: field 3 has the threshold of a four-field call (JSON "3_noncoding", absent before)
+    if k == "3" && noncoding3(a["allele"].as_str().unwrap_or("")) && thr("3_noncoding") > 0.0 { return thr("3_noncoding"); }
     let f4_01 = a["allele"].as_str().and_then(|x| x.split('*').nth(1)).and_then(|x| x.split(':').nth(3)).map_or(false, |x| x == "01");
     if k != "4" || !f4_01 { return thr(k); }
     if thr("4_01") > 0.0 { thr("4_01") } else { thr("4") }
@@ -199,6 +206,9 @@ fn short_reason(a: &Value, t: &dyn Fn(&'static str, &'static str) -> &'static st
     if a["margin"][next.as_str()].as_f64().map(|m| m < eff_thr(a, &next, thr)).unwrap_or(false) {
         return t("Reads unterscheiden nicht klar vom nächsten Allel", "reads do not clearly tell it from the next allele");
     }
+    if a["phase_open"] == true {
+        return t("anderes Allelpaar mit denselben Exon-Basen möglich", "another allele pair with the same exon bases is possible");
+    }
     let sites = a["new_sites"].as_array().cloned().unwrap_or_default();
     if !sites.is_empty() && sites.iter().all(|x| x["change"].as_str().unwrap_or("").starts_with("blind")) {
         return t("Strecke ohne eindeutig zuordenbare Reads", "stretch without uniquely placed reads");
@@ -212,8 +222,9 @@ fn short_reason(a: &Value, t: &dyn Fn(&'static str, &'static str) -> &'static st
     t("Datenlage reicht nicht", "not enough evidence")
 }
 
-fn field_meaning(t: &dyn Fn(&'static str, &'static str) -> &'static str, k: usize) -> &'static str {
+fn field_meaning(t: &dyn Fn(&'static str, &'static str) -> &'static str, allele: &str, k: usize) -> &'static str {
     match k {
+        3 if noncoding3(allele) => t("Feld 3 · bei diesem Gen Änderung außerhalb der Exons", "Field 3 · in this gene a change outside the exons"),
         1 => t("Feld 1 · Allelgruppe, etwa das Antigen", "Field 1 · allele group, about the antigen"),
         2 => t("Feld 2 · Protein: andere Aminosäuren", "Field 2 · protein: other amino acids"),
         3 => t("Feld 3 · stille Änderung in den Exons", "Field 3 · silent change in the exons"),
@@ -297,11 +308,12 @@ fn gene_info(g: &str, t: &dyn Fn(&'static str, &'static str) -> &'static str) ->
     }
 }
 
-fn res_tip(res: u64, t: &dyn Fn(&'static str, &'static str) -> &'static str) -> &'static str {
+fn res_tip(res: u64, allele: &str, t: &dyn Fn(&'static str, &'static str) -> &'static str) -> &'static str {
     match res {
         0 => t("Die Reads entscheiden nicht einmal die Allelgruppe sicher: ein Allel einer anderen Gruppe erklärt sie fast gleich gut.", "The reads do not even settle the allele group: an allele of another group explains them almost as well."),
         1 => t("Gesichert ist nur die Allelgruppe (erstes Feld), etwa das serologische Antigen.", "Only the allele group (first field) is certain, roughly the serological antigen."),
         2 => t("Gesichert bis zum Protein: die Aminosäuresequenz ist bestimmt. Diese Auflösung verlangen die meisten klinischen Fragen.", "Certain up to the protein: the amino acid sequence is determined. Most clinical questions need this resolution."),
+        3 if noncoding3(allele) => t("Gesichert bis zum vollständigen Allel: bei diesem Gen steht das dritte Feld für Änderungen außerhalb der Exons.", "Certain up to the complete allele: in this gene the third field stands for changes outside the exons."),
         3 => t("Gesichert bis zur kodierenden Sequenz: auch stille Basenänderungen in den Exons sind bestimmt; außerhalb der Exons nicht.", "Certain up to the coding sequence: silent base changes in the exons are determined too; outside the exons they are not."),
         _ => t("Gesichert bis zum vollständigen Allel einschließlich der Introns und nicht übersetzten Bereiche.", "Certain up to the complete allele including introns and untranslated regions."),
     }
@@ -414,6 +426,11 @@ fn gene_tech(g: &Value, t: &dyn Fn(&'static str, &'static str) -> &'static str) 
 
 /// the loci of a clinical HLA typing (transplantation, platelet and donor matching), in report order
 pub(crate) const CLINICAL: [&str; 11] = ["A", "B", "C", "DRB1", "DRB3", "DRB4", "DRB5", "DQA1", "DQB1", "DPA1", "DPB1"];
+
+/// `res_word` for one allele: three fields of MICA, MICB and HFE are the complete allele
+fn res_word_of(res: u64, allele: &str, t: &dyn Fn(&'static str, &'static str) -> &'static str) -> &'static str {
+    if res == 3 && noncoding3(allele) { t("Allel (3 Felder)", "allele (3 fields)") } else { res_word(res, t) }
+}
 
 /// resolution in the words of an HLA laboratory
 fn res_word(res: u64, t: &dyn Fn(&'static str, &'static str) -> &'static str) -> &'static str {
@@ -582,7 +599,7 @@ fn clinical(genes: &[Value], t: &dyn Fn(&'static str, &'static str) -> &'static 
                 format!(" <span class=\"pos tip\" tabindex=\"0\" data-tip=\"{}\">{}</span>", t("Expressionsvariante laut Allelname: N = nicht exprimiert (Null-Allel), L = gering, S = nur sezerniert, Q = fraglich. Ein Null-Allel bildet kein Protein an der Zelloberfläche.", "Expression variant by the allele name: N = not expressed (null allele), L = low, S = secreted only, Q = questionable. A null allele makes no protein on the cell surface."), match last { 'N' => t("Null-Allel", "null allele"), 'L' => t("geringe Expression", "low expression"), 'S' => t("nur sezerniert", "secreted only"), 'Q' => t("Expression fraglich", "questionable expression"), _ => t("abweichende Expression", "aberrant expression") })
             }).unwrap_or_default();
             let call = if res == 0 { format!("<span class=\"note\">{}</span>", t("nicht bestimmt", "not determined")) } else { format!("<span class=\"call tip\" tabindex=\"0\" data-tip=\"{}\">{}</span>", esc(&allele_tech(g, a, t, thr)), esc(&two_field(safe))) };
-            cells.push(format!("<td>{call}{expr}<span class=\"full\">{}</span><span class=\"full\">{}</span></td>", sub.join(" · "), tip(res_word(res, t), res_tip(res, t))));
+            cells.push(format!("<td>{call}{expr}<span class=\"full\">{}</span><span class=\"full\">{}</span></td>", sub.join(" · "), tip(res_word_of(res, a["allele"].as_str().unwrap_or(""), t), res_tip(res, a["allele"].as_str().unwrap_or(""), t))));
         }
         rows.push_str(&format!("<tr><td class=\"g\">{}</td>{}</tr>\n", tip(&format!("HLA-{}", esc(name)), &gene_tech(g, t)), cells.join("")));
     }
@@ -951,7 +968,7 @@ fn render_one(rep: &Value, sample: &str, de: bool, kir: Option<&Value>, det: Opt
                 }
                 let _ = safe;
                 cells[i] = format!("<td><span class=\"tip\" tabindex=\"0\" data-tip=\"{}\">{}</span></td>", esc(&allele_tech(g, a, &t, &thr)), name_html(full, res));
-                dots.push_str(&format!("<div class=\"d tip\" tabindex=\"0\" data-tip=\"{}\">", esc(&format!("{}: {}", res_word(res, &t), res_tip(res, &t)))));
+                dots.push_str(&format!("<div class=\"d tip\" tabindex=\"0\" data-tip=\"{}\">", esc(&format!("{}: {}", res_word_of(res, full, &t), res_tip(res, full, &t)))));
                 for k in 1..=4 {
                     dots.push_str(if k <= res { "<i class=\"f on\"></i>" } else { "<i class=\"f\"></i>" });
                 }
@@ -1233,11 +1250,11 @@ fn gene_details(g: &Value, t: &dyn Fn(&'static str, &'static str) -> &'static st
             let st = if (k as u64) <= res { t("✓ gesichert", "✓ supported") } else { t("? nicht gesichert", "? not supported") };
             if (k as u64) == res + 1 {
                 // the first missing field points to the reason, which is not always the lead
-                return format!("{} · {st}: {}", field_meaning(t, k), short_reason(a, t, thr));
+                return format!("{} · {st}: {}", field_meaning(t, full, k), short_reason(a, t, thr));
             }
             match m {
-                Some(m) if (k as u64) <= res => format!("{} · {st} ({} {m:.1}, {} {:.0})", field_meaning(t, k), t("Vorsprung", "lead"), t("Schwelle", "threshold"), eff_thr(a, &k.to_string(), thr)),
-                _ => format!("{} · {st}", field_meaning(t, k)),
+                Some(m) if (k as u64) <= res => format!("{} · {st} ({} {m:.1}, {} {:.0})", field_meaning(t, full, k), t("Vorsprung", "lead"), t("Schwelle", "threshold"), eff_thr(a, &k.to_string(), thr)),
+                _ => format!("{} · {st}", field_meaning(t, full, k)),
             }
         }).collect();
         o.push_str(&format!("<h4 class=\"ah\">{}</h4>\n", if copies >= 2 { format!("{} {}", t("Allel", "Allele"), i + 1) } else { t("Allel (eine Kopie)", "Allele (one copy)").to_string() }));
@@ -1333,12 +1350,18 @@ fn field_reason(_gene: &str, a: &Value, t: &dyn Fn(&'static str, &'static str) -
             return format!("{} {next}: {m:.1} < {th:.0}", t("Vorsprung vor dem nächsten Konkurrenten unter der Schwelle im Feld", "lead over the nearest competitor below the threshold at field"));
         }
     }
+    if a["phase_open"] == true {
+        return t("ein anderes Allelpaar hat dieselben Exon-Basen, nur anders verteilt, und wegen der vielen abweichenden Stellen entscheiden die Introns nicht, welches vorliegt: nur die gemeinsamen Felder gelten", "another pair of alleles has the same exon bases, only distributed differently, and with this many differing sites the introns do not settle which one is present: only the fields common to both hold").to_string();
+    }
     let sites = a["new_sites"].as_array().cloned().unwrap_or_default();
     if sites.iter().any(|x| x["exon"].as_bool().unwrap_or(false)) {
         return t("abweichende Stelle im Exon: das Allel ist neu oder unbekannt, nur die Allelgruppe ist sicher", "differing site in an exon: the allele is new or unknown, only the allele group is certain").to_string();
     }
     if !sites.is_empty() && sites.iter().all(|x| x["change"].as_str().unwrap_or("").starts_with("blind")) {
         return t("Strecke ohne eindeutig zuordenbare Reads (ähnliche Gene, Wiederholungen): dort lässt sich das vierte Feld nicht prüfen", "stretch without uniquely placed reads (similar genes, repeats): the fourth field cannot be checked there").to_string();
+    }
+    if !sites.is_empty() && r == 2 {
+        return t("abweichende Stelle außerhalb der Exons: die ersten zwei Felder gelten, das dritte steht bei diesem Gen selbst für solche Stellen", "differing site outside the exons: the first two fields hold; in this gene the third itself stands for such sites").to_string();
     }
     if !sites.is_empty() {
         return t("abweichende Stelle außerhalb der Exons: die ersten drei Felder gelten, das vierte nicht", "differing site outside the exons: the first three fields hold, the fourth does not").to_string();

@@ -36,6 +36,16 @@ use names::{three, two};
 use std::time::Instant;
 use rayon::prelude::*;
 
+/// alleles added to the candidates because the reads show their whole genomic sequence
+const KCAND: usize = 12;
+fn kcand_on(g: &str) -> bool {
+    match std::env::var("HLA_KCAND").as_deref() {
+        Ok("0") => false,
+        Ok("all") => true,
+        _ => matches!(g, "MICA" | "MICB" | "TAP1" | "TAP2" | "DMA" | "DMB" | "DOA" | "DOB"),
+    }
+}
+
 pub const FOCUS: [&str; 26] = ["A", "B", "C", "DRB1", "DRB3", "DRB4", "DRB5", "DQA1", "DQB1", "DPA1", "DPB1", "DRA", "E", "F", "G", "H", "K", "V", "DMA", "DMB", "DOA", "DOB", "MICA", "MICB", "TAP1", "TAP2"];
 
 /// DRB1 exon refinement with the reads of DRB3/4/5 (HLA_DRBREL=0: off)
@@ -352,7 +362,12 @@ fn main() {
         if std::env::var("DUMPA").is_ok() {
             println!("{}\t{}", g, sa.cand.iter().map(|&i| al[i].name.as_str()).collect::<Vec<_>>().join(","));
         }
-        let cand = sa.cand;
+        let mut cand = sa.cand;
+        if kcand_on(g) && !cand.is_empty() {
+            let more: Vec<(usize, usize)> = stagea::by_genomic(al, reads, &qn, KCAND).into_iter().filter(|x| !cand.contains(&x.1)).collect();
+            log(format!("{g} by genomic sequence {}", more.iter().map(|x| format!("{}:{}", al[x.1].name, x.0)).collect::<Vec<_>>().join(" ")));
+            cand.extend(more.iter().map(|x| x.1));
+        }
         runlog::trace(g, "stage A candidates", serde_json::json!(cand.iter().map(|&i| al[i].name.as_str()).collect::<Vec<_>>()));
         if cand.is_empty() {
             runlog::decision("typing", g, "not typed", "no database allele explains the reads (stage A found no candidate)", serde_json::json!({"pairs": qn.len()}));

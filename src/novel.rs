@@ -445,16 +445,19 @@ pub fn sites_with(ctx: &Ctx, g: &str, qnames: &[usize], names: [&str; 2], rivals
                 continue;
             }
             // length changes of single-base runs: short reads stutter there, so ask for clear support
-            // and leave long runs alone
+            // and leave long runs alone; ten reads are clear support (all 12 haplotypes with DOA*01:01:02:21
+            // hold one T more than the record, in 21 of 44 reads of HG02723). HLA_HP10=0: off
             if w.starts_with("del") || w.starts_with("ins") {
                 let hp = hp_run(seqs[k], *p);
-                if hp > 12 || (hp >= 6 && (n < 6 || (n as f64) < 0.8 * ds as f64 + 0.4 * dsh as f64)) {
+                if hp > 12 || (hp >= 6 && (n < 6 || (n < 10 || std::env::var("HLA_HP10").map_or(false, |v| v == "0")) && (n as f64) < 0.8 * ds as f64 + 0.4 * dsh as f64)) {
                     continue;
                 }
             }
             // thin coverage: enough to doubt the fourth field, not enough to doubt the protein
             let thin = ((ds + dsh) as f64) < 0.4 * med as f64;
-            v.push(Site { pos: *p, what: w.clone(), alt: n as usize, depth: (ds + dsh) as usize, exon: !thin && !low && ex.iter().any(|&(s, e)| *p >= s && *p < e), either: !hom && *cs == 0 });
+            // DMA to TAP2: all such bases of 224 assembled genomes were real (HG03225 TAP2, 10123:T>C in 13 of 13)
+            let sure = crate::output::extra_gene(g);
+            v.push(Site { pos: *p, what: w.clone(), alt: n as usize, depth: (ds + dsh) as usize, exon: (sure || !thin && !low) && ex.iter().any(|&(s, e)| *p >= s && *p < e), either: !hom && *cs == 0 });
         }
         // alt[k] is a hash map: in a fixed order, so that every run names the same site of a repeat
         v.sort_by(|a, b| (a.pos, &a.what).cmp(&(b.pos, &b.what)));
